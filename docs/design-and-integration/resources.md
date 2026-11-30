@@ -13,6 +13,8 @@ Haptics documentation for each platform and tool; each link names who publishes 
 
 - [Haptics with PWLE](https://source.android.com/docs/core/interaction/haptics/haptics-pwle) (Android Open Source Project)
 
+The Haptics SDK renders PWLE, and Haptics Studio exports it as an [experimental feature](../../main#experimental-features).
+
 ## iOS
 
 - [Core Haptics](https://developer.apple.com/documentation/corehaptics) (Apple)
