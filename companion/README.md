@@ -123,6 +123,7 @@ Once connected and authenticated, the desktop pushes project and clip data to th
 | `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI or binary buffer                       | Audio for synchronized playback   |
 | `get_ahap`          | device ↔ desktop | Request by clip ID → AHAP JSON (Apple Core Haptics format)                           | iOS haptic playback               |
 | `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
+| `get_android_pwle`  | device ↔ desktop | Request by clip ID (+ optional gain) → control points + transients                   | Android PWLE playback             |
 | `current_clip`      | desktop → device | `{ currentClipId }`                                                                  | Notify clip selection change      |
 | `set_current_clip`  | device → desktop | `{ clipId }`                                                                         | Change selection from device      |
 | `project_close`     | desktop → device | (empty)                                                                              | Notify project was closed         |
