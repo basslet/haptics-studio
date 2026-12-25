@@ -45,6 +45,7 @@ CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lin
 | `ClipPlayer.swift` | Wraps `CHHapticEngine` and `AVAudioPlayer` to play `.ahap` patterns alongside their `.wav` audio. |
 | `CacheHelper.swift` | Caches clip audio downloaded from the desktop app in the app's Caches directory. |
 | `Units/` | What decides when and what to play or draw: `Shape`, `Ring`, `Dial`, `PlayLogic`, `Simpler`. Pure Swift, described in [`companion/shared`](../shared/README.md). |
+| `Playback/` | `Player` carries out the commands of `PlayLogic` with a `Motor` (`HapticMotor`, Core Haptics) and a `Sound` (`EngineSound`, `AVAudioEngine`). `ClipLibrary` reads the demos and lesson clips from the app bundle. |
 | `Core/` | The constants and colours of the design, and lengths and ages in words. |
 | `Localizable.xcstrings` | The String Catalog. |
 | `Views/DiscoveryView.swift` | Root navigation. Lists discovered desktop hosts and falls back to manual IP entry. |
