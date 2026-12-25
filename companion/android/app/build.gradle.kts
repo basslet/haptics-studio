@@ -70,6 +70,8 @@ android {
     // What the tests read as assets is what goes into the APK.
     unitTests.all {
       it.inputs.files(copyAssets)
+      // The tests of the words read them from the file.
+      it.inputs.file("src/main/res/values/strings.xml")
       it.systemProperty("assetsDir", sharedAssets.get().asFile.path)
     }
   }

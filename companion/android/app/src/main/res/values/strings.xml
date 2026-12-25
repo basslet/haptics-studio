@@ -7,4 +7,53 @@
 -->
 <resources>
     <string name="app_name">Haptics Studio</string>
+
+    <!-- How long a clip is -->
+    <string name="length_empty">no haptics yet</string>
+    <string name="length_empty_in_list">Empty</string>
+    <string name="length_ms">%1$d ms</string>
+    <string name="length_s">%1$s s</string>
+    <string name="length_playing">%1$s of %2$s s</string>
+
+    <!-- How long ago the last change was, and what a screen reader says for it -->
+    <string name="age_just_now">just now</string>
+    <string name="age_seconds">%1$d s ago</string>
+    <string name="age_minutes">&gt;%1$d min ago</string>
+    <string name="age_hours">&gt;%1$d h ago</string>
+    <plurals name="age_days">
+        <item quantity="one">&gt;%1$d day ago</item>
+        <item quantity="other">&gt;%1$d days ago</item>
+    </plurals>
+    <plurals name="age_weeks">
+        <item quantity="one">&gt;%1$d week ago</item>
+        <item quantity="other">&gt;%1$d weeks ago</item>
+    </plurals>
+    <plurals name="age_months">
+        <item quantity="one">&gt;%1$d month ago</item>
+        <item quantity="other">&gt;%1$d months ago</item>
+    </plurals>
+    <plurals name="age_seconds_spoken">
+        <item quantity="one">%1$d second ago</item>
+        <item quantity="other">%1$d seconds ago</item>
+    </plurals>
+    <plurals name="age_minutes_spoken">
+        <item quantity="one">more than %1$d minute ago</item>
+        <item quantity="other">more than %1$d minutes ago</item>
+    </plurals>
+    <plurals name="age_hours_spoken">
+        <item quantity="one">more than %1$d hour ago</item>
+        <item quantity="other">more than %1$d hours ago</item>
+    </plurals>
+    <plurals name="age_days_spoken">
+        <item quantity="one">more than %1$d day ago</item>
+        <item quantity="other">more than %1$d days ago</item>
+    </plurals>
+    <plurals name="age_weeks_spoken">
+        <item quantity="one">more than %1$d week ago</item>
+        <item quantity="other">more than %1$d weeks ago</item>
+    </plurals>
+    <plurals name="age_months_spoken">
+        <item quantity="one">more than %1$d month ago</item>
+        <item quantity="other">more than %1$d months ago</item>
+    </plurals>
 </resources>

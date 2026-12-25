@@ -100,19 +100,10 @@ jobs:
       - name: Lint, unit tests and debug APK
         run: ./gradlew lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug
 
-      # The 90 % floor for the pure units belongs here.
-      - name: Coverage
+      - name: At least 90 % of the lines of the pure units are covered
         run: |
-          python3 - <<'EOF'
-          import xml.etree.ElementTree as ET
-          report = ET.parse('app/build/reports/coverage/test/debug/report.xml').getroot()
-          for node in [*report.findall('package'), report]:
-              for counter in node.findall('counter'):
-                  if counter.get('type') == 'LINE':
-                      covered, missed = int(counter.get('covered')), int(counter.get('missed'))
-                      share = 100 * covered / (covered + missed)
-                      print(f"{node.get('name'):50} {share:5.1f} % of {covered + missed} lines")
-          EOF
+          python3 coverage.py --self-check > /dev/null
+          python3 coverage.py app/build/reports/coverage/test/debug/report.xml
 
       - uses: actions/upload-artifact@v7
         with:
