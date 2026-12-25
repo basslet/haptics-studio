@@ -9,11 +9,7 @@ import SwiftUI
 
 @main
 struct HapticsStudioApp: App {
-  @State private var udpListener = UDPListener(on: 9998)
-
   var body: some Scene {
-    WindowGroup {
-      DiscoveryView(udpListener: udpListener)
-    }
+    WindowGroup { EmptyView() }
   }
 }

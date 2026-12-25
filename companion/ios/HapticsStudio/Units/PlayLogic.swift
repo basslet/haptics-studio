@@ -25,10 +25,11 @@ nonisolated struct PlayLogic: Sendable {
   }
   enum Command: String, Sendable { case start, stop }
 
-  private let mode: PlayMode
-  private let lengthMs: Int
+  let mode: PlayMode
+  let lengthMs: Int
   private var playing = false
-  private var finger: Int?
+  /// The finger that is down.
+  private(set) var finger: Int?
   private var stoppingPressAt: Double?
   /// The grip's way since it started on a step; it stays across presses.
   private var turnedDeg = 0.0
@@ -39,6 +40,9 @@ nonisolated struct PlayLogic: Sendable {
     self.mode = mode
     self.lengthMs = lengthMs
   }
+
+  /// Nothing plays and no finger is down: nothing is lost by starting over.
+  var isIdle: Bool { !playing && finger == nil }
 
   mutating func on(_ event: Event, atMs: Double) -> Command? {
     guard lengthMs > 0 else { return nil }
