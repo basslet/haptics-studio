@@ -8,6 +8,10 @@
 -->
 <plist version="1.0">
 <dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Inter-VariableFont_opsz,wght.ttf</string>
+	</array>
 	<!-- The desktop speaks plain HTTP on the local network: names without dots, .local, IP addresses. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

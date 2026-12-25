@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import SwiftUI
+
+/// The measures of a ring, as parts of its diameter.
+nonisolated struct RingStyle: Sendable {
+  /// Where the bars begin, and how long the strongest is.
+  let inner, bar: CGFloat
+  /// From a bar's end to its emphasis dot.
+  let gap: CGFloat
+  let line: CGFloat
+
+  static let large = RingStyle(
+    inner: 106 / 364, bar: 52 / 364, gap: 11 / 364, line: 4.5 / 364)
+  static let panel = RingStyle(inner: 46 / 156, bar: 20 / 156, gap: 5 / 156, line: 2.8 / 156)
+  static let row = RingStyle(inner: 0.23, bar: 0.2, gap: 0.05, line: 1 / 44)
+}
+
+/// The only custom drawing of the app: the bars and dots of a clip.
+nonisolated enum RingDrawing {
+  /// `lit` is `nil` while nothing plays; else the unlit bars are dimmed.
+  static func draw(
+    _ ring: Ring, lit: [Bool]?, style: RingStyle, in context: GraphicsContext, size: CGSize
+  ) {
+    let side = min(size.width, size.height)
+    let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+    let inner = side * style.inner
+    let width = side * style.line
+    let stub = side * 3 / 364
+    func point(_ bar: Int, _ radius: CGFloat) -> CGPoint {
+      let angle = Double(bar) / Double(ring.bars.count) * 2 * .pi - .pi / 2
+      return CGPoint(x: centre.x + cos(angle) * radius, y: centre.y + sin(angle) * radius)
+    }
+    func line(_ bar: Int, _ from: CGFloat, _ to: CGFloat, _ colour: Color, _ width: CGFloat) {
+      var path = Path()
+      path.move(to: point(bar, from))
+      path.addLine(to: point(bar, to))
+      context.stroke(
+        path, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round))
+    }
+    for (index, bar) in ring.bars.enumerated() {
+      guard let bar else {
+        line(index, inner, inner + 1, Color(white: 0.365), width * 0.7)
+        continue
+      }
+      let isLit = lit?[index] ?? false
+      let colour = Colors.hues[bar.hue].color.opacity(lit == nil || isLit ? 1 : 0.28)
+      let end = inner + stub + side * style.bar * bar.height
+      line(index, inner, end, colour, isLit ? width * 1.6 : width)
+    }
+    for dot in ring.dots {
+      let height = ring.bars[dot.bar]?.height ?? 0
+      let isLit = lit?[dot.bar] ?? false
+      let colour = Colors.emphasis.color.opacity(lit == nil || isLit ? 1 : 0.28)
+      let top = inner + stub + side * style.bar * max(height, dot.strength) + side * style.gap
+      line(dot.bar, inner + stub + side * style.bar * height, top, colour, width * 0.5)
+      line(dot.bar, top, top, colour, width * (isLit ? 2.4 : 1.6))
+    }
+  }
+}
+
+/// The ring of one button. It alone redraws with every frame while its clip plays.
+struct LiveRing: View {
+  let model: PlayModel
+  let voice: PlayModel.Voice
+  let ring: Ring
+  let style: RingStyle
+
+  var body: some View {
+    let playing = model.lit?.voice == voice && model.frozenMs == nil
+    TimelineView(.animation(paused: !playing)) { _ in
+      let lit = model.elapsed(voice).map { ring.lit(elapsedMs: $0) }
+      Canvas { context, size in
+        RingDrawing.draw(ring, lit: lit, style: style, in: context, size: size)
+      }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// The ring and, in its middle, what is pressed.
+struct RingArea: View {
+  let model: PlayModel
+
+  var body: some View {
+    GeometryReader { area in
+      let side = max(0, min(area.size.width - 26, area.size.height))
+      Group {
+        if model.mode == .scroll {
+          ScrollDial(model: model, side: side)
+        } else {
+          ZStack {
+            LiveRing(model: model, voice: .play, ring: model.ring(.play), style: .large)
+            PlayButton(model: model, voice: .play, diameter: side * 170 / 364)
+          }
+        }
+      }
+      .frame(width: side, height: side)
+      .position(x: area.size.width / 2, y: area.size.height / 2)
+    }
+  }
+}
