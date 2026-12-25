@@ -6,29 +6,29 @@
  */
 
 import os from 'os';
-import fs from 'fs';
 import {Server, Socket} from 'socket.io';
 import dgram from 'dgram';
-import _, {isEmpty, isNil, pick} from 'lodash';
+import {isEmpty, isNil, pick} from 'lodash';
 import {createServer, Server as HttpServer} from 'http';
 import {v4 as uuidv4} from 'uuid';
-import {hapticDataToSplitAhap} from './hapticsSdk';
 
 import Logger from './common/logger';
 import Constants from './common/constants';
-import Project, {Clip} from './common/project';
-import {verifyAudioAssetPath} from './common/project/assetSecurity';
+import Project from './common/project';
 import {setCurrentClip} from './actions/project';
 import MainApplication from './application';
 import Configs from './common/configs';
-import {
-  generateRandomDigits,
-  getAppVersion,
-  getFileMimeType,
-  sanitizedEnvelopes,
-} from './common/utils';
+import {generateRandomDigits, getAppVersion} from './common/utils';
 // @oss-disable
-import {getAmplitudeAndTimingArrays} from './hapticsSdk';
+import {
+  ahapMessage,
+  androidMessage,
+  audioMessage,
+  clipMessage,
+  projectMessage,
+  readRequest,
+  speaksProtocol2,
+} from './wsClipPayload';
 
 const singletonEnforcer = Symbol('singletonEnforcer');
 
@@ -71,6 +71,9 @@ export default class WSServer {
   private authCodeTimeout!: ReturnType<typeof setTimeout>;
 
   private isStopping = false;
+
+  // The clip a phone picked, which the window is about to report as its own change
+  private windowEcho: string | undefined;
 
   /**
    * Starts the UDP advertising that allows Studio to be discvered by HMD
@@ -136,40 +139,43 @@ export default class WSServer {
    * Sends a message with the current project info
    * */
   public sendCurrentProject(): void {
-    const clips = Project.instance.getClips().map(clip => {
-      const {name, clipId, lastUpdate, audioAsset} = clip;
-      const mime = audioAsset ? getFileMimeType(audioAsset?.path) : '';
-      return {name, clipId, lastUpdate, mime};
-    });
-    const payload = {
-      id: Project.instance.getState().sessionId,
-      clips,
-      name: Project.instance.getName(),
-      groups: Project.instance.getGroups(),
-      currentClipId: Project.instance.getCurrentClip()?.clipId || '',
-      lastUpdate: _.max(_.compact(clips.map(c => c.lastUpdate))),
-    };
-    this.sendToRoom('current_project', payload);
+    this.windowEcho = undefined;
+    this.sendToRoom('current_project', projectMessage());
   }
 
   /**
-   * Sends the current clip id
+   * Sends the current clip id, unless the phones have just had it from `set_current_clip`
    * */
   public sendCurrentClip(): void {
-    const payload = {
-      currentClipId: Project.instance.getCurrentClip()?.clipId || '',
-    };
-    this.sendToRoom('current_clip', payload);
+    const currentClipId = Project.instance.getCurrentClip()?.clipId || '';
+    const isEcho = currentClipId === this.windowEcho;
+    this.windowEcho = undefined;
+    if (!isEcho) {
+      this.sendToRoom('current_clip', {currentClipId});
+    }
   }
 
   /**
-   * Sends an update message when the clip changes
+   * Sends an update message when the clip changes, to each paired device in the
+   * form it reads
+   * @param onlyProtocol2 for a change that older apps are not told about
    */
-  public sendClipUpdate(clipId?: string): void {
+  public sendClipUpdate(clipId?: string, onlyProtocol2 = false): void {
     const clip = clipId
       ? Project.instance.getClipById(clipId)
       : Project.instance.getCurrentClip();
-    this.sendClip('clip_update', clip);
+    const id = clipId || clip?.clipId || '';
+    const paired = this.io?.sockets.adapter.rooms.get(this.roomId) ?? [];
+    for (const socketId of Array.from(paired)) {
+      const client = this.io.sockets.sockets.get(socketId);
+      if (client && (!onlyProtocol2 || speaksProtocol2(client))) {
+        this.reply(
+          client,
+          'clip_update',
+          clipMessage(id, clip, speaksProtocol2(client)),
+        );
+      }
+    }
   }
 
   /**
@@ -385,8 +391,9 @@ export default class WSServer {
           return;
         }
 
-        client.on('error', (e: Error) => {
-          Logger.error(e.message);
+        // A phone can send this event by hand, with no error in it
+        client.on('error', (e?: Error) => {
+          Logger.error(String(e?.message));
         });
         client.on('disconnect', () => {
           Logger.debug(`Client with id ${client.id} disconnected`);
@@ -456,7 +463,7 @@ export default class WSServer {
           Logger.logError(e);
         }
       });
-      this.httpServer.listen(Constants.WS.PORT);
+      this.httpServer.listen(Constants.WS.PORT, Constants.WS.HOST);
     } catch (error) {
       Logger.logError(error as Error);
     }
@@ -470,8 +477,8 @@ export default class WSServer {
       return;
     }
 
-    client.on('auth_request', (args: {authCode: string}) => {
-      const {authCode = ''} = args;
+    client.on('auth_request', (args: unknown) => {
+      const {authCode} = readRequest(args);
       let status = 'error';
       if (authCode === this.authCode && deviceId) {
         status = 'ok';
@@ -510,133 +517,74 @@ export default class WSServer {
     // Add the client to the room
     void client.join(this.roomId);
 
+    const isNew = speaksProtocol2(client);
+
     client.on('metadata', () => {
-      this.sendToRoom('metadata', {
+      this.reply(client, 'metadata', {
         version: getAppVersion(),
       });
     });
 
     // Clips callbacks
 
-    client.on('get_clip', (args: {clipId: string}) => {
-      const {clipId = ''} = args;
+    client.on('get_clip', (args: unknown) => {
+      const {clipId} = readRequest(args);
       const clip = Project.instance.getClipById(clipId);
-      this.sendClip('get_clip', clip);
+      this.reply(client, 'get_clip', clipMessage(clipId, clip, isNew));
     });
 
     client.on('get_current_clip', () => {
       const clip = Project.instance.getCurrentClip();
-      this.sendClip('get_current_clip', clip);
+      const message = clipMessage(clip?.clipId ?? '', clip, isNew);
+      this.reply(client, 'get_current_clip', message);
     });
 
-    client.on('set_current_clip', (args: {clipId: string}) => {
-      const {clipId = ''} = args;
+    client.on('set_current_clip', (args: unknown) => {
+      const {clipId} = readRequest(args);
+      if (!clipId) return;
       Logger.debug('set_current_clip', clipId);
       setCurrentClip(clipId);
+      // The other phones hear it from here; the window may be slow or elsewhere
+      if (Project.instance.getCurrentClip()?.clipId === clipId) {
+        this.windowEcho = undefined;
+        this.sendCurrentClip();
+        this.windowEcho = clipId;
+      }
       MainApplication.instance.sendToUI('set_current_clip', {clipId});
     });
 
     // Project callbacks
 
     client.on('current_project', () => {
-      this.sendCurrentProject();
+      this.reply(client, 'current_project', projectMessage());
     });
 
     // Assets callbacks
 
-    client.on('get_audio', async (args: {clipId: string; binary?: boolean}) => {
-      const {clipId = '', binary} = args;
-      const clip = Project.instance.getClipById(clipId);
-      const assetPath = clip?.audioAsset?.path;
-      const audioPath = assetPath
-        ? await verifyAudioAssetPath(assetPath)
-        : undefined;
-      if (clip && audioPath) {
-        if (binary) {
-          const audio = await fs.promises.readFile(audioPath);
-          this.sendToRoom('get_audio_binary', {audio, clipId: clip?.clipId});
-        } else {
-          // Legacy support for older companion app versions
-          const audioBuffer = await fs.promises.readFile(audioPath);
-          const audio = `data:${getFileMimeType(audioPath)};base64,${audioBuffer.toString('base64')}`;
-          this.sendToRoom('get_audio', {audio, clipId: clip?.clipId});
-        }
-      } else {
-        this.sendToRoom(binary ? 'get_audio_binary' : 'get_audio', {
-          audio: null,
-          clipId,
-        });
-      }
+    client.on('get_audio', async (args: unknown) => {
+      const {clipId, binary} = readRequest(args);
+      const event = binary ? 'get_audio_binary' : 'get_audio';
+      this.reply(client, event, await audioMessage(clipId, binary));
     });
 
-    client.on('get_ahap', (args: {clipId: string}) => {
-      const {clipId = ''} = args;
-      const clip = Project.instance.getClipById(clipId);
-      if (clip) {
-        const {haptic} = clip;
-        if (haptic) {
-          const data = sanitizedEnvelopes(haptic);
-          if (data) {
-            const ahap = hapticDataToSplitAhap(data);
-            this.sendToRoom('get_ahap', {ahap, clipId});
-          }
-        }
-      }
+    client.on('get_ahap', (args: unknown) => {
+      const request = readRequest(args);
+      const clip = Project.instance.getClipById(request.clipId);
+      const message = ahapMessage(clip, request, isNew);
+      if (message) this.reply(client, 'get_ahap', message);
     });
 
-    client.on(
-      'get_android',
-      (args: {clipId: string; gain?: number; sampleRate?: number}) => {
-        const {clipId = '', gain, sampleRate} = args;
-        const clip = Project.instance.getClipById(clipId);
-        if (clip) {
-          const {haptic} = clip;
-          if (haptic) {
-            const data = sanitizedEnvelopes(haptic);
-            if (data) {
-              const androidData = getAmplitudeAndTimingArrays(
-                data,
-                gain,
-                sampleRate,
-              );
-              this.sendToRoom('get_android', {clipId, data: androidData});
-            }
-          }
-        }
-      },
-    );
+    client.on('get_android', (args: unknown) => {
+      const request = readRequest(args);
+      const clip = Project.instance.getClipById(request.clipId);
+      const message = androidMessage(clip, request, isNew);
+      if (message) this.reply(client, 'get_android', message);
+    });
   }
 
-  private sendClip(action: string, clip?: Clip) {
-    let payload = {};
-    if (clip && clip.haptic) {
-      const {
-        clipId,
-        settings,
-        name,
-        audioAsset,
-        waveform,
-        markers = [],
-        lastUpdate = Date.now(),
-        playhead = 0,
-      } = clip;
-      const audioFileExists =
-        audioAsset && audioAsset.path ? fs.existsSync(audioAsset.path) : false;
-      const data = sanitizedEnvelopes(clip.haptic);
-      if (data) {
-        payload = {
-          audio: {path: audioAsset?.path, name, exists: audioFileExists},
-          clipId,
-          haptic: JSON.stringify(data),
-          settings,
-          svg: waveform,
-          markers,
-          lastUpdate,
-          name,
-          playhead,
-        };
-      }
-    }
-    this.sendToRoom(action, payload);
+  /** Answers the device that asked, and no other */
+  private reply(client: Socket, event: string, payload: object): void {
+    Logger.debug(`Emitting websocket event: ${event}`);
+    client.emit(event, payload);
   }
 }

@@ -114,6 +114,8 @@ export function updateTrimMarker(): void {
       if (clip) {
         clip.trimAt = trim;
         Project.instance.updateClip(clipId, clip);
+        // Older apps get the whole clip, so a trim changes nothing for them
+        WSServer.instance.sendClipUpdate(clipId, true);
         if (trim) {
           // @oss-disable
         }

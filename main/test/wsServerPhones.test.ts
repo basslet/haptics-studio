@@ -192,4 +192,257 @@ describe('Websocket Server, phones', () => {
       });
     });
   });
+
+  describe('for every device', () => {
+    let asker: Phone;
+    let other: Phone;
+    beforeEach(async () => {
+      asker = await connect('asker', {protocol: '2'});
+      other = await connect('other');
+    });
+
+    it.each([
+      ['metadata', undefined, 'metadata'],
+      ['get_clip', {clipId: 'plain'}, 'get_clip'],
+      ['get_current_clip', undefined, 'get_current_clip'],
+      ['current_project', undefined, 'current_project'],
+      ['get_audio', {clipId: 'plain'}, 'get_audio'],
+      ['get_audio', {clipId: 'plain', binary: true}, 'get_audio_binary'],
+      ['get_audio', {clipId: 'none-such'}, 'get_audio'],
+      ['get_ahap', {clipId: 'plain'}, 'get_ahap'],
+      ['get_android', {clipId: 'plain'}, 'get_android'],
+    ])('answers %s %j to the asker only', async (event, args, reply) => {
+      const answer = next(asker, reply);
+      asker.socket.emit(event, args);
+      await answer;
+      // `metadata` is what `settled` asks itself, so it is not filtered out here
+      await settled(other);
+      expect(other.received.filter(([name]) => name === reply)).toHaveLength(
+        reply === 'metadata' ? 1 : 0,
+      );
+    });
+
+    it('says which protocol the desktop speaks', async () => {
+      expect(await ask(other, 'current_project')).toMatchObject({protocol: 2});
+      const pushed = next(asker, 'current_project');
+      WSServer.instance.sendCurrentProject();
+      expect(await pushed).toMatchObject({protocol: 2, currentClipId: 'plain'});
+    });
+
+    it('sends what the desktop sends by itself to all', async () => {
+      for (const [event, send] of [
+        ['current_project', () => WSServer.instance.sendCurrentProject()],
+        ['current_clip', () => WSServer.instance.sendCurrentClip()],
+        ['clip_update', () => WSServer.instance.sendClipUpdate('plain')],
+        ['project_close', () => WSServer.instance.sendProjectClose()],
+      ] as const) {
+        const both = [next(asker, event), next(other, event)];
+        send();
+        await Promise.all(both);
+      }
+    });
+
+    it('tells every phone once which clip a phone picked', async () => {
+      // The window reports the change back through the same path as a click
+      jest
+        .spyOn(MainApplication.instance, 'sendToUI')
+        .mockImplementation(action => {
+          if (action === 'set_current_clip') {
+            setImmediate(() => WSServer.instance.sendCurrentClip());
+          }
+        });
+      const told = [next(asker, 'current_clip'), next(other, 'current_clip')];
+      other.socket.emit('set_current_clip', {clipId: 'trimmed'});
+      await Promise.all(told);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      for (const phone of [asker, other]) {
+        expect(await settled(phone)).toEqual([
+          ['current_clip', {currentClipId: 'trimmed'}],
+        ]);
+      }
+    });
+
+    it('tells the phones without a window, and the desktop again later', async () => {
+      const told = next(other, 'current_clip');
+      asker.socket.emit('set_current_clip', {clipId: 'trimmed'});
+      await told;
+      // The first report of this clip is the window's; a later one is the desktop's own
+      WSServer.instance.sendCurrentClip();
+      WSServer.instance.sendCurrentClip();
+      expect(await settled(other)).toHaveLength(2);
+    });
+
+    it('does not announce a clip that does not exist', async () => {
+      asker.socket.emit('set_current_clip', {clipId: 'unknown'});
+      await settled(asker);
+      expect(await settled(other)).toEqual([]);
+    });
+  });
+
+  describe('for a device that asked for protocol 2', () => {
+    let phone: Phone;
+    beforeEach(async () => {
+      phone = await connect('new', {protocol: '2'});
+    });
+
+    const cut = Utils.trimmedHapticData(
+      Utils.sanitizedEnvelopes(haptic)!,
+      0.45,
+    );
+    const flat = (data: HapticData): HapticData => {
+      const result = _.cloneDeep(data);
+      const {envelopes} = result.signals.continuous;
+      envelopes.amplitude = envelopes.amplitude.map(p => _.omit(p, 'emphasis'));
+      return result;
+    };
+
+    it.each(['empty', 'none', 'unknown'])(
+      'gets the id and null for the clip %s',
+      async clipId => {
+        expect(await ask(phone, 'get_clip', {clipId})).toEqual({
+          clipId,
+          haptic: null,
+        });
+        expect(await ask(phone, 'get_ahap', {clipId})).toEqual({
+          clipId,
+          ahap: null,
+        });
+        expect(
+          await ask(phone, 'get_android', {clipId, emphasis: false}),
+        ).toEqual({clipId, data: null, emphasis: false});
+        const update = next(phone, 'clip_update');
+        WSServer.instance.sendClipUpdate(clipId);
+        expect(await update).toEqual({clipId, haptic: null});
+      },
+    );
+
+    it('gets the id and null as the current clip, too', async () => {
+      Project.instance.updateState('none', 'session');
+      expect(await ask(phone, 'get_current_clip')).toEqual({
+        clipId: 'none',
+        haptic: null,
+      });
+      Project.instance.updateState('', 'session');
+      expect(await ask(phone, 'get_current_clip')).toEqual({
+        clipId: '',
+        haptic: null,
+      });
+    });
+
+    it('gets the haptics up to the trim, and where it is', async () => {
+      const expected = {...clipBytes('trimmed', cut), trimAt: 0.45};
+      expect(await ask(phone, 'get_clip', {clipId: 'trimmed'})).toEqual(
+        expected,
+      );
+      Project.instance.updateState('trimmed', 'session');
+      expect(await ask(phone, 'get_current_clip')).toEqual(expected);
+      const update = next(phone, 'clip_update');
+      WSServer.instance.sendClipUpdate();
+      expect(await update).toEqual(expected);
+      expect(await ask(phone, 'get_ahap', {clipId: 'trimmed'})).toEqual({
+        clipId: 'trimmed',
+        ahap: hapticDataToSplitAhap(cut),
+        trimAt: 0.45,
+      });
+      expect(await ask(phone, 'get_android', {clipId: 'trimmed'})).toEqual({
+        clipId: 'trimmed',
+        data: getAmplitudeAndTimingArrays(cut),
+        trimAt: 0.45,
+      });
+    });
+
+    it('gets ahap and waveform without emphasis when it asks', async () => {
+      const data = Utils.sanitizedEnvelopes(haptic)!;
+      const args = {clipId: 'plain', emphasis: false};
+      expect(await ask(phone, 'get_ahap', args)).toEqual({
+        clipId: 'plain',
+        ahap: hapticDataToSplitAhap(flat(data)),
+        emphasis: false,
+      });
+      const waveform = await ask(phone, 'get_android', args);
+      expect(waveform).toEqual({
+        clipId: 'plain',
+        data: getAmplitudeAndTimingArrays(flat(data)),
+        emphasis: false,
+      });
+      expect(waveform.data).not.toEqual(getAmplitudeAndTimingArrays(data));
+      // The project keeps its emphasis
+      expect(Project.instance.getClipById('plain')?.haptic).toEqual(haptic);
+    });
+
+    it('gets a trim update that other devices do not', async () => {
+      const old = await connect('old');
+      const update = next(phone, 'clip_update');
+      WSServer.instance.sendClipUpdate('trimmed', true);
+      expect(await update).toMatchObject({clipId: 'trimmed', trimAt: 0.45});
+      expect(await settled(old)).toEqual([]);
+    });
+
+    it.each([
+      undefined,
+      null,
+      42,
+      'plain',
+      [],
+      {clipId: 42},
+      {clipId: {}},
+      {clipId: 'x'.repeat(1e6)},
+      {clipId: 'plain', gain: 'loud', sampleRate: 'fast'},
+      {clipId: 'plain', gain: -1, sampleRate: 1e12},
+      {clipId: 'plain', gain: 1e308, sampleRate: -5},
+      {clipId: 'plain', gain: null, sampleRate: 1e-12},
+      {clipId: 'plain', emphasis: 'no', binary: 'yes'},
+      {clipId: 'plain', gain: 100, sampleRate: 1},
+      {clipId: 'plain', gain: 0, sampleRate: 1000},
+    ])('survives the arguments %#', async args => {
+      // `trimmed` is in none of the arguments, so this reply is the last one asked for
+      const alive = new Promise(resolve => {
+        phone.socket.on('get_android', (res: {clipId: string}) => {
+          if (res.clipId === 'trimmed') resolve(res);
+        });
+      });
+      for (const event of [
+        'auth_request',
+        'metadata',
+        'get_clip',
+        'get_current_clip',
+        'set_current_clip',
+        'current_project',
+        'get_audio',
+        'get_ahap',
+        'get_android',
+      ]) {
+        phone.socket.emit(event, args);
+      }
+      phone.socket.emit('get_android', {clipId: 'trimmed'});
+      expect(await alive).toHaveProperty('data.amplitudes');
+    });
+
+    it('survives a clip whose haptics are broken', async () => {
+      Project.instance.getClipById('plain')!.haptic = {} as HapticData;
+      expect(await ask(phone, 'get_clip', {clipId: 'plain'})).toEqual({
+        clipId: 'plain',
+        haptic: null,
+      });
+    });
+
+    it('survives an error event', async () => {
+      // Reserved on the client, so the packet is written by hand
+      phone.socket.io.engine.send('2["error"]');
+      await ask(phone, 'metadata');
+    });
+  });
+
+  describe('for a device that is not paired', () => {
+    it.each([undefined, null, 'x', {authCode: 42}])(
+      'survives auth_request %j',
+      async args => {
+        jest.spyOn(Configs.instance, 'isDeviceKnown').mockReturnValue(false);
+        const phone = await connect('stranger');
+        expect(await ask(phone, 'auth_request', args)).toEqual({
+          status: 'error',
+        });
+      },
+    );
+  });
 });

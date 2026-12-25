@@ -280,6 +280,13 @@ describe('clips listeners', () => {
         tmpProjectFile: '/tmp/file',
       });
     });
+
+    it('should announce the trim to the phones that show it', () => {
+      expect(WSServer.instance.sendClipUpdate).toHaveBeenCalledWith(
+        projectMock.clipId,
+        true,
+      );
+    });
   });
 
   describe('duplicate clips', () => {
