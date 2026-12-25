@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.playback
+
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Command
+import io.github.basslet.hapticsstudio.units.Mode
+import io.github.basslet.hapticsstudio.units.PlayEvent
+import io.github.basslet.hapticsstudio.units.PlayLogic
+import io.github.basslet.hapticsstudio.units.Shape
+
+/** A recorded motor and sound, and a clock the test moves. */
+class Rig : Motor, Sound {
+  private val calls = mutableListOf<String>()
+
+  /** What was made ready, as "motor kick" and "sound kick.wav". */
+  val prepared = mutableListOf<String>()
+  val released = mutableListOf<String>()
+  val waveforms = mutableListOf<AndroidWaveform>()
+  val trims = mutableListOf<Double?>()
+
+  /** The system's callback of every play of a sound, in order. */
+  val soundDone = mutableListOf<() -> Unit>()
+  var now = 0L
+    private set
+
+  private val timers = mutableListOf<Pair<Long, () -> Unit>>()
+
+  override var isAvailable = true
+  override var isVolumeZero = false
+  override var onVolumeChange: (() -> Unit)? = null
+  override var onInterrupted: (() -> Unit)? = null
+
+  /** Milliseconds a sound lasts, by its path; 100 when not named. */
+  val soundMs = mutableMapOf<String, Int>()
+  val unreadable = mutableSetOf<String>()
+  var soundStarts = true
+
+  val player by lazy { Player(this, this) { ms, then -> timers.add(now + ms to then) } }
+
+  override fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice? {
+    if (!isAvailable) return null
+    val name = String(CharArray(waveform.amplitudes.size) { waveform.amplitudes[it].toChar() })
+    prepared.add("motor $name")
+    waveforms.add(waveform)
+    return object : MotorVoice {
+      override fun play(repeats: Boolean) {
+        calls.add("motor play $name${if (repeats) " repeating" else ""}")
+      }
+
+      override fun stop() {
+        calls.add("motor stop $name")
+      }
+    }
+  }
+
+  override fun prepare(source: SoundSource, trimAt: Double?, lengthMs: Int): SoundVoice? {
+    val name = source.path
+    if (name in unreadable) return null
+    prepared.add("sound $name")
+    trims.add(trimAt)
+    return object : SoundVoice {
+      override fun play(everyMs: Int?, done: () -> Unit): Boolean {
+        if (!soundStarts) return false
+        calls.add("sound play $name${everyMs?.let { " every $it" } ?: ""}")
+        soundDone.add(done)
+        if (everyMs == null) timers.add(now + (soundMs[name] ?: 100) to done)
+        return true
+      }
+
+      override fun stop() {
+        calls.add("sound stop $name")
+      }
+
+      override fun release() {
+        released.add(name)
+      }
+    }
+  }
+
+  /** Moves the clock and fires what falls due, in order. */
+  fun advance(ms: Long) {
+    val end = now + ms
+    while (true) {
+      val next = timers.filter { it.first <= end }.minByOrNull { it.first } ?: break
+      timers.remove(next)
+      now = next.first
+      next.second()
+    }
+    now = end
+  }
+
+  /** The calls since the last time this was asked. */
+  fun take(): List<String> = calls.toList().also { calls.clear() }
+}
+
+/** A clip whose recorded motor calls carry [name]: its characters are the amplitudes. */
+fun clip(
+    name: String,
+    ms: Int,
+    sound: String? = "$name.wav",
+    trimAt: Double? = null,
+    motor: String = name,
+): RenderedClip {
+  val waveform =
+      AndroidWaveform(IntArray(motor.length) { motor[it].code }, LongArray(motor.length) { 1L })
+  return RenderedClip(
+      id = name,
+      name = name,
+      shape = Shape(ms, emptyList(), emptyList(), emptyList()),
+      waveform = waveform,
+      withoutEmphasis = waveform,
+      sound = sound?.let { SoundSource(it, inAssets = false) },
+      trimAt = trimAt,
+  )
+}
+
+/** The Play screen as far as playing goes: [PlayLogic] in front of the [Player]. */
+class Screen(private val mode: Mode, clip: RenderedClip, soundMs: Int? = null) {
+  val rig = Rig()
+  private val logic = PlayLogic(mode, clip.shape.lengthMs)
+  var ended = 0
+    private set
+
+  init {
+    if (soundMs != null) rig.soundMs["${clip.id}.wav"] = soundMs
+    rig.player.onEnded = {
+      ended++
+      send(PlayEvent.Ended)
+    }
+    rig.player.onCut = { send(PlayEvent.Leave) }
+    rig.player.open(clip)
+  }
+
+  fun send(event: PlayEvent) {
+    val command: Command = logic.on(event, rig.now) ?: return
+    rig.player.perform(command, repeats = mode == Mode.LOOP)
+  }
+
+  fun press() = send(PlayEvent.Press())
+
+  fun release() = send(PlayEvent.Release())
+}
+
+val START = listOf("motor play kick", "sound play kick.wav")
+val STOP = listOf("motor stop kick", "sound stop kick.wav")

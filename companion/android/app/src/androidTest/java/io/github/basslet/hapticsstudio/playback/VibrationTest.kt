@@ -1,0 +1,203 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.playback
+
+import android.os.VibrationEffect
+import android.os.VibratorManager
+import android.util.Log
+import androidx.lifecycle.Lifecycle
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Command
+import io.github.basslet.hapticsstudio.units.Mode
+import io.github.basslet.hapticsstudio.units.PlayEvent
+import io.github.basslet.hapticsstudio.units.PlayLogic
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The app's vibrations as `dumpsys vibrator_manager` lists them, with the real motor and sound. */
+class VibrationTest {
+  private val library = ClipLibrary(Device.context.assets)
+  private val rain = library.demos.first { it.id == "rain" }
+
+  /**
+   * The lines of the app's vibrations that are over, one per vibration. Their layout differs
+   * between Android versions; the status and the played steps are in each.
+   */
+  private fun over(): List<String> =
+      Device.shell("dumpsys vibrator_manager")
+          .lines()
+          .map { it.trim() }
+          .filter {
+            Device.context.packageName in it &&
+                ("start:" in it || "startTime:" in it) &&
+                Regex("finished|cancelled", RegexOption.IGNORE_CASE).containsMatchIn(it)
+          }
+          .distinct()
+
+  /** Runs one mode on the Rain demo, four seconds long, and returns what the system lists. */
+  private fun play(mode: Mode, expected: Int, act: (send: (PlayEvent) -> Unit) -> Unit): List<String> {
+    var lines = emptyList<String>()
+    Device.inForeground {
+      val before = over().toSet()
+      val sound = SystemSound(Device.context)
+      val player = Device.onMain { Player(SystemMotor(Device.context), sound) }
+      val logic = PlayLogic(mode, rain.shape.lengthMs)
+      var ended = false
+      val send = { event: PlayEvent ->
+        Device.onMain {
+          logic.on(event, System.currentTimeMillis())?.let {
+            player.perform(it, repeats = mode == Mode.LOOP)
+          }
+        }
+        Unit
+      }
+      Device.onMain {
+        player.onEnded = {
+          ended = true
+          logic.on(PlayEvent.Ended, System.currentTimeMillis())
+        }
+        player.open(rain)
+      }
+      act(send)
+      if (mode == Mode.ONESHOT) Device.until("ended", 8000) { ended }
+      Device.until("$expected vibrations", 8000) { (over().toSet() - before).size >= expected }
+      lines = (over() - before)
+      Device.onMain { player.close() }
+      sound.close()
+    }
+    lines.forEach { Log.i(TAG, "$mode: $it") }
+    assertEquals(lines.joinToString("\n"), expected, lines.size)
+    return lines
+  }
+
+  private fun String.has(word: String) = contains(word, ignoreCase = true)
+
+  @Test
+  fun oneShotPlaysToItsEnd() {
+    val line =
+        play(Mode.ONESHOT, 1) { send ->
+              send(PlayEvent.Press())
+              send(PlayEvent.Release())
+            }
+            .single()
+    assertTrue(line, line.has("finished"))
+  }
+
+  @Test
+  fun holdIsCancelledByTheRelease() {
+    val line =
+        play(Mode.HOLD, 1) { send ->
+              send(PlayEvent.Press())
+              Thread.sleep(600)
+              send(PlayEvent.Release())
+            }
+            .single()
+    assertTrue(line, line.has("cancelled"))
+  }
+
+  @Test
+  fun loopIsRepeatedByTheSystemUntilTheRelease() {
+    val line =
+        play(Mode.LOOP, 1) { send ->
+              send(PlayEvent.Press())
+              // Longer than the clip: it is still the one vibration.
+              Thread.sleep(rain.shape.lengthMs + 1000L)
+              send(PlayEvent.Release())
+            }
+            .single()
+    assertTrue(line, line.has("cancelled"))
+    assertTrue(line, line.has("repeat"))
+  }
+
+  @Test
+  fun inScrollEachHitCutsTheOneBefore() {
+    val lines =
+        play(Mode.SCROLL, 2) { send ->
+          send(PlayEvent.Press())
+          send(PlayEvent.Turn(30.0))
+          Thread.sleep(300)
+          send(PlayEvent.Turn(30.0))
+          Thread.sleep(300)
+          send(PlayEvent.Release())
+        }
+    for (line in lines) assertTrue(line, line.has("cancelled"))
+  }
+
+  @Test
+  fun inTheBackgroundNothingCrashes() {
+    Device.inForeground { activity ->
+      val sound = SystemSound(Device.context)
+      val player = Device.onMain { Player(SystemMotor(Device.context), sound) }
+      var ended = false
+      val kick = library.demos.first { it.id == "kick" }
+      Device.onMain {
+        player.onEnded = { ended = true }
+        player.open(kick)
+      }
+      activity.moveToState(Lifecycle.State.CREATED)
+      Device.shell("input keyevent KEYCODE_HOME")
+      Device.onMain { player.perform(Command.START, repeats = false) }
+      Device.until("ended") { ended }
+      Device.onMain { player.close() }
+      sound.close()
+    }
+  }
+
+  private val vibrator =
+      Device.context.getSystemService(VibratorManager::class.java).defaultVibrator
+
+  private fun listed(text: String) = text in Device.shell("dumpsys vibrator_manager")
+
+  /** Whether the system took a waveform of [steps] steps; it drops a too large one silently. */
+  private fun arrives(steps: Int): Boolean {
+    // A first step of its own length tells this waveform from the others.
+    val first = 1000L + steps % 997
+    val timings = LongArray(steps) { if (it == 0) first else 10L }
+    // Past the app's fitting: this measures the system.
+    val effect = VibrationEffect.createWaveform(timings, IntArray(steps) { 50 + it % 2 }, -1)
+    Device.onMain { vibrator.vibrate(effect) }
+    Thread.sleep(700)
+    val there = listed("duration=$first}")
+    vibrator.cancel()
+    Thread.sleep(300)
+    return there
+  }
+
+  @Test
+  fun oneCallTakesTheMostStepsTheAppGives() {
+    Device.inForeground {
+      var low = 100
+      var high = 60_000
+      while (high - low > 500) {
+        val middle = (low + high) / 2
+        if (arrives(middle)) low = middle else high = middle
+      }
+      Log.i(TAG, "one call takes about $low steps")
+      assertTrue("the limit is $low", low >= MAX_STEPS)
+    }
+  }
+
+  @Test
+  fun aClipOfTenMinutesArrives() {
+    Device.inForeground {
+      val wave = AndroidWaveform(IntArray(60_000) { 1 + it % 200 }, LongArray(60_000) { 10L })
+      val voice = Device.onMain { SystemMotor(Device.context).prepare(wave, 600_000)!! }
+      Device.onMain { voice.play(repeats = false) }
+      Thread.sleep(1000)
+      // 10 minutes in MAX_STEPS steps: each is 120 ms.
+      val there = listed("duration=120}")
+      Device.onMain { voice.stop() }
+      assertTrue("the coarser waveform is not listed", there)
+    }
+  }
+
+  private companion object {
+    const val TAG = "VibrationTest"
+  }
+}

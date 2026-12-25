@@ -35,6 +35,7 @@ android {
     // The release workflow passes its run number, so each release installs over the one before.
     versionCode = project.findProperty("versionCode")?.toString()?.toInt() ?: 1
     versionName = "1.0.0"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   buildTypes {
@@ -104,4 +105,7 @@ dependencies {
   debugImplementation(libs.androidx.ui.tooling)
   testImplementation(libs.junit)
   testImplementation(libs.json)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.androidx.test.rules)
+  androidTestImplementation(libs.androidx.test.junit)
 }

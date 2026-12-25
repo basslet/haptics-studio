@@ -1,0 +1,187 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.playback
+
+import android.os.Handler
+import android.os.Looper
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Command
+import io.github.basslet.hapticsstudio.units.Limits
+import io.github.basslet.hapticsstudio.units.Settings
+import io.github.basslet.hapticsstudio.units.Simpler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+private fun onMain(ms: Int, then: () -> Unit) {
+  // Nothing cancels this; a play that is over is told apart by its number.
+  Handler(Looper.getMainLooper()).postDelayed(then, ms.toLong())
+}
+
+/**
+ * Plays what `PlayLogic` commands. It holds no rule about modes. To be used on the main thread.
+ *
+ * [wait] calls `then` after `ms`.
+ */
+class Player(
+    private val motor: Motor,
+    private val sound: Sound,
+    private val wait: (ms: Int, then: () -> Unit) -> Unit = ::onMain,
+) {
+  /** A clip with its motor and sound made ready. */
+  private class Ready(val clip: RenderedClip, val motor: MotorVoice?, val sound: SoundVoice?)
+
+  private enum class Half { HAPTICS, SOUND }
+
+  /** The simpler phone to play like, or `null`. A running play keeps what it began with. */
+  var simpler: Settings? = null
+    set(value) {
+      field = value
+      ready = ready.mapValues { Ready(it.value.clip, motorVoice(it.value.clip), it.value.sound) }
+    }
+
+  /** Haptics and sound of the last start are both over: send `Ended` to `PlayLogic`. */
+  var onEnded: (() -> Unit)? = null
+
+  /** The system cut the running play off: send `Leave` to `PlayLogic`. */
+  var onCut: (() -> Unit)? = null
+
+  private val soundThere = MutableStateFlow(false)
+  private val volumeZero = MutableStateFlow(sound.isVolumeZero)
+
+  /** Whether the open clip has a sound that can be read. */
+  val hasSound: StateFlow<Boolean> = soundThere.asStateFlow()
+  val isVolumeZero: StateFlow<Boolean> = volumeZero.asStateFlow()
+  val hasHaptics: Boolean
+    get() = motor.isAvailable
+
+  /** The open clip and its neighbours, by id. */
+  private var ready: Map<String, Ready> = emptyMap()
+  private var openId: String? = null
+  private var running: Ready? = null
+
+  /** Counts the plays, so that what an earlier one still reports is not taken for this one. */
+  private var playNumber = 0
+
+  /** What the running play still waits for before it has ended. */
+  private val waiting = mutableSetOf<Half>()
+
+  init {
+    sound.onInterrupted = ::cut
+    sound.onVolumeChange = { volumeZero.value = sound.isVolumeZero }
+  }
+
+  /**
+   * Makes a clip and its neighbours ready to be pressed. Opening another clip stops the one that
+   * plays.
+   */
+  fun open(clip: RenderedClip, neighbours: List<RenderedClip> = emptyList()) {
+    if (clip.id != openId) stop()
+    openId = clip.id
+    val before = ready
+    ready =
+        (listOf(clip) + neighbours)
+            .distinctBy { it.id }
+            .associate { it.id to (before[it.id]?.takeIf { old -> old.clip == it } ?: load(it)) }
+    retire(before.values)
+    soundThere.value = ready[clip.id]?.sound != null
+  }
+
+  /**
+   * The clip was edited: haptics and sound are read again, also when only a file changed. A running
+   * play ends as it began.
+   */
+  fun update(clip: RenderedClip) {
+    val old = ready[clip.id] ?: return
+    ready = ready + (clip.id to load(clip))
+    retire(listOf(old))
+    if (clip.id == openId) soundThere.value = ready[clip.id]?.sound != null
+  }
+
+  /** Every start cuts off the play that runs. */
+  fun perform(command: Command, repeats: Boolean) {
+    stop()
+    if (command != Command.START) return
+    val next = ready[openId] ?: return
+    val lengthMs = next.clip.shape.lengthMs
+    if (lengthMs == 0) return
+    val number = ++playNumber
+    running = next
+    waiting.addAll(Half.entries)
+    next.motor?.play(repeats)
+    val heard =
+        next.sound?.play(if (repeats) lengthMs else null) { over(Half.SOUND, number) } == true
+    if (repeats) return
+    // A clip is as long as its haptics, also where there is no motor.
+    wait(lengthMs) { over(Half.HAPTICS, number) }
+    if (!heard) over(Half.SOUND, number)
+  }
+
+  /** Stops, and frees every sound. */
+  fun close() {
+    stop()
+    val before = ready
+    ready = emptyMap()
+    openId = null
+    retire(before.values)
+    soundThere.value = false
+  }
+
+  private fun over(half: Half, number: Int) {
+    val ended = running
+    if (number != playNumber || ended == null) return
+    waiting.remove(half)
+    if (waiting.isNotEmpty()) return
+    running = null
+    retire(listOf(ended))
+    onEnded?.invoke()
+  }
+
+  private fun stop() {
+    val stopped = running ?: return
+    running = null
+    waiting.clear()
+    playNumber++
+    stopped.motor?.stop()
+    stopped.sound?.stop()
+    retire(listOf(stopped))
+  }
+
+  private fun cut() {
+    if (running == null) return
+    stop()
+    onCut?.invoke()
+  }
+
+  /** Frees the sounds that are neither ready nor playing any more. */
+  private fun retire(old: Collection<Ready>) {
+    val kept = (ready.values + listOfNotNull(running)).mapNotNull { it.sound }.toSet()
+    old.mapNotNull { it.sound }.filterNot { it in kept }.forEach { it.release() }
+  }
+
+  // shortcut: decodes on the main thread; move off it if opening a clip is felt to stall.
+  private fun load(clip: RenderedClip) =
+      Ready(
+          clip,
+          motorVoice(clip),
+          clip.sound?.let { sound.prepare(it, clip.trimAt, clip.shape.lengthMs) },
+      )
+
+  private fun motorVoice(clip: RenderedClip): MotorVoice? {
+    val lengthMs = clip.shape.lengthMs
+    if (lengthMs == 0) return null
+    return rendering(clip)?.let { motor.prepare(it, lengthMs) }
+  }
+
+  /** A phone without emphasis starts from the rendering without it. */
+  private fun rendering(clip: RenderedClip): AndroidWaveform? {
+    val settings = simpler ?: return clip.waveform
+    val source = if (Limits(settings).emphasis) clip.waveform else clip.withoutEmphasis
+    return source?.let { Simpler.waveform(it, settings) }
+  }
+}
