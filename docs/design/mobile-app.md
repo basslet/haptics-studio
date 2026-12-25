@@ -37,7 +37,9 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 
 No mode has a setting: under the ring there are only the four modes and the button for [simulating a simpler phone](#simulating-a-simpler-phone) (decided 2026-12-25). One line appears above the modes while a one-shot of 1 s or longer plays, "Press and hold to stop, tap to restart", because nothing else shows how to stop it.
 
-A one-shot of 1 s or longer goes quiet as soon as a finger lands on the playing button. Holding leaves it stopped; letting go within 0.4 s starts it again. The press that started the clip never stops it, however long it lasts. A shorter clip starts again at once on every press, so it can be tapped like a drum. In every mode a touch the system cancels counts as a release, and leaving the screen or the app stops the clip.
+A one-shot of 1 s or longer goes quiet as soon as a finger lands on the playing button. Holding leaves it stopped; letting go within 0.4 s starts it again. The press that started the clip never stops it, however long it lasts. A shorter clip starts again at once on every press, so it can be tapped like a drum. In every mode a touch the system cancels counts as a release.
+
+Leaving Play stops the clip, and coming back does not resume it (decided 2026-12-25). Leaving means picking another clip or mode, opening another tab, opening a panel over Play (the clip list, the connection, the simpler phone), or leaving the app. It matters most in One-shot, the only mode where a clip plays on with no finger on the screen. The app stops the clip itself when a panel opens, because the system may not report a covered screen as left. Turning or folding the phone is not leaving.
 
 In Scroll there is no play button. White marks what to touch, so the white moves from the middle to a grip on the ring, and the middle becomes a readout. Until the first turn it says "Drag the ring around", with arrows on both sides of the grip.
 
