@@ -15,3 +15,4 @@
 - Milestone B of the release stream (#57) has no integration branch: its pull requests target `main`, and each leaves `main` able to build a release. The README links downloads only in #68, its last step, so a half-finished milestone B shows users nothing (decided 2026-11-16).
 - Proposed, and open to a maintainer's objection on #97: the mobile app stays two native apps, in Swift and Kotlin, grown from the sample apps in `companion/`. Haptic playback and reading the hardware are native on each platform in any case (#97).
 - The mobile app plays a clip's sound whenever it has one, and has no sound switch; the phone's volume is the way to silence it (decided 2026-12-25, `docs/design/mobile-app.md`).
+- The mobile app is for phones only, foldables included; there is no tablet design, and an unfolded phone shows the clip list beside Play (decided 2026-12-25, `docs/design/mobile-app.md`).
