@@ -391,7 +391,6 @@ export default class WSServer {
           return;
         }
 
-        // A phone can send this event by hand, with no error in it
         client.on('error', (e?: Error) => {
           Logger.error(String(e?.message));
         });
@@ -574,12 +573,15 @@ export default class WSServer {
       if (message) this.reply(client, 'get_ahap', message);
     });
 
-    client.on('get_android', (args: unknown) => {
-      const request = readRequest(args);
-      const clip = Project.instance.getClipById(request.clipId);
-      const message = androidMessage(clip, request, isNew);
-      if (message) this.reply(client, 'get_android', message);
-    });
+    client.on(
+      'get_android',
+      (args: unknown) => {
+        const request = readRequest(args);
+        const clip = Project.instance.getClipById(request.clipId);
+        const message = androidMessage(clip, request, isNew);
+        if (message) this.reply(client, 'get_android', message);
+      },
+    );
   }
 
   /** Answers the device that asked, and no other */
