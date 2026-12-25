@@ -8,6 +8,38 @@
 <resources>
     <string name="app_name">Haptics Studio</string>
 
+    <string name="tab_play">Play</string>
+    <string name="tab_learn">Learn</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="demos">Demos</string>
+    <string name="connect">Connect</string>
+    <string name="done">Done</string>
+    <string name="no_haptics_device">No haptics on this device, only sound.</string>
+    <string name="previous_clip">Previous clip</string>
+    <string name="next_clip">Next clip</string>
+    <string name="choose_clip">Choose a clip</string>
+    <string name="stop_hint">Press and hold to stop, tap to restart</string>
+    <string name="mode_oneshot">One-shot</string>
+    <string name="mode_hold">Hold</string>
+    <string name="mode_loop">Loop</string>
+    <string name="mode_scroll">Scroll</string>
+    <string name="play">Play</string>
+    <string name="stop">Stop</string>
+    <string name="action_of">%1$s, %2$s</string>
+    <string name="ring">Ring</string>
+    <string name="dial_drag">Drag</string>
+    <string name="dial_drag_unit">the ring around</string>
+    <string name="dial_gap">%1$d ms</string>
+    <string name="dial_gap_unit">between hits</string>
+
+    <!-- Simulating a simpler phone -->
+    <string name="simpler_open">Simulate a simpler phone</string>
+    <string name="simpler_open_short">Simpler phone</string>
+    <string name="like_mid_range">Like a mid-range phone</string>
+    <string name="like_budget">Like a budget phone</string>
+    <string name="like_old">Like an old phone</string>
+
     <!-- How long a clip is -->
     <string name="length_empty">no haptics yet</string>
     <string name="length_empty_in_list">Empty</string>

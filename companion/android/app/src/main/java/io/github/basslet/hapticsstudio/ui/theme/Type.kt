@@ -5,8 +5,47 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@file:OptIn(ExperimentalTextApi::class)
+
 package io.github.basslet.hapticsstudio.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import io.github.basslet.hapticsstudio.R
 
-val Typography = Typography()
+private fun weight(weight: FontWeight) =
+    Font(
+        R.font.inter,
+        weight,
+        variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+    )
+
+private val Inter =
+    FontFamily(weight(FontWeight.Normal), weight(FontWeight.Medium), weight(FontWeight.SemiBold))
+
+/** Inter with tabular figures, at a size that follows the system's text size. */
+fun inter(size: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(
+        fontFamily = Inter,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = (size * 1.3).sp,
+        fontFeatureSettings = "tnum",
+    )
+
+/** For what the system's own controls write; nothing is smaller than 14. */
+val Typography =
+    Typography(
+        bodyLarge = inter(16),
+        bodyMedium = inter(15),
+        bodySmall = inter(14),
+        labelLarge = inter(14, FontWeight.SemiBold),
+        labelMedium = inter(14, FontWeight.SemiBold),
+        labelSmall = inter(14),
+    )

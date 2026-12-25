@@ -108,6 +108,10 @@ class PlayModel(
   var hasHaptics by mutableStateOf(player.hasHaptics)
     internal set
 
+  /** Debug builds may say what the volume is, for a picture. */
+  var forcedVolumeZero by mutableStateOf<Boolean?>(null)
+    internal set
+
   internal val logics = mutableMapOf<Trigger, PlayLogic>()
   internal var lastHitAt: Long? = null
 
@@ -210,7 +214,7 @@ class PlayModel(
     return when {
       lengthMs == 0 -> length
       !hasSound -> words.string(io.github.basslet.hapticsstudio.R.string.length_no_sound, length)
-      volumeZero -> words.string(io.github.basslet.hapticsstudio.R.string.length_volume_off, length)
+      forcedVolumeZero ?: volumeZero -> words.string(io.github.basslet.hapticsstudio.R.string.length_volume_off, length)
       else -> length
     }
   }

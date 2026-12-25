@@ -19,13 +19,23 @@ val copyAssets = tasks.register<Sync>("copyAssets") {
   from(rootDir.resolve("../shared/clips")) { into("clips") }
   into(sharedAssets)
 }
-tasks.named("preBuild") { dependsOn(copyAssets) }
+// The desktop's font, under the name a resource may have. Its licence is in the assets.
+val fontResources = layout.buildDirectory.dir("generated/fontResources")
+val copyFont = tasks.register<Sync>("copyFont") {
+  from(rootDir.resolve("../../frontend/src/fonts/Inter-VariableFont_opsz,wght.ttf")) {
+    into("font")
+    rename { "inter.ttf" }
+  }
+  into(fontResources)
+}
+tasks.named("preBuild") { dependsOn(copyAssets, copyFont) }
 
 android {
   namespace = "io.github.basslet.hapticsstudio"
   compileSdk = 36
 
   sourceSets["main"].assets.srcDir(sharedAssets)
+  sourceSets["main"].res.srcDir(fontResources)
   sourceSets["test"].resources.srcDir(rootDir.resolve("../shared/expected"))
 
   defaultConfig {
@@ -100,7 +110,6 @@ dependencies {
   implementation(libs.androidx.ui.tooling.preview)
   implementation(libs.androidx.material3)
   implementation(libs.androidx.material.icons.extended)
-  implementation(libs.androidx.navigation.compose)
   implementation(libs.socket.io.client)
   debugImplementation(libs.androidx.ui.tooling)
   testImplementation(libs.junit)

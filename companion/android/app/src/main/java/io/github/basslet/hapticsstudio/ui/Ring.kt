@@ -1,0 +1,186 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.ui
+
+import android.animation.ValueAnimator
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Dp
+import io.github.basslet.hapticsstudio.R
+import io.github.basslet.hapticsstudio.units.PlayEvent
+import io.github.basslet.hapticsstudio.units.Ring
+import io.github.basslet.hapticsstudio.ui.theme.Chip
+import io.github.basslet.hapticsstudio.ui.theme.DimText
+import io.github.basslet.hapticsstudio.ui.theme.EmphasisDot
+import io.github.basslet.hapticsstudio.ui.theme.Hues
+import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
+import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
+import io.github.basslet.hapticsstudio.ui.theme.Touch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+
+/** The measures of a ring, as parts of its diameter: where the bars begin, how long the strongest
+ * is, from a bar's end to its emphasis dot, and the width of a line. */
+data class RingStyle(val inner: Float, val bar: Float, val gap: Float, val line: Float) {
+  companion object {
+    val LARGE = RingStyle(106 / 364f, 52 / 364f, 11 / 364f, 4.5f / 364)
+    val PANEL = RingStyle(46 / 156f, 20 / 156f, 5 / 156f, 2.8f / 156)
+    val ROW = RingStyle(0.23f, 0.2f, 0.05f, 1 / 44f)
+  }
+}
+
+private const val DARK = 0.28f
+
+/** The bars and dots of a clip. [lit] is `null` while nothing plays; else unlit bars are dimmed. */
+fun DrawScope.ring(ring: Ring, lit: List<Boolean>?, style: RingStyle) {
+  val side = size.minDimension
+  val inner = side * style.inner
+  val width = side * style.line
+  val stub = side * 3 / 364
+  fun point(bar: Int, radius: Float): Offset {
+    val angle = bar.toDouble() / ring.bars.size * 2 * PI - PI / 2
+    return center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
+  }
+  fun line(bar: Int, from: Float, to: Float, colour: Color, stroke: Float) =
+      drawLine(colour, point(bar, from), point(bar, to), stroke, StrokeCap.Round)
+  fun shade(colour: Color, bar: Int) =
+      if (lit == null || lit[bar]) colour else colour.copy(alpha = DARK)
+  ring.bars.forEachIndexed { i, bar ->
+    if (bar == null) {
+      line(i, inner, inner + 1, NoFrequency, width * 0.7f)
+    } else {
+      val end = inner + stub + side * style.bar * bar.height.toFloat()
+      line(i, inner, end, shade(Hues[bar.hue], i), if (lit?.get(i) == true) width * 1.6f else width)
+    }
+  }
+  for (dot in ring.dots) {
+    val height = ring.bars[dot.bar]?.height ?: 0.0
+    val colour = shade(EmphasisDot, dot.bar)
+    val end = inner + stub + side * style.bar * height.toFloat()
+    val top =
+        inner + stub + side * style.bar * max(height, dot.strength).toFloat() + side * style.gap
+    line(dot.bar, end, top, colour, width * 0.5f)
+    line(dot.bar, top, top, colour, width * if (lit?.get(dot.bar) == true) 2.4f else 1.6f)
+  }
+}
+
+/** The ring of one button. Only its drawing is redone with every frame while its clip plays. */
+@Composable
+fun LiveRing(model: PlayModel, on: Trigger, style: RingStyle, modifier: Modifier = Modifier) {
+  val clip = model.clip
+  val settings = model.phones.active
+  val mode = model.modeOf(on)
+  val ring = remember(clip, settings, mode) { model.ring(on) }
+  var frame by remember { mutableLongStateOf(0L) }
+  val running = model.lit?.on == on && model.frozenMs == null
+  LaunchedEffect(running, model.lit) {
+    while (running) withFrameNanos { frame = it }
+  }
+  Canvas(modifier.clearAndSetSemantics {}) {
+    // Read while drawing, so that a frame redraws the ring and composes nothing.
+    frame.let { ring(ring, model.elapsed(on)?.let(ring::lit), style) }
+  }
+}
+
+/** The white button. The press starts on touch down; a system cancel is a release. */
+@Composable
+fun PlayButton(
+    model: PlayModel,
+    on: Trigger,
+    diameter: Dp,
+    tag: String,
+    line: String,
+    name: String? = null,
+) {
+  var down by remember { mutableStateOf(false) }
+  val empty = (model.clip?.shape?.lengthMs ?: 0) == 0
+  val halted = model.halted == on
+  val playing = model.playing == on
+  // Reduce Motion, which Android calls "remove animations", drops the press.
+  val pressed = ValueAnimator.areAnimatorsEnabled() && !empty && (down || playing)
+  val action = stringResource(if (playing) R.string.stop else R.string.play)
+  val label = name?.let { stringResource(R.string.action_of, action, it) } ?: action
+  val touched by
+      rememberUpdatedState<(Touched) -> Unit> {
+        when (it) {
+          is Touched.Down -> {
+            down = true
+            model.send(PlayEvent.Press(it.finger), on)
+          }
+          is Touched.Move -> Unit
+          is Touched.Up -> {
+            down = false
+            model.send(PlayEvent.Release(it.finger), on)
+          }
+          is Touched.Cancel -> {
+            down = false
+            model.send(PlayEvent.Cancel(it.finger), on)
+          }
+        }
+      }
+  Box(
+      Modifier.size(diameter)
+          .testTag(tag)
+          .fingers({ it <= 0.5f }) { touched }
+          .clearAndSetSemantics {
+            testTag = tag
+            contentDescription = label
+            stateDescription = line
+            role = Role.Button
+            onClick {
+              model.send(PlayEvent.Activate, on)
+              true
+            }
+          }
+          .scale(if (pressed) 0.96f else 1f)
+          .background(if (empty) Chip else Touch, CircleShape),
+      contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+        if (halted) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+        null,
+        Modifier.fillMaxSize(if (halted) 0.4f else 0.52f),
+        if (empty) DimText else LabelOnSelected,
+    )
+  }
+}
