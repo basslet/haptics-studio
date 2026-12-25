@@ -55,6 +55,9 @@ import Observation
     self.wait = wait
     isVolumeZero = sound.isVolumeZero
     motor.onStopped = { [weak self] in self?.cut() }
+    motor.onRenewed = { [weak self] in
+      for clip in (self?.ready ?? [:]).values { clip.motor?.warmUp() }
+    }
     sound.onInterrupted = { [weak self] in self?.cut() }
     sound.onVolumeChange = { [weak self] in
       guard let self else { return }

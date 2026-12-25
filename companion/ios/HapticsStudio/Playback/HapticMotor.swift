@@ -17,6 +17,7 @@ private let logger = Logger(
 final class HapticMotor: Motor {
   let isAvailable = CHHapticEngine.capabilitiesForHardware().supportsHaptics
   var onStopped: (() -> Void)?
+  var onRenewed: (() -> Void)?
   private var engines: [CHHapticEngine] = []
   /// Counts the sets of engines, so that players know whether theirs are still there.
   private var generation = 0
@@ -27,7 +28,7 @@ final class HapticMotor: Motor {
     activation = NotificationCenter.default.addObserver(
       forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { @Sendable [weak self] _ in
-      MainActor.assumeIsolated { self?.warmUp() }
+      MainActor.assumeIsolated { self?.renew() }
     }
     warmUp()
   }
@@ -44,9 +45,7 @@ final class HapticMotor: Motor {
     }
     // Players made now spare the press the wait. Where the system refuses, as during a call, the
     // press makes them.
-    do { _ = try voice.players() } catch {
-      logger.error("No haptic player yet: \(error.localizedDescription)")
-    }
+    voice.warmUp()
     return voice
   }
 
@@ -58,11 +57,18 @@ final class HapticMotor: Motor {
         uniqueKeysWithValues: object.map { (CHHapticPattern.Key(rawValue: $0.key), $0.value) }))
   }
 
+  /// Back in the app: fresh engines, so that a late report about the old ones drops nothing.
+  private func renew() {
+    lost(generation)
+    warmUp()
+    onRenewed?()
+  }
+
   /// Starts the engines ahead of a press. A failure is tried again at the press.
   private func warmUp() {
     do { _ = try started() } catch {
       logger.error("No haptic engine: \(error.localizedDescription)")
-      discard()
+      lost(generation)
     }
   }
 
@@ -121,6 +127,12 @@ final class HapticMotor: Motor {
         generation = motor.generation
       }
       return made
+    }
+
+    func warmUp() {
+      do { _ = try players() } catch {
+        logger.error("No haptic player yet: \(error.localizedDescription)")
+      }
     }
 
     func play(repeats: Bool) {

@@ -26,6 +26,7 @@ final class Rig: Motor, Sound {
   var isVolumeZero = false
   var onVolumeChange: (() -> Void)?
   var onStopped: (() -> Void)?
+  var onRenewed: (() -> Void)?
   var onInterrupted: (() -> Void)?
   /// Milliseconds a sound lasts, by its file name; 100 when not named.
   var soundMs: [String: Int] = [:]
@@ -78,6 +79,8 @@ final class Rig: Motor, Sound {
       self.name = name
     }
 
+    func warmUp() { rig.calls.append("motor warm \(name)") }
+
     func play(repeats: Bool) {
       rig.calls.append("motor play \(name)\(repeats ? " repeating" : "")")
     }
@@ -116,11 +119,13 @@ func clip(
 final class Screen {
   let rig = Rig()
   private(set) var logic: PlayLogic
-  private let mode: PlayMode
+  private var mode: PlayMode
+  private let lengthMs: Int
   private(set) var ended = 0
 
   init(_ mode: PlayMode, _ clip: RenderedClip, soundMs: Int? = nil) {
     self.mode = mode
+    lengthMs = clip.shape.lengthMs
     logic = PlayLogic(mode: mode, lengthMs: clip.shape.lengthMs)
     if let soundMs { rig.soundMs["\(clip.id).wav"] = soundMs }
     rig.player.onEnded = { [unowned self] in
@@ -135,6 +140,13 @@ final class Screen {
     if let command = logic.on(event, atMs: rig.now) {
       rig.player.perform(command, repeats: mode == .loop)
     }
+  }
+
+  /// As the screen does it: leave, then a `PlayLogic` of the other mode.
+  func change(to mode: PlayMode) {
+    send(.leave)
+    self.mode = mode
+    logic = PlayLogic(mode: mode, lengthMs: lengthMs)
   }
 
   func press() { send(.press(finger: 1)) }

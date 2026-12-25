@@ -14,6 +14,7 @@ nonisolated struct RenderedClip: Equatable, Sendable, Identifiable {
   var shape: Shape
   var ahap: Ahap?
   var withoutEmphasis: Ahap?
+  /// A file that changes is replaced as a whole, never rewritten: a running play reads it.
   var sound: URL?
   /// Seconds; the sound ends here. The haptics come cut already.
   var trimAt: Double?

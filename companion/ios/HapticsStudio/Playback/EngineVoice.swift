@@ -16,11 +16,11 @@ final class EngineVoice: SoundVoice {
   var node = AVAudioPlayerNode()
   var format: AVAudioFormat { file.processingFormat }
 
-  private unowned let owner: EngineSound
+  private weak var owner: EngineSound?
   private let file: AVAudioFile
   /// The frames up to the trim.
   private let frames: AVAudioFrameCount
-  private let decoded: AVAudioPCMBuffer?
+  let decoded: AVAudioPCMBuffer?
   /// Counts the plays and stops, so that an earlier long loop queues nothing more.
   private var number = 0
   /// A second of silence, or less where the period is shorter.
@@ -35,7 +35,10 @@ final class EngineVoice: SoundVoice {
     // The trim comes from the desktop: what does not lie inside the file is no trim.
     let trim = (trimAt ?? 0) * rate
     let trimmed = trim > 0 && trim < Double(file.length)
-    frames = AVAudioFrameCount(trimmed ? AVAudioFramePosition(trim) : file.length)
+    // A damaged file can claim more frames than a count holds.
+    let length = trimmed ? AVAudioFramePosition(trim) : file.length
+    guard let frames = AVAudioFrameCount(exactly: length) else { throw Unplayable() }
+    self.frames = frames
     // shortcut: mono and stereo only, the mixer raises on a layout it does not know; map the
     // channels down if a project ever brings surround sound.
     guard frames > 0, file.processingFormat.channelCount <= 2 else { throw Unplayable() }
@@ -44,12 +47,14 @@ final class EngineVoice: SoundVoice {
   }
 
   func play(everyMs: Int?, done: @escaping @MainActor () -> Void) -> Bool {
-    guard owner.start() else { return false }
+    guard let owner, owner.start() else { return false }
     owner.attach(self)
     stop()
     do {
       if let everyMs {
-        try loop(AVAudioFrameCount(Double(everyMs) * format.sampleRate / 1000))
+        let period = (Double(everyMs) * format.sampleRate / 1000).rounded(.down)
+        guard let period = AVAudioFrameCount(exactly: period) else { return false }
+        try loop(period)
       } else {
         // The system calls this off the main thread.
         schedule(frames, .dataPlayedBack) { @Sendable _ in Task { @MainActor in done() } }
@@ -70,8 +75,7 @@ final class EngineVoice: SoundVoice {
   private func loop(_ period: AVAudioFrameCount) throws {
     guard period > 0 else { return }
     if Double(period) <= Self.decodedSeconds * format.sampleRate {
-      let round = try Self.read(file, min(frames, period), of: period)
-      node.scheduleBuffer(round, at: nil, options: .loops)
+      node.scheduleBuffer(try round(period), at: nil, options: .loops)
     } else {
       let second = min(period, AVAudioFrameCount(format.sampleRate))
       let silence = Self.silent(format, second)
@@ -79,6 +83,23 @@ final class EngineVoice: SoundVoice {
       queue(period, number)
       queue(period, number)
     }
+  }
+
+  /// The sound, cut at the period or filled with silence up to it.
+  private func round(_ period: AVAudioFrameCount) throws -> AVAudioPCMBuffer {
+    let count = min(frames, period)
+    // shortcut: a streamed sound in a short loop, so one far longer than its haptics, is read
+    // at the press; decode its start ahead if that press is felt to be late.
+    guard let decoded else { return try Self.read(file, count, of: period) }
+    let round = Self.silent(format, period)
+    let bytes = Int(count * format.streamDescription.pointee.mBytesPerFrame)
+    for (from, to) in zip(
+      UnsafeMutableAudioBufferListPointer(decoded.mutableAudioBufferList),
+      UnsafeMutableAudioBufferListPointer(round.mutableAudioBufferList))
+    {
+      memcpy(to.mData!, from.mData!, bytes)
+    }
+    return round
   }
 
   /// One round of a long loop: the sound, then silence up to the period.

@@ -78,6 +78,13 @@ struct PlayerTests {
     #expect(rig.take() == [], "getting ready plays nothing")
   }
 
+  @Test func freshEnginesGetThePlayersOfTheClipsThatAreReady() {
+    let rig = Rig()
+    rig.player.open(clip("kick", ms: 9), neighbours: [clip("gear", ms: 9)])
+    rig.onRenewed?()
+    #expect(rig.take().sorted() == ["motor warm gear", "motor warm kick"])
+  }
+
   @Test(arguments: [PlayMode.oneshot, .loop])
   func anEditReplacesBothAndARunningPlayEndsAsItBegan(mode: PlayMode) {
     let screen = Screen(mode, clip("kick", ms: 500))

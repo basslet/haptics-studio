@@ -58,7 +58,7 @@ private final class Speaker {
 }
 
 /// A sound of one loud value, so that where it is heard is plain.
-private func wav(seconds: Double) throws -> URL {
+private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
   let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
   let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
   let frames = AVAudioFrameCount(seconds * rate)
@@ -66,7 +66,7 @@ private func wav(seconds: Double) throws -> URL {
   if frames > 0 {
     let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
     buffer.frameLength = frames
-    for index in 0..<Int(frames) { buffer.floatChannelData![0][index] = 0.5 }
+    for index in 0..<Int(frames) { buffer.floatChannelData![0][index] = value }
     try file.write(from: buffer)
   }
   return url
@@ -128,6 +128,49 @@ private func wav(seconds: Double) throws -> URL {
     #expect(try speaker.heard(1) == [])
   }
 
+  /// The file is written over after the sound was made ready, as no caller may.
+  @Test func aLoopRepeatsWhatWasPrepared() throws {
+    let speaker = Speaker()
+    // Long enough that the file is not still held in memory from getting it ready.
+    let url = try wav(seconds: 10)
+    let voice = try #require(speaker.sound.prepare(url, trimAt: nil))
+    try Data(contentsOf: try wav(seconds: 10, value: 0)).write(to: url)
+    #expect(voice.play(everyMs: 12_000) {})
+    #expect(try speaker.heard(13) == [0...10, 12...13])
+  }
+
+  @Test(arguments: [(seconds: 30.0, decoded: true), (seconds: 31.0, decoded: false)])
+  func onlyASoundOfUpToThirtySecondsIsDecodedAhead(seconds: Double, decoded: Bool) throws {
+    let speaker = Speaker()
+    let voice = try #require(speaker.sound.prepare(try wav(seconds: seconds), trimAt: nil))
+    #expect(((voice as? EngineVoice)?.decoded != nil) == decoded)
+  }
+
+  @Test func aStreamedSoundPlaysToItsEndAndSaysSo() async throws {
+    let speaker = Speaker()
+    let voice = try #require(speaker.sound.prepare(try wav(seconds: 31), trimAt: nil))
+    var over = false
+    #expect(voice.play(everyMs: nil) { over = true })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(try await speaker.streamed(32) == [0...31])
+    for _ in 0..<100 where !over { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(over)
+  }
+
+  @Test func aLongSoundReplacedInTheCachePlaysOnAsItBegan() async throws {
+    let speaker = Speaker()
+    let id = UUID().uuidString
+    let url = CacheHelper.audioURL(for: id)
+    defer { try? FileManager.default.removeItem(at: url) }
+    CacheHelper.storeAudio(for: id, data: try Data(contentsOf: try wav(seconds: 60)))
+    let voice = try #require(speaker.sound.prepare(url, trimAt: nil))
+    #expect(voice.play(everyMs: nil) {})
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(try await speaker.streamed(5) == [0...5])
+    CacheHelper.storeAudio(for: id, data: try Data(contentsOf: try wav(seconds: 60, value: 0)))
+    #expect(try await speaker.streamed(5) == [0...5])
+  }
+
   @Test func aSoundOfTenMinutesPlays() async throws {
     let speaker = Speaker()
     let voice = try #require(speaker.sound.prepare(try wav(seconds: 600), trimAt: nil))
@@ -143,6 +186,30 @@ private func wav(seconds: Double) throws -> URL {
     #expect(speaker.sound.prepare(garbage, trimAt: nil) == nil)
     #expect(speaker.sound.prepare(URL(filePath: "/no/such.wav"), trimAt: nil) == nil)
     #expect(speaker.sound.prepare(try wav(seconds: 0), trimAt: nil) == nil)
+  }
+
+  /// A damaged file: a few bytes whose header claims more frames than can be counted.
+  @Test func aSoundThatClaimsTooManyFramesIsNoSound() throws {
+    func bytes<T: FixedWidthInteger>(_ value: T) -> Data {
+      withUnsafeBytes(of: value.bigEndian) { Data($0) }
+    }
+    var caf = Data("caff".utf8) + bytes(UInt16(1)) + bytes(UInt16(0))
+    caf += Data("desc".utf8) + bytes(Int64(32)) + bytes(rate.bitPattern) + Data("lpcm".utf8)
+    // Flags, bytes and frames of a packet, channels, bits.
+    for field in [0, 2, 1, 1, 16] as [UInt32] { caf += bytes(field) }
+    caf += Data("data".utf8) + bytes(Int64(4 + 5_000_000_000 * 2)) + Data(count: 8004)
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).caf")
+    try caf.write(to: url)
+    #expect(try AVAudioFile(forReading: url).length > Int64(UInt32.max))
+    let speaker = Speaker()
+    #expect(speaker.sound.prepare(url, trimAt: nil) == nil)
+  }
+
+  @Test func aVoiceWhoseSoundIsGoneDoesNotPlay() throws {
+    var speaker: Speaker? = Speaker()
+    let voice = try #require(speaker?.sound.prepare(try wav(seconds: 0.3), trimAt: nil))
+    speaker = nil
+    #expect(!voice.play(everyMs: nil) {})
   }
 
   /// The trim comes from the desktop.
@@ -175,6 +242,9 @@ private func wav(seconds: Double) throws -> URL {
     speaker.sound.onInterrupted = { cuts += 1 }
     let center = NotificationCenter.default
     let session = AVAudioSession.sharedInstance()
+    // What another engine reports, as one from before a reset, is not about this one.
+    center.post(name: .AVAudioEngineConfigurationChange, object: AVAudioEngine())
+    #expect(cuts == 0)
     center.post(
       name: AVAudioSession.interruptionNotification, object: session,
       userInfo: [
@@ -209,11 +279,14 @@ private func wav(seconds: Double) throws -> URL {
     var cuts = 0
     speaker.sound.onInterrupted = { cuts += 1 }
     let old = speaker.engine
+    // A reset of the system's audio also resets the category.
+    try AVAudioSession.sharedInstance().setCategory(.soloAmbient)
     NotificationCenter.default.post(
       name: AVAudioSession.mediaServicesWereResetNotification,
       object: AVAudioSession.sharedInstance())
     #expect(cuts == 1)
     #expect(speaker.engine !== old)
+    #expect(AVAudioSession.sharedInstance().category == .playback)
     #expect(voice.play(everyMs: nil) {})
     #expect(try speaker.heard(1) == [0...0.3])
   }
@@ -250,7 +323,8 @@ private func wav(seconds: Double) throws -> URL {
 
 struct HapticMotorTests {
   /// The simulator is a device without haptics, as an iPad is.
-  @Test func withoutHapticsNothingIsPreparedAndNothingFails() throws {
+  @Test(.disabled(if: CHHapticEngine.capabilitiesForHardware().supportsHaptics))
+  func withoutHapticsNothingIsPreparedAndNothingFails() throws {
     let motor = HapticMotor()
     #expect(!motor.isAvailable)
     let kick = try #require(try ClipLibrary().demos.first)
@@ -271,6 +345,20 @@ struct HapticMotorTests {
     let taken = try HapticMotor.pattern(
       .init(items: [.init(curve: curve)] + events, version: 1))
     #expect(taken.duration >= 600)
+  }
+
+  /// `Player` takes a clip to be as long as its shape says.
+  @Test func everyShippedRenderingEndsByItsClipsLength() throws {
+    let library = try ClipLibrary()
+    for clip in library.demos + library.lessons {
+      for ahap in [try #require(clip.ahap), try #require(clip.withoutEmphasis)] {
+        let items = [ahap.continuous, ahap.transients].compactMap { $0 }.flatMap(\.items)
+        let ends = items.compactMap(\.event).map { $0.time + ($0.duration ?? 0) }
+        let end = try #require(ends.max())
+        // To the millisecond, as the length is.
+        #expect(Int((end * 1000).rounded()) <= clip.shape.lengthMs, "\(clip.name)")
+      }
+    }
   }
 
   @Test func coreHapticsTakesEveryRenderingOfTheSharedClips() throws {

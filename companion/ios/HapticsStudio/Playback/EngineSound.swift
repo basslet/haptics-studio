@@ -31,9 +31,6 @@ final class EngineSound: Sound {
   init(makeEngine: @escaping () -> AVAudioEngine = { AVAudioEngine() }) {
     self.makeEngine = makeEngine
     engine = makeEngine()
-    do { try session.setCategory(.playback, options: .mixWithOthers) } catch {
-      logger.error("No audio session: \(error.localizedDescription)")
-    }
     observe()
     _ = start()
   }
@@ -51,11 +48,15 @@ final class EngineSound: Sound {
 
   /// `false` when the system does not let the app play now, as during a call.
   func start() -> Bool {
+    // Activating the session blocks, and a running engine needs none of this.
+    if engine.isRunning { return true }
     do {
+      // Here, not once: a reset of the system's audio also resets the category.
+      try session.setCategory(.playback, options: .mixWithOthers)
       try session.setActive(true)
       // The engine needs its mixer before it starts.
       _ = engine.mainMixerNode
-      if !engine.isRunning { try engine.start() }
+      try engine.start()
       return true
     } catch {
       logger.error("No sound: \(error.localizedDescription)")
@@ -90,6 +91,8 @@ final class EngineSound: Sound {
       sound, value in
       if value == AVAudioSession.InterruptionType.began.rawValue {
         sound.onInterrupted?()
+        // So that the next start activates the session again.
+        sound.engine.stop()
       } else {
         _ = sound.start()
       }
@@ -102,6 +105,8 @@ final class EngineSound: Sound {
     }
     // The engine has stopped itself: a running sound is gone.
     on(.AVAudioEngineConfigurationChange) { sound, _ in
+      // A running engine is not the one that changed: the report is from one before a reset.
+      guard !sound.engine.isRunning else { return }
       sound.onInterrupted?()
       _ = sound.start()
     }
