@@ -348,6 +348,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Haptics Studio";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Network usage is required for Haptics Studio desktop connection.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -381,6 +382,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Haptics Studio";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Network usage is required for Haptics Studio desktop connection.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

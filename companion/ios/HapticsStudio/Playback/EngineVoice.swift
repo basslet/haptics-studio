@@ -30,7 +30,7 @@ final class EngineVoice: SoundVoice {
 
   init(owner: EngineSound, url: URL, trimAt: Double?) throws {
     self.owner = owner
-    file = try AVAudioFile(forReading: url)
+    file = try Self.file(url)
     let rate = file.processingFormat.sampleRate
     // The trim comes from the desktop: what does not lie inside the file is no trim.
     let trim = (trimAt ?? 0) * rate
@@ -39,11 +39,18 @@ final class EngineVoice: SoundVoice {
     let length = trimmed ? AVAudioFramePosition(trim) : file.length
     guard let frames = AVAudioFrameCount(exactly: length) else { throw Unplayable() }
     self.frames = frames
-    // shortcut: mono and stereo only, the mixer raises on a layout it does not know; map the
-    // channels down if a project ever brings surround sound.
-    guard frames > 0, file.processingFormat.channelCount <= 2 else { throw Unplayable() }
+    guard frames > 0 else { throw Unplayable() }
     decoded =
       Double(frames) <= Self.decodedSeconds * rate ? try Self.read(file, frames, of: frames) : nil
+  }
+
+  /// The file behind `url`, if it holds a sound a voice can play.
+  static func file(_ url: URL) throws -> AVAudioFile {
+    let file = try AVAudioFile(forReading: url)
+    // shortcut: mono and stereo only, the mixer raises on a layout it does not know; map the
+    // channels down if a project ever brings surround sound.
+    guard file.length > 0, file.processingFormat.channelCount <= 2 else { throw Unplayable() }
+    return file
   }
 
   func play(everyMs: Int?, done: @escaping @MainActor () -> Void) -> Bool {

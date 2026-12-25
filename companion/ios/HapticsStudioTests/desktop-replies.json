@@ -1,0 +1,245 @@
+{
+ "ahap": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.61967736},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.25,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
+  },
+  "clipId": "with-sound"
+ },
+ "ahap50": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.0125,\"ParameterValue\":0.61967736},{\"Time\":0.025,\"ParameterValue\":0.94868326},{\"Time\":0.05,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.05,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":0.05,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.0125,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
+  },
+  "clipId": "short"
+ },
+ "ahap50plain": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.0125,\"ParameterValue\":0.7745967},{\"Time\":0.025,\"ParameterValue\":0.94868326},{\"Time\":0.05,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.05,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":0.05,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": null
+  },
+  "clipId": "short",
+  "emphasis": false
+ },
+ "ahapPlain": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.7745967},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": null
+  },
+  "clipId": "with-sound",
+  "emphasis": false
+ },
+ "ahapTrimmed": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.5,\"ParameterValue\":0.61967736},{\"Time\":1.0,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.94868326}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.70710677}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.5,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
+  },
+  "clipId": "trimmed",
+  "trimAt": 1
+ },
+ "ahapWithoutHaptics": {
+  "ahap": null,
+  "clipId": "without-haptics"
+ },
+ "authError": {
+  "status": "error"
+ },
+ "authOk": {
+  "status": "ok"
+ },
+ "clip": {
+  "audio": {
+   "exists": true,
+   "name": "With sound",
+   "path": "/tmp/test-desktop/with-sound.wav",
+   "version": "16044-1798235906293.0732"
+  },
+  "clipId": "with-sound",
+  "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.25,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.5,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.1}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.8}]}}}}",
+  "lastUpdate": 1798229980386,
+  "markers": [],
+  "name": "With sound",
+  "playhead": 0
+ },
+ "clipTrimmed": {
+  "audio": {
+   "exists": true,
+   "name": "Trimmed at 1 s",
+   "path": "/tmp/test-desktop/trimmed.wav",
+   "version": "32044-1798235906294.1155"
+  },
+  "clipId": "trimmed",
+  "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.5,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":1,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.9}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.5}]}}}}",
+  "lastUpdate": 1798229980387,
+  "markers": [],
+  "name": "Trimmed at 1 s",
+  "playhead": 0,
+  "trimAt": 1
+ },
+ "clipWithoutHaptics": {
+  "clipId": "without-haptics",
+  "haptic": null
+ },
+ "currentClip": {
+  "currentClipId": "short"
+ },
+ "olderAhap": {
+  "ahap": {
+   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.61967736},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
+   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.25,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
+  },
+  "clipId": "with-sound"
+ },
+ "olderClipEmpty": {},
+ "olderProject": {
+  "clips": [
+   {
+    "clipId": "with-sound",
+    "lastUpdate": 1798229993226,
+    "mime": "audio/wav",
+    "name": "With sound"
+   },
+   {
+    "clipId": "without-sound",
+    "lastUpdate": 1798229993226,
+    "mime": "",
+    "name": "Without sound"
+   },
+   {
+    "clipId": "without-haptics",
+    "lastUpdate": 1798229993226,
+    "mime": "",
+    "name": "Without haptics"
+   },
+   {
+    "clipId": "trimmed",
+    "lastUpdate": 1798229993229,
+    "mime": "audio/wav",
+    "name": "Trimmed at 1 s"
+   },
+   {
+    "clipId": "short",
+    "lastUpdate": 1798229993229,
+    "mime": "audio/wav",
+    "name": "50 ms"
+   },
+   {
+    "clipId": "long",
+    "lastUpdate": 1798229993237,
+    "mime": "audio/wav",
+    "name": "30 s"
+   }
+  ],
+  "currentClipId": "with-sound",
+  "groups": [
+   {
+    "clips": [
+     "with-sound",
+     "without-sound",
+     "without-haptics",
+     "trimmed"
+    ],
+    "id": "cases",
+    "isFolder": true,
+    "name": "Cases"
+   },
+   {
+    "clips": [
+     "short",
+     "long"
+    ],
+    "id": "lengths",
+    "isFolder": true,
+    "name": "Lengths"
+   }
+  ],
+  "id": "test-desktop",
+  "lastUpdate": 1798229993237,
+  "name": "Test desktop"
+ },
+ "project": {
+  "clips": [
+   {
+    "clipId": "with-sound",
+    "lastUpdate": 1798229980386,
+    "mime": "audio/wav",
+    "name": "With sound"
+   },
+   {
+    "clipId": "without-sound",
+    "lastUpdate": 1798229980386,
+    "mime": "",
+    "name": "Without sound"
+   },
+   {
+    "clipId": "without-haptics",
+    "lastUpdate": 1798229980386,
+    "mime": "",
+    "name": "Without haptics"
+   },
+   {
+    "clipId": "trimmed",
+    "lastUpdate": 1798229980387,
+    "mime": "audio/wav",
+    "name": "Trimmed at 1 s"
+   },
+   {
+    "clipId": "short",
+    "lastUpdate": 1798229980387,
+    "mime": "audio/wav",
+    "name": "50 ms"
+   },
+   {
+    "clipId": "long",
+    "lastUpdate": 1798229980391,
+    "mime": "audio/wav",
+    "name": "30 s"
+   }
+  ],
+  "currentClipId": "with-sound",
+  "groups": [
+   {
+    "clips": [
+     "with-sound",
+     "without-sound",
+     "without-haptics",
+     "trimmed"
+    ],
+    "id": "cases",
+    "isFolder": true,
+    "name": "Cases"
+   },
+   {
+    "clips": [
+     "short",
+     "long"
+    ],
+    "id": "lengths",
+    "isFolder": true,
+    "name": "Lengths"
+   }
+  ],
+  "id": "test-desktop",
+  "lastUpdate": 1798229980391,
+  "name": "Test desktop",
+  "protocol": 2
+ },
+ "soundNone": {
+  "audio": null,
+  "clipId": "without-haptics"
+ },
+ "update": {
+  "audio": {
+   "exists": true,
+   "name": "50 ms",
+   "path": "/tmp/test-desktop/short.wav",
+   "version": "844-1798235906294.3193"
+  },
+  "clipId": "short",
+  "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.7},{\"time\":0.0125,\"amplitude\":0.7,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.025,\"amplitude\":0.7},{\"time\":0.05,\"amplitude\":0.7}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":0.05,\"frequency\":0.8}]}}},\"metadata\":{\"editor\":\"Haptics Studio 2.5.0-beta.1\",\"source\":\"/tmp/test-desktop/short.wav\",\"project\":\"50 ms\",\"tags\":[],\"description\":\"\"}}",
+  "lastUpdate": 1798229987616,
+  "markers": [],
+  "name": "50 ms",
+  "playhead": 0
+ }
+}
