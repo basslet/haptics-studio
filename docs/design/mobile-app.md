@@ -21,9 +21,9 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 
 | Part | Without the desktop | Paired with the desktop |
 | :--- | :--- | :--- |
-| Play | Fewer than 10 built-in demo clips | The open project's clips, following the clip selected on the desktop |
+| Play | Fewer than 10 built-in demo clips, played as designed or like a simpler phone | The open project's clips, following the clip selected on the desktop |
 | Learn | What haptics are, how to design for them, where to download the desktop app | The same |
-| Settings | This phone: what it reports about its haptics; simulating a simpler phone; privacy policy, licences, version | The same, and the paired computer |
+| Settings | This phone: what it reports about its haptics; privacy policy, licences, version | The same, and the paired computer |
 | First start | One screen that lets you feel a clip at once | Shown once |
 
 ### Play modes
@@ -35,7 +35,7 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 | Loop | The clip repeats while pressed, without a pause | Release |
 | Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster; the middle shows the time between hits | The next hit, or letting go |
 
-No mode has a setting: under the ring there are only the four modes (decided 2026-12-25). One line appears there while a one-shot of 1 s or longer plays, "Press and hold to stop, tap to restart", because nothing else shows how to stop it.
+No mode has a setting: under the ring there are only the four modes and the button for [simulating a simpler phone](#simulating-a-simpler-phone) (decided 2026-12-25). One line appears above the modes while a one-shot of 1 s or longer plays, "Press and hold to stop, tap to restart", because nothing else shows how to stop it.
 
 A one-shot of 1 s or longer goes quiet as soon as a finger lands on the playing button. Holding leaves it stopped; letting go within 0.4 s starts it again. The press that started the clip never stops it, however long it lasts. A shorter clip starts again at once on every press, so it can be tapped like a drum. In every mode a touch the system cancels counts as a release, and leaving the screen or the app stops the clip.
 
@@ -65,13 +65,13 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 
 ### Simulating a simpler phone
 
-Settings has a page that plays every clip the way a simpler phone would, so a designer can feel what is left of it (decided 2026-12-25).
+A button below the four modes opens a panel that slides up over Play. It makes every clip play the way a simpler phone would, so a designer can feel what is left of it (decided 2026-12-25).
 
 - **Three phones to pick from,** Mid-range, Budget and Old, and Off. Each can be changed, its settings are kept, and Reset brings back ours.
 - **Four settings:** fixed strength (full or nothing), fixed frequency (the middle of the range), emphasis points on or off, and a frequency range in percent. Frequencies outside the range move to its nearest end.
 - **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them.
-- **Side by side.** The page has two play buttons, "As designed" and the simpler phone, for the clip that is open on Play.
-- **Never forgotten.** While it is on, Play says "Like a budget phone" in the colour of limits, draws the ring as it plays, and a tap on that line opens the page. The sound does not change.
+- **Side by side.** The panel has two play buttons, "As designed" and the simpler phone, for the clip that is open on Play.
+- **Never forgotten.** While it is on, the button on Play reads "Like a budget phone" in the colour of limits, and the ring is drawn as it plays. The sound does not change.
 
 | Starts as | iPhone | Android |
 | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ Settings has a page that plays every clip the way a simpler phone would, so a de
 | Budget | Fixed frequency, no emphasis | Waveform, no emphasis |
 | Old | Fixed strength and frequency, no emphasis | On/off, no emphasis |
 
-These start values are guesses until they are compared with real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)). The page can only take away: a good motor still starts and stops faster than a cheap one, so it shows which parts of a clip are lost, not how another phone feels.
+These start values are guesses until they are compared with real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)). The simulation can only take away: a good motor still starts and stops faster than a cheap one, so it shows which parts of a clip are lost, not how another phone feels.
 
 Open for the build: the desktop mixes emphasis into the waveform before it sends it, so switching emphasis off there needs a waveform rendered without it ([#105](https://github.com/basslet/haptics-studio/issues/105)).
 
@@ -98,7 +98,7 @@ Open for the build: the desktop mixes emphasis into the waveform before it sends
 2. **Follow the desktop.** When paired, the phone loads the clip that is open on the desktop, and edits arrive as they are made.
 3. **A press answers at once.** Clips are stored on the phone before they can be pressed. The network is never between the finger and the motor.
 4. **Only the clip vibrates.** Tabs, switches and errors stay silent, so every vibration a designer feels is their own work.
-5. **Modes change the ring, not the page.** One screen for playing, and no settings on it.
+5. **Modes change the ring, not the page.** One screen for playing; the only option on it is the simpler phone.
 6. **Every tab works alone.** Demos, tutorial and phone details need no desktop, network or permission.
 7. **Say what the phone cannot do.** A phone without haptics, or a clip played in a simpler form, is named in plain words. No button does nothing.
 8. **Ask late, explain first.** The network permission is asked for when someone taps Connect, never at first start. Typing the address is an equal way in, but needs the same permission.
