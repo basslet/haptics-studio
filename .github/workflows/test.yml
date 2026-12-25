@@ -98,8 +98,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Lint, unit tests and debug APK
-        run: ./gradlew lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug
+      - name: Lint, unit tests, debug APK and emulator tests compiled
+        run: ./gradlew lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleDebugAndroidTest
 
       - name: At least 90 % of the lines of the pure units are covered
         run: |
