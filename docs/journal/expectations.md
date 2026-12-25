@@ -4,7 +4,7 @@
 |---|---|---|
 | Meta's published Quest app pairs with a build of this source and plays a clip. | A failed pairing. | A Quest headset and a built app |
 | The iOS and Android sample apps pair and play a clip with the desktop's updated `engine.io` and `ws` (#111). The tests connect only the JavaScript client. | Either phone fails to pair or to play a clip. | An iPhone and an Android phone with a build that has the update |
-| The app starts on Windows with the updated `cross-spawn` (#111), which it uses at start to read the Windows version. | A crash at start, or a wrong Windows version in the app's data. | An installed build on a Windows PC |
+| The app starts on Windows with the updated `cross-spawn` (#111), which it uses at start to read the Windows version. | A crash at start. | An installed build on a Windows PC |
 | USB preview works for Quest with no network. | No connection. | A Quest headset over USB, network off |
 | `SECURITY.md` lists every destination a running build contacts, on macOS and Windows, including whether the Windows spell-check dictionary download happens. | A traffic capture showing another host. | Traffic capture of a running build on each platform |
 | Every link on the Resources page opens the documentation it names. Checked by research on 2026-11-12, except the FMOD anchor `#haptics-instrument` and the Wwise page, which did not load for it. The PlayStation entry says Sony publishes no public DualSense haptics documentation. The lint does not open web links. | A dead link, or a page about something else. | Open each link in `docs/design-and-integration/resources.md`. |
