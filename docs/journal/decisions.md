@@ -16,3 +16,4 @@
 - Proposed, and open to a maintainer's objection on #97: the mobile app stays two native apps, in Swift and Kotlin, grown from the sample apps in `companion/`. Haptic playback and reading the hardware are native on each platform in any case (#97).
 - The mobile app plays a clip's sound whenever it has one, and has no sound switch; the phone's volume is the way to silence it (decided 2026-12-25, `docs/design/mobile-app.md`).
 - The mobile app is for phones only, foldables included; there is no tablet design, and an unfolded phone shows the clip list beside Play (decided 2026-12-25, `docs/design/mobile-app.md`).
+- On Android 16 phones with envelope support, the mobile app plays clips without emphasis; the SDK is not changed for it now, because Android's API for mixing both is still moving. A clip made only of emphasis plays as a waveform (decided 2026-12-25, `docs/design/mobile-app-plan.md`).

@@ -7,9 +7,9 @@
 
 # Mobile App Design
 
-**Status:** direction A, Instrument, picked on 2026-12-25. The mockups wait for approval in [#99](https://github.com/basslet/haptics-studio/issues/99). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
+**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). How it is built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
 **Mood board:** https://claude.ai/artifact/TScy6SHZaovHRCUccVqdji (private until a maintainer shares it)
-**Mockups:** https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
+**Mockups:** every screen and state as a picture in [`mobile-mockups/`](mobile-mockups); clickable at https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
 
 ## Purpose
 
@@ -22,7 +22,7 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 | Part | Without the desktop | Paired with the desktop |
 | :--- | :--- | :--- |
 | Play | Fewer than 10 built-in demo clips, played as designed or like a simpler phone | The open project's clips, following the clip selected on the desktop |
-| Learn | What haptics are, how to design for them, where to download the desktop app | The same |
+| Learn | The basics, design tips from real clips, where to download the desktop app | The same |
 | Settings | This phone: what it reports about its haptics; privacy policy, licences, version | The same, and the paired computer |
 | First start | One screen that lets you feel a clip at once | Shown once |
 
@@ -71,7 +71,7 @@ A button below the four modes opens a panel that slides up over Play. It makes e
 
 - **Three phones to pick from,** Mid-range, Budget and Old, and Off. Each can be changed, its settings are kept, and Reset brings back ours.
 - **Four settings:** fixed strength (full or nothing), fixed frequency (the middle of the range), emphasis points on or off, and a frequency range in percent. Frequencies outside the range move to its nearest end.
-- **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them.
+- **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting: an envelope plays no emphasis (accepted for the first build, decided 2026-12-25), a waveform has no frequency, on/off has neither frequency nor strength. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them, and shows Mid-range as what it does already.
 - **Side by side.** The panel has two play buttons, "As designed" and the simpler phone, for the clip that is open on Play.
 - **Never forgotten.** While it is on, the button on Play reads "Like a budget phone" in the colour of limits, and the ring is drawn as it plays. The sound does not change.
 
@@ -85,10 +85,26 @@ These start values are guesses until they are compared with real phones ([#108](
 
 Open for the build: the desktop mixes emphasis into the waveform before it sends it, so switching emphasis off there needs a waveform rendered without it ([#105](https://github.com/basslet/haptics-studio/issues/105)).
 
+### Learn
+
+Three short lessons follow the desktop's tutorials, in their order, with their words and their clips, so both teach the same thing with the same feel (decided 2026-12-25).
+
+| Lesson | Follows the desktop's tutorial | Steps |
+| :--- | :--- | :--- |
+| The basics | The Basics of Haptic Design | What haptics are, Amplitude, Modulation, Frequency, Emphasis |
+| Design tips | Design Tips for Audio | Four of its clips, each with what it should feel like and one tip: a button, a step in snow, an old wooden box, an oar in the water |
+| Make your own | The three tutorials about the editor | One screen: start from a sound or draw a clip by hand, on the desktop, and where to download it |
+
+- **Every step is played, not only read.** One or two buttons, one idea, and at most four lines of text.
+- **The lessons teach the ring as well:** a longer bar is stronger, blue is low, pink is high, a dot is an emphasis point.
+- **How to use the editor stays on the desktop.** A tutorial opened there reaches a paired phone like any other project, so its clips can be felt while its text is read on the computer.
+- **Where a phone cannot show the difference,** for example Low and High on a motor with one frequency, the step says so.
+
 ### Paired with the desktop
 
 - The phone follows the clip that is open on the desktop. Picking a clip on the phone also opens it on the desktop, and on any other paired phone.
 - The clip list shows the project's clips under their group headings.
+- A clip without haptics, such as a new one or the title page of a tutorial, says "no haptics yet". Its ring stays grey and its play button is not white, because pressing it does nothing.
 - Play says when the last change became playable on the phone, haptics and sound together, for example "updated 4 s ago", so a designer knows that a press plays the edit. It counts seconds up to 60 and then only the largest full unit: ">2 min ago", ">3 h ago", then days, weeks and months. A screen reader says "more than 2 minutes ago".
 - Tapping the computer's name opens the connection panel: connected or not, the last change with its clip and time, the project, the address, and Disconnect. The panel opens downwards from the top, where the name is. Settings opens the same panel.
 - Disconnecting does not unpair. The desktop keeps every phone it has paired with, so connecting again needs no code (decided 2026-12-25).
@@ -111,7 +127,7 @@ Open for the build: the desktop mixes emphasis into the waveform before it sends
 - **Colours mean the same everywhere.** White is what you touch. In a clip, the colour of a bar runs from `#6178FD` (low frequency) to `#FF66BF` (high), the desktop's amplitude and frequency colours, and `#A8BEFF` marks emphasis. Outside a clip, `#6178FD` marks the selected mode, `#FF66BF` is the bird, and `#FFBE00` a limit of this phone. These values and the ground `#272727` are in `frontend/src/styles/theme.style.ts`; the main ground `#18191A` is the sample apps' background.
 - **Type.** Inter, as on the desktop, with tabular figures for values. Nothing is smaller than 14, and text follows the system's size setting; the ring gives way before text does.
 - **Contrast.** Text has at least 4.5:1, and small text aims for 7:1. `#6178FD` and `#FF66BF` draw shapes and never text, because `#6178FD` reaches only 4.7:1 on `#18191A` and 4.0:1 on `#272727`; a label on `#6178FD` is near black. Targets are at least 48.
-- **Devices.** Phones only, foldables included; there is no tablet design (decided 2026-12-25). On a screen whose shorter side is at least 600 dp, which is an unfolded phone, the clip list that otherwise slides up stands beside Play, one on each side of the fold, and the ring shrinks to fit the lower height. On every other phone the app stays upright. The other screens stay one column. The mockup uses 841 by 701 dp; the unfolded size of Apple's iPhone Duo is still to be looked up.
+- **Devices.** Phones only, foldables included; there is no tablet design (decided 2026-12-25). On a screen whose shorter side is at least 600 dp, which is an unfolded phone, the clip list that otherwise slides up stands beside Play, one on each side of the fold, and the ring shrinks to fit the lower height. On every other phone the app stays upright. The other screens stay one column. The mockup uses 841 by 701 dp. Apple's iPhone Duo measures 951 by 669 points unfolded and 466 by 678 folded (its simulator in Xcode 27.2); folded it is shorter than any mockup, so there the ring shrinks until the modes, the button below them and the tabs fit.
 - **Shell.** The system's own tab bar, sheets and back gesture; only the ring is custom.
 - **Motion.** Only the clip moves. Reduce Motion keeps the playhead and drops the rest.
 - **Screen readers.** The ring is one adjustable control that speaks its value. Activating the play button starts the clip and activating it again stops it in every mode that has one, so nobody has to hold a finger down.
