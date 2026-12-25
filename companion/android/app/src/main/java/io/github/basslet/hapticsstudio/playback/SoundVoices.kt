@@ -165,6 +165,10 @@ internal class DecodedVoice(
     worker.execute(task)
   }
 
+  /** Whether the decoding is over, for the tests. */
+  val isMade: Boolean
+    get() = task.isDone
+
   /** Waits for it; `null` when the sound cannot be read. */
   fun track(): TrackVoice? {
     task.run()
