@@ -30,7 +30,8 @@ class CacheHelper {
     try? FileManager.default.createDirectory(
       atPath: CacheHelper.cachePath, withIntermediateDirectories: true)
     do {
-      try data.write(to: url)
+      // Replaced as a whole: a sound that plays is still being read.
+      try data.write(to: url, options: .atomic)
     } catch {
       logger.error("\(error.localizedDescription)")
     }
