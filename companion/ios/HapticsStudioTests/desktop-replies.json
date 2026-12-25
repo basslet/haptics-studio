@@ -51,7 +51,8 @@
   "audio": {
    "exists": true,
    "name": "With sound",
-   "path": "/tmp/test-desktop/with-sound.wav"
+   "path": "/tmp/test-desktop/with-sound.wav",
+   "version": "16044-1798235906293.0732"
   },
   "clipId": "with-sound",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.25,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.5,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.1}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.8}]}}}}",
@@ -64,7 +65,8 @@
   "audio": {
    "exists": true,
    "name": "Trimmed at 1 s",
-   "path": "/tmp/test-desktop/trimmed.wav"
+   "path": "/tmp/test-desktop/trimmed.wav",
+   "version": "32044-1798235906294.1155"
   },
   "clipId": "trimmed",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.5,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":1,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.9}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.5}]}}}}",
@@ -230,7 +232,8 @@
   "audio": {
    "exists": true,
    "name": "50 ms",
-   "path": "/tmp/test-desktop/short.wav"
+   "path": "/tmp/test-desktop/short.wav",
+   "version": "844-1798235906294.3193"
   },
   "clipId": "short",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.7},{\"time\":0.0125,\"amplitude\":0.7,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.025,\"amplitude\":0.7},{\"time\":0.05,\"amplitude\":0.7}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":0.05,\"frequency\":0.8}]}}},\"metadata\":{\"editor\":\"Haptics Studio 2.5.0-beta.1\",\"source\":\"/tmp/test-desktop/short.wav\",\"project\":\"50 ms\",\"tags\":[],\"description\":\"\"}}",

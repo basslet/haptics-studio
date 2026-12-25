@@ -35,7 +35,10 @@ final class ClipCache {
       return current
     }
     let held = sizes.values.reduce(0, +) - (current.flatMap { sizes[$0] } ?? 0)
-    guard held + data.count <= limit else { return nil }
+    guard data.count <= Limits.sound, held + data.count <= limit else {
+      logger.error("A sound is too large to keep")
+      return nil
+    }
     // The name is ours: nothing the desktop sends becomes part of a path.
     let url = folder.appending(path: "\(UUID().uuidString).\(Self.type(data))")
     do {

@@ -42,6 +42,8 @@ final class DesktopRig: Finder {
   private(set) var links: [FakeLink] = []
   private(set) var changed: [RenderedClip] = []
   var isRefused = false
+  /// Set before the first use of `desktop`.
+  var cacheLimit = Limits.cachedSounds
   let folder = URL.temporaryDirectory.appending(path: "desktop-\(UUID().uuidString)")
   private var now = 0
   private var timers: [(at: Int, run: @MainActor () -> Void)] = []
@@ -51,7 +53,7 @@ final class DesktopRig: Finder {
 
   private func makeDesktop() -> Desktop {
     let desktop = Desktop(
-      finder: self, cache: ClipCache(folder: folder),
+      finder: self, cache: ClipCache(folder: folder, limit: cacheLimit),
       makeLink: { [unowned self] _ in
         links.append(FakeLink())
         return link
@@ -116,14 +118,55 @@ final class DesktopRig: Finder {
     emit("current_project", Self.project(ids, current: current, older: older))
   }
 
-  static func sound(_ mark: UInt8 = 1) -> Data { Data("RIFF".utf8) + Data([mark]) }
+  /// A short sound an engine can read, mono at 8 kHz; `mark` tells one from another.
+  static func sound(_ mark: UInt8 = 1, frames: Int = 80) -> Data {
+    var data = Data()
+    func add(_ text: String) { data.append(contentsOf: text.utf8) }
+    func add<T: FixedWidthInteger>(_ value: T) {
+      withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+    }
+    add("RIFF")
+    add(UInt32(36 + frames * 2))
+    add("WAVEfmt ")
+    add(UInt32(16))
+    add(UInt16(1))
+    add(UInt16(1))
+    add(UInt32(8000))
+    add(UInt32(16000))
+    add(UInt16(2))
+    add(UInt16(16))
+    add("data")
+    add(UInt32(frames * 2))
+    for _ in 0..<frames { add(Int16(mark)) }
+    return data
+  }
 
-  /// All four replies for a clip.
-  func answer(_ id: String, clip: String = "clip", sound: Data? = sound()) {
-    emit("get_clip", Self.reply(clip, ["clipId": id]))
+  /// The `audio` of a clip reply: the desktop names a version of the file, or none is there.
+  static func audio(_ sound: Data?) -> [String: Any] {
+    guard let sound else { return ["name": "Sound", "exists": false] }
+    return ["name": "Sound", "exists": true, "version": "\(sound.count)-\(sound.hashValue)"]
+  }
+
+  /// `clip_update` of a clip that has `sound`.
+  func update(_ id: String, clip: String = "clip", sound: Data? = sound()) {
+    emit("clip_update", Self.reply(clip, ["clipId": id, "audio": Self.audio(sound)]))
+  }
+
+  /// The haptics and both renderings.
+  func answerHaptics(_ id: String, clip: String = "clip", sound: Data? = sound()) {
+    emit("get_clip", Self.reply(clip, ["clipId": id, "audio": Self.audio(sound)]))
     emit("get_ahap", Self.reply("ahap", ["clipId": id]))
     emit("get_ahap", Self.reply("ahapPlain", ["clipId": id]))
+  }
+
+  func answerSound(_ id: String, _ sound: Data? = sound()) {
     emit("get_audio_binary", ["clipId": id, "audio": sound.map { $0 as Any } ?? NSNull()])
+  }
+
+  /// Everything of these clips, the sounds after all haptics as the app asks for them.
+  func answer(_ ids: String..., clip: String = "clip", sound: Data? = sound()) {
+    for id in ids { answerHaptics(id, clip: clip, sound: sound) }
+    if let sound { for id in ids { answerSound(id, sound) } }
   }
 
   var cachedFiles: [String] {

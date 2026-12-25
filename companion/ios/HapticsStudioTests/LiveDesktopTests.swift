@@ -164,6 +164,10 @@ struct LiveDesktopTests {
     try await Task.sleep(for: .seconds(4))
     try await command("start", port: port)
     try await until("the connection", seconds: 40) { desktop.state.isConnected }
+    let before = try #require(desktop.clips["with-sound"])
+    try await command("select", ["clipId": "with-sound"], port: port)
+    try await command("edit", ["amplitude": 0.3], port: port)
+    try await until("an edit") { desktop.clips["with-sound"]?.shape != before.shape }
     desktop.disconnect()
   }
 

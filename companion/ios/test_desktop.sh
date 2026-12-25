@@ -46,8 +46,8 @@ start() {
 rm -rf "$logs/tmp"
 mkdir -p "$logs/tmp"
 TMPDIR="$PWD/$logs/tmp" start desktop --port "$port" --code 1234
-# As large as the sound of a long clip.
-head -c 115000000 /dev/zero >>"$(echo "$logs"/tmp/haptics-test-desktop-*/long.wav)"
+# As large as the sound of a long clip; random, as the desktop compresses its replies.
+head -c 115000000 /dev/urandom >>"$(echo "$logs"/tmp/haptics-test-desktop-*/long.wav)"
 start older --port "$older_port" --code 1234 --older
 
 TEST_RUNNER_DESKTOP_PORT=$port TEST_RUNNER_OLDER_PORT=$older_port \

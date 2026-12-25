@@ -15,6 +15,10 @@ nonisolated enum Message: Sendable {
     /// Seconds.
     var trimAt: Double?
     var lastUpdate: Double
+    /// `false` when the desktop has no sound file for the clip.
+    var hasSound: Bool
+    /// Of the sound file; an older desktop names none.
+    var soundVersion: String?
   }
 
   struct Rendering: Equatable, Sendable {
@@ -94,9 +98,7 @@ nonisolated enum Message: Sendable {
       return rendering(fields["ahap"]).map { .rendering(id: id, $0, plain: plain) }
     case "get_audio_binary":
       let data = fields["audio"] as? Data
-      // A sound too large to keep is a clip without sound, not one to ask for again.
-      return data != nil || fields["audio"] is NSNull
-        ? .sound(id: id, data.flatMap { $0.count <= Limits.sound ? $0 : nil }) : nil
+      return data != nil || fields["audio"] is NSNull ? .sound(id: id, data) : nil
     default:
       return nil
     }
@@ -123,11 +125,15 @@ nonisolated enum Message: Sendable {
       return nil
     }
     let trimAt = number(fields["trimAt"]).flatMap { $0 > 0 ? $0 : nil }
+    let audio = fields["audio"] as? [String: Any]
     return ClipData(
       shape: Shape(haptic: haptic, trimAt: trimAt), trimAt: trimAt,
-      lastUpdate: number(fields["lastUpdate"]) ?? 0)
+      lastUpdate: number(fields["lastUpdate"]) ?? 0,
+      hasSound: audio?["exists"] as? Bool != false, soundVersion: text(audio?["version"]))
   }
 
+  // shortcut: read on the main thread, about 0.3 s for an edit of a clip of 10 minutes; move it
+  // off that thread if a press is felt to wait.
   private static func rendering(_ value: Any?) -> Rendering? {
     guard let fields = value as? [String: Any],
       let continuous = decode(Ahap.Pattern.self, fields["continuous"], limit: Limits.rendering)
@@ -135,7 +141,9 @@ nonisolated enum Message: Sendable {
     var ahap = Ahap(continuous: continuous)
     var bytes = (fields["continuous"] as? String)?.utf8.count ?? 0
     if let json = fields["transients"] as? String {
-      guard let transients = decode(Ahap.Pattern.self, json, limit: Limits.rendering) else {
+      // The limit is for both parts together.
+      let left = Limits.rendering - bytes
+      guard let transients = decode(Ahap.Pattern.self, json, limit: left) else {
         return nil
       }
       ahap.transients = transients

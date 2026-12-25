@@ -43,10 +43,18 @@ struct DesktopStateTests {
     desktop.send(code: "0000")
     rig.emit("auth_request", DesktopRig.reply("authError"))
     #expect(desktop.state == .codeWrong(computer))
+    desktop.send(code: "1111")
+    // The answer to it is to be seen, too.
+    #expect(desktop.state == .codeAsked(computer))
+    rig.emit("auth_request", DesktopRig.reply("authError"))
+    #expect(desktop.state == .codeWrong(computer))
     desktop.send(code: "1234")
     rig.emit("auth_request", DesktopRig.reply("authOk"))
     #expect(desktop.state == .connected(computer))
-    #expect(rig.link.take() == ["auth_request 0000", "auth_request 1234", "current_project"])
+    #expect(
+      rig.link.take() == [
+        "auth_request 0000", "auth_request 1111", "auth_request 1234", "current_project",
+      ])
   }
 
   @Test func aKnownPhoneNeedsNoCodeAndAsksForTheProjectUntilItComes() {
@@ -84,6 +92,20 @@ struct DesktopStateTests {
     desktop.wake()
     #expect(desktop.state == .connecting(computer))
     #expect(rig.links.count == 2)
+  }
+
+  @Test func aConnectionLostToARefusalKeepsTheClips() {
+    rig.connect(["a"])
+    rig.answer("a")
+    rig.isRefused = true
+    rig.close()
+    #expect(desktop.state == .refused(computer))
+    #expect(desktop.clips["a"] != nil)
+    rig.advance(600_000)
+    #expect(rig.links.count == 1)
+    desktop.wake()
+    #expect(rig.links.count == 2)
+    #expect(desktop.clips["a"] != nil)
   }
 
   @Test func aLostConnectionKeepsTheClipsAndIsTriedWithGrowingPauses() {

@@ -10,7 +10,7 @@
  * A phone that connects with `protocol=2` gets the clip's id and `null` for a clip
  * without haptics (or an id the project does not have), haptics cut at the trim with
  * `trimAt` (seconds), and `get_ahap` and `get_android` leave the emphasis out if it
- * asks with `emphasis: false`. Any other device gets the replies the older apps know.
+ * asks with `emphasis: false`, and the sound's `audio.version`. Any other device gets the replies the older apps know.
  * A clip picked on one phone is announced once to every paired phone, the one that
  * picked it included; the window does not report it back.
  */
@@ -70,6 +70,12 @@ export function readRequest(args: unknown): PhoneRequest {
   };
 }
 
+/** Tells a phone whether the sound it holds is still the one in the file */
+function soundVersion(file: string): string {
+  const {size, mtimeMs} = fs.statSync(file);
+  return `${size}-${mtimeMs}`;
+}
+
 const trimOf = (clip?: Clip): number | undefined =>
   typeof clip?.trimAt === 'number' && clip.trimAt > 0 ? clip.trimAt : undefined;
 
@@ -118,7 +124,12 @@ export function clipMessage(
   } = clip;
   const exists = audioAsset?.path ? fs.existsSync(audioAsset.path) : false;
   return {
-    audio: {path: audioAsset?.path, name, exists},
+    audio: {
+      path: audioAsset?.path,
+      name,
+      exists,
+      ...(isNew && exists && {version: soundVersion(audioAsset!.path)}),
+    },
     clipId: clip.clipId,
     haptic: JSON.stringify(data),
     settings,

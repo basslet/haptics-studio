@@ -16,7 +16,7 @@ struct DesktopClipTests {
   private var desktop: Desktop { rig.desktop }
 
   private func asks(_ id: String) -> [String] {
-    ["get_clip \(id)", "get_ahap \(id)", "get_ahap \(id) plain", "get_audio \(id)"]
+    ["get_clip \(id)", "get_ahap \(id)", "get_ahap \(id) plain"]
   }
 
   @Test func theProjectArrivesWithItsGroups() {
@@ -35,17 +35,22 @@ struct DesktopClipTests {
   @Test func theOpenClipAndItsNeighboursComeFirst() {
     rig.connect(["a", "b", "c", "d", "e"], current: "c")
     #expect(rig.link.take() == ["current_project"] + asks("c") + asks("d") + asks("b"))
-    rig.answer("c")
+    rig.answerHaptics("c")
     #expect(rig.link.take() == asks("a"))
+    for id in ["d", "b", "a"] { rig.answerHaptics(id) }
+    // All haptics first, then one sound at a time, the open clip's first.
+    #expect(rig.link.take() == asks("e"))
+    rig.answerHaptics("e")
+    #expect(rig.link.take() == ["get_audio c"])
+    rig.answerSound("c")
+    #expect(rig.link.take() == ["get_audio d"])
   }
 
   @Test func aClipCanBePressedOnlyWithAllFourPieces() {
     rig.connect(["a"])
-    rig.emit("get_clip", DesktopRig.reply("clip", ["clipId": "a"]))
-    rig.emit("get_ahap", DesktopRig.reply("ahap", ["clipId": "a"]))
-    rig.emit("get_audio_binary", ["clipId": "a", "audio": DesktopRig.sound()])
+    rig.answerHaptics("a")
     #expect(desktop.clips["a"] == nil)
-    rig.emit("get_ahap", DesktopRig.reply("ahapPlain", ["clipId": "a"]))
+    rig.answerSound("a")
     let clip = desktop.clips["a"]
     #expect(clip?.name == "Name a")
     #expect(clip?.shape.lengthMs == 1000)
@@ -58,7 +63,10 @@ struct DesktopClipTests {
 
   @Test func aClipWithoutSoundAndOneWithoutHaptics() {
     rig.connect(["a", "b"])
+    _ = rig.link.take()
     rig.answer("a", sound: nil)
+    // Without a file there is nothing to ask for.
+    #expect(rig.link.take() == [])
     #expect(desktop.clips["a"]?.sound == nil)
     #expect(desktop.clips["a"]?.ahap != nil)
     rig.emit("get_clip", DesktopRig.reply("clipWithoutHaptics", ["clipId": "b"]))
@@ -75,7 +83,7 @@ struct DesktopClipTests {
     rig.emit("get_clip", DesktopRig.reply("clipTrimmed"))
     rig.emit("get_ahap", DesktopRig.reply("ahapTrimmed"))
     rig.emit("get_ahap", DesktopRig.reply("ahapPlain", ["clipId": "trimmed"]))
-    rig.emit("get_audio_binary", ["clipId": "trimmed", "audio": DesktopRig.sound()])
+    rig.answerSound("trimmed")
     #expect(desktop.clips["trimmed"]?.trimAt == 1)
     #expect(desktop.clips["trimmed"]?.shape.lengthMs == 1000)
   }
@@ -88,9 +96,11 @@ struct DesktopClipTests {
     #expect(rig.link.take() == [])
     rig.advance(Timing.replyMs)
     #expect(rig.link.take() == Array(asks("a").dropFirst()))
+    #expect(desktop.loading("a") == .loading)
     rig.advance(10 * Timing.replyMs)
     #expect(rig.link.take() == Array(asks("a").dropFirst()))
     #expect(desktop.clips["a"] == nil)
+    #expect(desktop.loading("a") == .failed)
   }
 
   @Test func aRenderingThatFailsCountsAsOneThatNeverCame() {
@@ -98,12 +108,12 @@ struct DesktopClipTests {
     rig.emit("get_clip", DesktopRig.reply("clip", ["clipId": "a"]))
     rig.emit("get_ahap", ["clipId": "a", "ahap": NSNull()])
     rig.emit("get_ahap", DesktopRig.reply("ahapPlain", ["clipId": "a"]))
-    rig.emit("get_audio_binary", ["clipId": "a", "audio": NSNull()])
     _ = rig.link.take()
     #expect(desktop.clips["a"] == nil)
     rig.advance(Timing.replyMs)
     #expect(rig.link.take() == ["get_ahap a"])
     rig.emit("get_ahap", DesktopRig.reply("ahap", ["clipId": "a"]))
+    rig.answerSound("a")
     #expect(desktop.clips["a"] != nil)
   }
 
@@ -119,9 +129,10 @@ struct DesktopClipTests {
     #expect(desktop.clips["short"] == old)
     rig.emit("get_ahap", DesktopRig.reply("ahap50", ["clipId": "short"]))
     rig.emit("get_ahap", DesktopRig.reply("ahap50plain", ["clipId": "short"]))
+    #expect(rig.link.take() == ["get_audio short"])
     #expect(desktop.clips["short"] == old)
     #expect(desktop.lastChange == nil)
-    rig.emit("get_audio_binary", ["clipId": "short", "audio": DesktopRig.sound(2)])
+    rig.answerSound("short", DesktopRig.sound(2))
     let new = desktop.clips["short"]!
     #expect(new.shape.lengthMs == 50)
     #expect(new.sound != old.sound)
@@ -134,23 +145,123 @@ struct DesktopClipTests {
     rig.connect(["a"])
     rig.answer("a")
     let old = desktop.clips["a"]!
-    rig.emit("clip_update", DesktopRig.reply("clip", ["clipId": "a"]))
+    rig.update("a")
     rig.answer("a")
     // A moved marker: the desktop announces it, and nothing that plays differs.
     #expect(desktop.clips["a"] == old)
     #expect(desktop.lastChange == nil)
-    rig.emit("clip_update", DesktopRig.reply("clip", ["clipId": "a"]))
+    rig.update("a", sound: DesktopRig.sound(2))
     rig.answer("a", sound: DesktopRig.sound(2))
     #expect(desktop.clips["a"]?.sound != old.sound)
     #expect(desktop.clips["a"]?.shape == old.shape)
     #expect(desktop.lastChange?.clipID == "a")
   }
 
+  @Test func anEditOfTheHapticsAloneAsksForNoSound() {
+    rig.connect(["a"])
+    rig.answer("a")
+    let old = desktop.clips["a"]!
+    _ = rig.link.take()
+    rig.update("a", clip: "update")
+    rig.emit("get_ahap", DesktopRig.reply("ahap50", ["clipId": "a"]))
+    rig.emit("get_ahap", DesktopRig.reply("ahap50plain", ["clipId": "a"]))
+    #expect(rig.link.take() == ["get_ahap a", "get_ahap a plain"])
+    #expect(desktop.clips["a"]?.shape.lengthMs == 50)
+    #expect(desktop.clips["a"]?.sound == old.sound)
+    #expect(desktop.lastChange?.clipID == "a")
+  }
+
+  @Test func aSoundThatChangesWhileItIsOnItsWayIsAskedForAgain() {
+    rig.connect(["a"])
+    rig.answerHaptics("a")
+    _ = rig.link.take()
+    rig.update("a", sound: DesktopRig.sound(2))
+    rig.answerHaptics("a", sound: DesktopRig.sound(2))
+    // Still the answer to the first request.
+    rig.answerSound("a", DesktopRig.sound(1))
+    #expect(desktop.clips["a"] == nil)
+    #expect(rig.link.take() == ["get_ahap a", "get_ahap a plain", "get_audio a"])
+    rig.answerSound("a", DesktopRig.sound(2))
+    let sound = desktop.clips["a"]?.sound
+    #expect(sound.flatMap { try? Data(contentsOf: $0) } == DesktopRig.sound(2))
+  }
+
+  @Test func aLongSoundIsAskedForOnceAndHoldsNothingElseBack() {
+    rig.connect(["a", "b", "c"])
+    rig.answerHaptics("a")
+    rig.answerHaptics("b", sound: nil)
+    rig.answerHaptics("c")
+    #expect(rig.link.take().last == "get_audio a")
+    #expect(desktop.clips["b"] != nil)
+    rig.advance(40_000)
+    #expect(rig.link.take() == [])
+    rig.answerSound("a")
+    #expect(rig.link.take() == ["get_audio c"])
+    #expect(desktop.clips["a"]?.sound != nil)
+  }
+
+  @Test func whatWaitsBehindASoundIsNotGivenUp() {
+    rig.connect(["a", "b"])
+    rig.answerHaptics("a")
+    rig.answerHaptics("b")
+    rig.update("b", clip: "update")
+    _ = rig.link.take()
+    rig.advance(100_000)
+    #expect(rig.link.take() == [])
+    #expect(desktop.loading("b") == .loading)
+    rig.answerSound("a")
+    rig.emit("get_ahap", DesktopRig.reply("ahap50", ["clipId": "b"]))
+    rig.emit("get_ahap", DesktopRig.reply("ahap50plain", ["clipId": "b"]))
+    rig.answerSound("b")
+    #expect(desktop.clips["b"]?.shape.lengthMs == 50)
+  }
+
+  @Test func aSoundThatNeverComesLeavesTheHapticsAndIsNamed() {
+    rig.connect(["a"])
+    rig.answerHaptics("a")
+    _ = rig.link.take()
+    rig.advance(Timing.tries * Timing.soundMs)
+    #expect(rig.link.take() == ["get_audio a", "get_audio a"])
+    #expect(desktop.clips["a"]?.ahap != nil)
+    #expect(desktop.clips["a"]?.sound == nil)
+    #expect(desktop.loading("a") == .failed)
+  }
+
+  @Test func whatIsLoadedCanBeToldApart() {
+    rig.connect(["a", "b", "c"])
+    rig.answerHaptics("a")
+    rig.answerHaptics("b", sound: nil)
+    rig.answerHaptics("c")
+    rig.answerSound("a")
+    #expect(desktop.loading("a") == .loaded)
+    #expect(desktop.loading("b") == .noSound)
+    #expect(desktop.loading("c") == .loading)
+  }
+
+  @Test func aRepeatedPieceDoesNotPostponeAMissingOne() {
+    rig.connect(["a"])
+    rig.emit("get_ahap", DesktopRig.reply("ahap", ["clipId": "a"]))
+    _ = rig.link.take()
+    rig.advance(Timing.replyMs - 1000)
+    rig.emit("get_ahap", DesktopRig.reply("ahap", ["clipId": "a"]))
+    rig.advance(1000)
+    #expect(rig.link.take() == ["get_clip a", "get_ahap a plain"])
+  }
+
+  @Test func announcedEditsAndPicksStayWithinAFewClipsAtOnce() {
+    let ids = (0..<60).map { "clip-\($0)" }
+    rig.connect(ids)
+    for id in ids.dropFirst(3).prefix(30) { rig.update(id) }
+    for id in ids.suffix(20) { desktop.pick(id) }
+    let asked = rig.link.take().filter { $0.hasPrefix("get_") }.map { $0.split(separator: " ")[1] }
+    #expect(Set(asked).count == Timing.clipsAtOnce + 1)
+  }
+
   @Test func anEditWhileTheClipIsOnItsWayAsksOnlyForWhatHadCome() {
     rig.connect(["a"])
     rig.emit("get_ahap", DesktopRig.reply("ahap", ["clipId": "a"]))
     _ = rig.link.take()
-    rig.emit("clip_update", DesktopRig.reply("clip", ["clipId": "a"]))
+    rig.update("a")
     #expect(rig.link.take() == ["get_ahap a"])
   }
 
@@ -163,7 +274,7 @@ struct DesktopClipTests {
     player.open(desktop.clips["a"]!)
     player.perform(.start, repeats: true)
     _ = sound.take()
-    rig.emit("clip_update", DesktopRig.reply("clip", ["clipId": "a"]))
+    rig.update("a", sound: DesktopRig.sound(2))
     rig.answer("a", sound: DesktopRig.sound(2))
     #expect(!sound.take().contains { $0.contains("stop") })
     player.perform(.start, repeats: true)
@@ -173,14 +284,17 @@ struct DesktopClipTests {
 
   @Test func afterAReconnectOnlyWhatChangedIsFetchedAgain() {
     rig.connect(["a", "b"])
-    rig.answer("a")
-    rig.answer("b")
+    rig.answer("a", "b")
+    _ = rig.link.take()
     rig.close()
     desktop.wake()
     rig.emit("auth_granted")
     rig.emit("current_project", DesktopRig.project(["a", "b"], lastUpdate: ["b": 2]))
     #expect(rig.link.take() == ["current_project"] + asks("b"))
     #expect(desktop.clips["b"] != nil)
+    rig.answer("b", sound: DesktopRig.sound(2))
+    #expect(rig.changed.map(\.id) == ["a", "b", "b"])
+    // Only an edit the desktop announces is the last change.
     #expect(desktop.lastChange == nil)
   }
 
@@ -196,8 +310,7 @@ struct DesktopClipTests {
 
   @Test func deletedClipsAndOtherProjectsLeaveNothing() {
     rig.connect(["a", "b"])
-    rig.answer("a")
-    rig.answer("b")
+    rig.answer("a", "b")
     rig.emit("current_project", DesktopRig.project(["b"]))
     #expect(Array(desktop.clips.keys) == ["b"])
     #expect(rig.cachedFiles.count == 1)
@@ -240,6 +353,39 @@ struct DesktopClipTests {
     #expect(desktop.openID == "a")
   }
 
+  @Test func aChoiceMadeWhileAPickIsOnItsWayIsFollowedWhenNoEchoComes() {
+    rig.connect(["a", "b", "c"])
+    // Deleted on the desktop a moment ago: no echo comes.
+    desktop.pick("b")
+    rig.emit("current_clip", ["currentClipId": "c"])
+    #expect(desktop.openID == "b")
+    rig.advance(Timing.pickMs)
+    #expect(desktop.openID == "c")
+  }
+
+  @Test func aPassedOverChoiceIsForgottenOnceThePickIsBack() {
+    rig.connect(["a", "b", "c"])
+    desktop.pick("b")
+    rig.emit("current_clip", ["currentClipId": "c"])
+    rig.emit("current_clip", ["currentClipId": "b"])
+    rig.advance(Timing.pickMs)
+    #expect(desktop.openID == "b")
+  }
+
+  @Test func aDesktopThatWasUpdatedIsFetchedAgain() {
+    rig.connect(["a"], older: true)
+    rig.answerHaptics("a")
+    rig.answerSound("a")
+    #expect(desktop.clips["a"] != nil)
+    rig.close()
+    desktop.wake()
+    rig.emit("auth_granted")
+    _ = rig.link.take()
+    rig.emit("current_project", DesktopRig.project(["a"]))
+    #expect(desktop.clips["a"] == nil)
+    #expect(rig.link.take() == asks("a"))
+  }
+
   @Test func theDesktopsTestPatternIsPassedOn() {
     var buzzes = 0
     desktop.onTestPattern = { buzzes += 1 }
@@ -260,17 +406,20 @@ struct DesktopClipTests {
     rig.connect(["a", "empty"], older: true)
     #expect(
       rig.link.take() == [
-        "current_project", "get_clip a", "get_ahap a", "get_audio a", "get_clip empty",
-        "get_ahap empty", "get_audio empty",
+        "current_project", "get_clip a", "get_ahap a", "get_clip empty", "get_ahap empty",
       ])
     rig.emit("get_clip", DesktopRig.reply("clip", ["clipId": "a"]))
     rig.emit("get_ahap", DesktopRig.reply("olderAhap", ["clipId": "a"]))
-    rig.emit("get_audio_binary", ["clipId": "a", "audio": NSNull()])
-    #expect(desktop.clips["a"]?.withoutEmphasis == desktop.clips["a"]?.ahap)
-    #expect(desktop.clips["a"]?.ahap != nil)
     // What it says for a clip without haptics names no clip, and `get_ahap` says nothing.
     rig.emit("get_clip", DesktopRig.reply("olderClipEmpty"))
-    rig.emit("get_audio_binary", ["clipId": "empty", "audio": NSNull()])
+    rig.advance(Timing.replyMs)
+    #expect(rig.link.take() == ["get_clip empty", "get_ahap empty", "get_audio a"])
+    // It leaves requests unanswered, a sound's too: the short wait stays.
+    rig.advance(Timing.replyMs)
+    #expect(rig.link.take().contains("get_audio a"))
+    rig.answerSound("a", nil)
+    #expect(desktop.clips["a"]?.withoutEmphasis == desktop.clips["a"]?.ahap)
+    #expect(desktop.clips["a"]?.ahap != nil)
     rig.advance(Timing.tries * Timing.replyMs)
     #expect(desktop.clips["empty"]?.shape.lengthMs == 0)
     _ = rig.link.take()

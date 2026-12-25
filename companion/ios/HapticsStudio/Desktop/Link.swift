@@ -25,12 +25,12 @@ protocol Link: AnyObject {
 /// `Link` over Socket.IO, which calls back on the main queue.
 final class SocketLink: Link {
   var onEvent: ((LinkEvent) -> Void)?
-  private let manager: SocketManager?
+  let manager: CheckedManager?
   private var socket: SocketIOClient? { manager?.defaultSocket }
 
   init(to computer: Computer, params: [String: String]) {
     manager = URL(string: "http://\(computer.host):\(computer.port)").map {
-      SocketManager(
+      CheckedManager(
         socketURL: $0,
         config: [
           .log(false), .version(.three), .path("/ws"), .reconnects(false),
@@ -67,5 +67,49 @@ final class SocketLink: Link {
     } else {
       socket?.emit(event)
     }
+  }
+}
+
+/// The library ends the app on some damaged messages: it takes each attachment number and each
+/// character for granted. Only what has the shape the desktop sends reaches it.
+nonisolated final class CheckedManager: SocketManager, @unchecked Sendable {
+  override func parseEngineMessage(_ msg: String) {
+    if Self.isWhole(msg) { super.parseEngineMessage(msg) }
+  }
+
+  /// A connection, its end or an error, and events without namespace or acknowledgement.
+  static func isWhole(_ message: String) -> Bool {
+    let type = message.prefix(1)
+    var rest = message.dropFirst()
+    switch type {
+    case "0", "4": return rest.first == "{" || rest.first == "\""
+    case "1": return rest.isEmpty
+    case "2": return event(rest, attachments: 0)
+    case "5":
+      let count = rest.prefix(while: \.isNumber)
+      rest = rest.dropFirst(count.count)
+      guard let count = Int(count), rest.first == "-" else { return false }
+      return event(rest.dropFirst(), attachments: count)
+    default: return false
+    }
+  }
+
+  /// A list that starts with the event's name, whose placeholders point at attachments.
+  private static func event(_ json: Substring, attachments: Int) -> Bool {
+    guard json.first == "[",
+      let list = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any],
+      list.first is String
+    else { return false }
+    return attachments == 0 || points(list, below: attachments)
+  }
+
+  private static func points(_ value: Any, below count: Int) -> Bool {
+    if let list = value as? [Any] { return list.allSatisfy { points($0, below: count) } }
+    guard let fields = value as? [String: Any] else { return true }
+    // Read as the library reads them.
+    if fields["_placeholder"] as? Bool == true {
+      return (fields["num"] as? Int).map { (0..<count).contains($0) } ?? false
+    }
+    return fields.values.allSatisfy { points($0, below: count) }
   }
 }

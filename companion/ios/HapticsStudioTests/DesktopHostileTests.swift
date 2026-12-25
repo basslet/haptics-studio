@@ -5,8 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import AVFoundation
 import Foundation
+import SocketIO
 import Testing
 
 @testable import HapticsStudio
@@ -86,7 +86,7 @@ struct DesktopHostileTests {
     rig.emit("get_clip", DesktopRig.reply("clip", ["clipId": "a"]))
     rig.emit("get_ahap", rendering(event(time: 0, duration: 1.000042)))
     rig.emit("get_ahap", DesktopRig.reply("ahapPlain", ["clipId": "a"]))
-    rig.emit("get_audio_binary", ["clipId": "a", "audio": NSNull()])
+    rig.answerSound("a")
     #expect(desktop.clips["a"] != nil)
   }
 
@@ -115,34 +115,91 @@ struct DesktopHostileTests {
   func aClipIdWithPathPartsStaysInTheCache(id: String) {
     rig.connect([id])
     rig.answer(id)
+    #expect(desktop.clips[id]?.sound != nil)
     let sound = desktop.clips[id]?.sound
     #expect(sound?.deletingLastPathComponent().standardized.path() == rig.folder.path() + "/")
   }
 
-  // No audio engine here: `EngineSoundTests` shows it takes such a file for no sound.
-  @Test func aSoundThatIsNoSoundLeavesTheHaptics() throws {
+  @Test func aSoundThatIsNoSoundLeavesTheHapticsAndIsNamed() {
     rig.connect(["a"])
     rig.answer("a", sound: Data("not a sound".utf8))
     let clip = desktop.clips["a"]
     #expect(clip?.ahap != nil)
-    let sound = try #require(clip?.sound)
-    #expect(throws: (any Error).self) { try AVAudioFile(forReading: sound) }
+    #expect(clip?.sound == nil)
+    #expect(rig.cachedFiles == [])
+    #expect(desktop.loading("a") == .failed)
   }
 
   @Test func soundsDoNotFillThePhone() {
     let cache = ClipCache(folder: rig.folder, limit: 10)
-    let first = cache.store(DesktopRig.sound(), current: nil)
+    let first = cache.store(Data("RIFF".utf8) + Data([1]), current: nil)
     #expect(first != nil)
     #expect(cache.store(Data(count: 6), current: nil) == nil)
     // A replacement makes room for itself.
     #expect(cache.store(Data(count: 10), current: first) != nil)
   }
 
+  @Test func aRenderingWhosePartsAreTooLargeTogetherIsNotRead() {
+    let half = #"{"Version":1,"Pattern":[]}"# + String(repeating: " ", count: Limits.rendering / 2)
+    let ahap = ["continuous": half, "transients": half]
+    #expect(Message.read("get_ahap", ["clipId": "a", "ahap": ahap]) == nil)
+  }
+
+  /// Through the library's own reader: what it cannot read must not reach it.
+  @Test(arguments: [
+    #"51-["get_audio_binary",{"audio":{"_placeholder":true,"num":9}}]"#,
+    #"51-["get_audio_binary",{"audio":{"_placeholder":true,"num":-1}}]"#,
+    #"51-["get_audio_binary",{"audio":{"_placeholder":true,"num":"0"}}]"#,
+    #"51-["get_audio_binary",[{"_placeholder":true}]]"#,
+    "51-", "50-", "2", "2[]", "20", "212", "012", "0", "4", "3[]", "2\u{1F600}[", "",
+  ])
+  func aDamagedMessageDoesNotEndTheApp(message: String) async throws {
+    let link = SocketLink(to: Computer(name: "a", host: "127.0.0.1", port: 9), params: [:])
+    var events: [String] = []
+    link.onEvent = {
+      if case .message(let name, _) = $0 { events.append(name) }
+    }
+    link.open()
+    let manager = try #require(link.manager)
+    manager.parseEngineMessage(#"0{"sid":"a"}"#)
+    manager.parseEngineMessage(message)
+    manager.parseEngineBinaryData(Data([1]))
+    manager.parseEngineMessage(#"2["project_close",{}]"#)
+    let end = Date.now.addingTimeInterval(5)
+    while !events.contains("project_close"), Date.now < end {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    // The library reports its own events beside the desktop's.
+    #expect(
+      events.filter { ["project_close", "get_audio_binary"].contains($0) } == ["project_close"])
+    link.close()
+  }
+
+  @Test func aWholeMessageWithBytesArrives() async throws {
+    let link = SocketLink(to: Computer(name: "a", host: "127.0.0.1", port: 9), params: [:])
+    var sound: Data?
+    link.onEvent = {
+      if case .message(_, let payload) = $0 {
+        sound = (payload as? [String: Any])?["audio"] as? Data
+      }
+    }
+    link.open()
+    let manager = try #require(link.manager)
+    manager.parseEngineMessage(#"0{"sid":"a"}"#)
+    manager.parseEngineMessage(
+      #"51-["get_audio_binary",{"audio":{"_placeholder":true,"num":0},"clipId":"a"}]"#)
+    manager.parseEngineBinaryData(Data([1, 2]))
+    let end = Date.now.addingTimeInterval(5)
+    while sound == nil, Date.now < end { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(sound == Data([1, 2]))
+    link.close()
+  }
+
   @Test func thousandsOfClipsAreCutAndAskedForAFewAtATime() {
     let ids = (0..<20_000).map { "clip-\($0)" }
     rig.connect(ids)
     #expect(desktop.project?.clips.count == Limits.clips)
-    #expect(rig.link.take().count == 1 + 4 * Timing.clipsAtOnce)
+    #expect(rig.link.take().count == 1 + 3 * Timing.clipsAtOnce)
   }
 
   @Test func aListThatRepeatsAClipHoldsItOnce() {

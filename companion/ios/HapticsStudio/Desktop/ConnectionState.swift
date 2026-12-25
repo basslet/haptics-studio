@@ -5,6 +5,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+/// How far a clip of the project is on the phone.
+nonisolated enum ClipLoading: Equatable, Sendable {
+  case loading
+  case loaded
+  case noSound
+  /// A piece or an edit could not be loaded; an older version may still play.
+  case failed
+}
+
 /// Where the connection to the desktop stands. One value, so no two can be true at once.
 nonisolated enum ConnectionState: Equatable, Sendable {
   /// Not connected.

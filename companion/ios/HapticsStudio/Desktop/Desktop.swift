@@ -22,6 +22,9 @@ import Observation
   /// The clip the desktop has open, or the one picked here.
   var openID: String?
   var lastChange: Change?
+  /// Clips of which a piece or an edit could not be loaded.
+  var failedClips: Set<String> = []
+  @ObservationIgnored var renderingLimit = Limits.renderings
   /// A clip is new or changed: hand it to `Player.update`.
   @ObservationIgnored var onClip: ((RenderedClip) -> Void)?
   @ObservationIgnored var onTestPattern: (() -> Void)?
@@ -36,6 +39,8 @@ import Observation
   @ObservationIgnored let now: () -> Date
   /// Picks the desktop has not reported back yet.
   @ObservationIgnored var picks: [String] = []
+  /// The last choice of the desktop that was not followed because of them.
+  @ObservationIgnored var passedOver: String?
   @ObservationIgnored var pickNumber = 0
   /// Bytes of the renderings held, by clip.
   @ObservationIgnored var weights: [String: Int] = [:]
@@ -61,7 +66,8 @@ import Observation
     fetcher = Fetcher(wait: wait)
     fetcher.send = { [weak self] in self?.link?.send($0, $1) }
     fetcher.order = { [weak self] in self?.interest() ?? [] }
-    fetcher.onFetched = { [weak self] in self?.hold($0) }
+    fetcher.onFetched = { [weak self] in self?.hold($0) ?? true }
+    fetcher.onFailed = { [weak self] in self?.failedClips = $0 }
     finder.onFound = { [weak self] in self?.found($0) }
   }
 
@@ -96,7 +102,10 @@ import Observation
 
   func send(code: String) {
     switch state {
-    case .codeAsked, .codeWrong: link?.send("auth_request", ["authCode": code])
+    case .codeAsked(let computer), .codeWrong(let computer):
+      // So that a second wrong code is seen.
+      state = .codeAsked(computer)
+      link?.send("auth_request", ["authCode": code])
     default: break
     }
   }
@@ -138,6 +147,7 @@ import Observation
     link?.close()
     link = nil
     picks = []
+    passedOver = nil
     fetcher.reset()
   }
 
@@ -160,16 +170,23 @@ import Observation
     if state.isConnected || state == .lost(computer) || project != nil {
       state = .lost(computer)
       retry(computer)
+      askWhether(refused: computer)
       return
     }
     switch state {
     case .connecting, .codeAsked, .codeWrong:
       state = .unreachable(computer)
-      refusal(computer) { [weak self] refused in
-        if refused, self?.state == .unreachable(computer) { self?.state = .refused(computer) }
-      }
+      askWhether(refused: computer)
     default:
       break
+    }
+  }
+
+  /// A refusal is its own state, as it leads to the settings.
+  private func askWhether(refused computer: Computer) {
+    let now = state
+    refusal(computer) { [weak self] refused in
+      if refused, self?.state == now { self?.state = .refused(computer) }
     }
   }
 

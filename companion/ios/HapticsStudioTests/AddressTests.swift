@@ -26,7 +26,7 @@ struct AddressTests {
     ("", AddressError.empty), (":80", .empty), ("studio:0", .port), ("studio:70000", .port),
     ("studio:x", .port), ("300.1.1.1", .ipv4), ("1.2.3", .ipv4), ("12345", .ipv4),
     ("http://studio", .form), ("fe80::1", .form), ("my mac", .form), ("-a", .form),
-    ("a..local", .form), ("studio/path", .form), ("user@studio", .form),
+    ("a..local", .form), ("studio/path", .form), ("user@studio", .form), ("studio.", .form),
     ("example.com", .domain), ("mac.lan", .domain),
   ])
   func rejectsWithAReason(text: String, reason: AddressError) {

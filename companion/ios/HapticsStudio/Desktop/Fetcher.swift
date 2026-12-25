@@ -7,22 +7,34 @@
 
 import Foundation
 
-/// Gets the pieces of each clip: its haptics, both renderings and its sound. It asks for each
-/// once, and again when no reply comes.
+/// Gets the pieces of each clip: its haptics and both renderings, a few clips at a time, then
+/// its sound, one sound at a time so that nothing waits long behind one. It asks for each once,
+/// and again when no reply comes.
 final class Fetcher {
+  /// What became of a clip's sound.
+  enum Audio {
+    /// The clip has none.
+    case silent
+    /// The one the phone holds is still the one in the file.
+    case held
+    case new(Data)
+    /// The clip has one, and it did not come.
+    case missing
+  }
+
   /// A clip with everything on the phone.
   struct Fetched {
     var id: String
     /// `nil` for a clip without haptics.
     var data: Message.ClipData?
     var ahap, plain: Message.Rendering?
-    var sound: Data?
+    var audio: Audio
     var lastUpdate: Double
     /// Whether the desktop announced a change.
     var isUpdate: Bool
   }
 
-  private enum Piece { case clip, ahap, plain, sound }
+  private enum Piece { case clip, ahap, plain }
 
   private struct Job {
     var lastUpdate: Double
@@ -30,26 +42,43 @@ final class Fetcher {
     /// Outer `nil`: not here yet.
     var data: Message.ClipData??
     var ahap, plain: Message.Rendering?
-    var sound: Data??
+    var audio: Audio?
     /// Asked for and not answered.
     var asked: Set<Piece> = []
     var tries = 0
     var timer = 0
   }
 
-  /// The older desktop knows no rendering without emphasis.
+  /// The sound asked for, and the version the clip had then.
+  private struct Sounding {
+    var id: String
+    var version: String?
+    var timer: Int
+  }
+
+  /// The older desktop knows no rendering without emphasis and leaves requests unanswered.
   var isOlder = false
   var send: (String, [String: Any]) -> Void = { _, _ in }
   /// The ids in the order of interest: the open clip first.
   var order: () -> [String] = { [] }
-  var onFetched: (Fetched) -> Void = { _ in }
+  /// Returns whether the clip could be kept as it is.
+  var onFetched: (Fetched) -> Bool = { _ in true }
+  var onFailed: (Set<String>) -> Void = { _ in }
 
   private let wait: Player.Wait
+  /// Waiting for a place, for their small pieces, and for their sound.
   private var queued: [String: Job] = [:]
   private var active: [String: Job] = [:]
+  private var waiting: [String: Job] = [:]
+  private var sounding: Sounding?
   /// `lastUpdate` of what is here, or was given up.
   private var held: [String: Double] = [:]
-  private var failed: Set<String> = []
+  /// The version of each sound on the phone.
+  private var versions: [String: String] = [:]
+  /// Clips of which something could not be loaded.
+  private var failed: Set<String> = [] {
+    didSet { if failed != oldValue { onFailed(failed) } }
+  }
   private var timers = 0
 
   init(wait: @escaping Player.Wait) {
@@ -58,7 +87,7 @@ final class Fetcher {
 
   /// Fetches the clip unless the phone holds it as of `lastUpdate`.
   func want(_ id: String, lastUpdate: Double) {
-    if let job = active[id] {
+    if let job = active[id] ?? waiting[id] ?? queued[id] {
       if job.lastUpdate != lastUpdate { change(id) { $0.lastUpdate = lastUpdate } }
     } else if held[id] != lastUpdate {
       queued[id] = Job(lastUpdate: lastUpdate)
@@ -67,24 +96,26 @@ final class Fetcher {
 
   /// The desktop announced a change: what is here of the clip is out of date.
   func updated(_ id: String, _ data: Message.ClipData?) {
-    if active[id] == nil {
-      active[id] = queued.removeValue(forKey: id) ?? Job(lastUpdate: 0)
-    }
     change(id) {
       $0.isUpdate = true
       $0.lastUpdate = data?.lastUpdate ?? $0.lastUpdate
       $0.data = .some(data)
     }
+    fill()
   }
 
   func fill() {
     let ids = order()
     for (index, id) in ids.enumerated() where queued[id] != nil {
-      // The open clip does not wait for a free place.
-      guard active.count < Timing.clipsAtOnce || index == 0 else { break }
+      // The open clip does not wait for a free place: there is one more for it.
+      let places = Timing.clipsAtOnce + (index == 0 ? 1 : 0)
+      guard active.count < places else { continue }
       active[id] = queued.removeValue(forKey: id)
       ask(id)
+      // What came with an announcement may be all there is to get.
+      finish(id)
     }
+    askSound(ids)
   }
 
   func receive(clip data: Message.ClipData?, of id: String) {
@@ -100,37 +131,61 @@ final class Fetcher {
   }
 
   func receive(sound: Data?, of id: String) {
-    arrived(id, .sound) { $0.sound = .some(sound) }
+    guard let asked = sounding, asked.id == id else { return }
+    sounding = nil
+    // What was behind it on the line is only now on its way.
+    for id in active.keys { arm(id) }
+    // A sound that changed while it was on its way is asked for again.
+    // shortcut: an older desktop names no version, so there the old sound can be taken for the
+    // new one, if it is read while the change is announced.
+    if var job = waiting[id] ?? active[id], let data = job.data, data?.soundVersion == asked.version
+    {
+      job.audio = sound.map(Audio.new) ?? (asked.version == nil ? .silent : .missing)
+      if waiting[id] != nil { waiting[id] = job } else { active[id] = job }
+      finish(id)
+    }
+    fill()
   }
 
   /// Drops the clips the project no longer has.
   func keep(_ ids: Set<String>) {
     queued = queued.filter { ids.contains($0.key) }
     active = active.filter { ids.contains($0.key) }
+    waiting = waiting.filter { ids.contains($0.key) }
     held = held.filter { ids.contains($0.key) }
+    versions = versions.filter { ids.contains($0.key) }
+    failed = failed.intersection(ids)
   }
 
-  /// The connection is gone: nothing asked for will come.
+  /// The connection is gone: nothing asked for will come. What failed is tried again.
   func reset() {
     queued = [:]
     active = [:]
+    waiting = [:]
+    sounding = nil
     for id in failed { held[id] = nil }
-    failed = []
   }
 
   func forget() {
     reset()
     held = [:]
+    versions = [:]
+    failed = []
   }
 
+  /// Starts a clip over: what had come of it shows the state before.
   private func change(_ id: String, _ apply: (inout Job) -> Void) {
-    guard var job = active[id] else { return }
+    var job = active[id] ?? waiting.removeValue(forKey: id) ?? queued[id] ?? Job(lastUpdate: 0)
     job.data = nil
     job.ahap = nil
     job.plain = nil
-    job.sound = nil
+    job.audio = nil
     job.tries = 0
     apply(&job)
+    guard active[id] != nil else {
+      queued[id] = job
+      return
+    }
     active[id] = job
     // What is still asked for was not rendered yet, so it will show the change.
     ask(id)
@@ -138,12 +193,13 @@ final class Fetcher {
   }
 
   private func arrived(_ id: String, _ piece: Piece, _ store: (inout Job) -> Void) {
-    guard var job = active[id] else { return }
+    // A reply nobody waits for must not postpone the others.
+    guard var job = active[id], job.asked.remove(piece) != nil else { return }
     store(&job)
-    job.asked.remove(piece)
     active[id] = job
     arm(id)
     finish(id)
+    fill()
   }
 
   private func ask(_ id: String) {
@@ -152,7 +208,6 @@ final class Fetcher {
     if job.data == nil { missing.append(.clip) }
     if job.ahap == nil { missing.append(.ahap) }
     if job.plain == nil, !isOlder { missing.append(.plain) }
-    if job.sound == nil { missing.append(.sound) }
     // A clip that is known to have no haptics needs nothing more.
     if let data = job.data, (data?.shape.lengthMs ?? 0) == 0 { missing = [] }
     let new = missing.filter { job.asked.insert($0).inserted }
@@ -162,10 +217,35 @@ final class Fetcher {
       case .clip: send("get_clip", ["clipId": id])
       case .ahap: send("get_ahap", ["clipId": id])
       case .plain: send("get_ahap", ["clipId": id, "emphasis": false])
-      case .sound: send("get_audio", ["clipId": id, "binary": true])
       }
     }
     arm(id)
+  }
+
+  /// One at a time, and after the small pieces. A clip that had to be asked again is not
+  /// waited for.
+  private func askSound(_ ids: [String]) {
+    guard sounding == nil, !waiting.isEmpty, queued.isEmpty,
+      active.values.allSatisfy({ $0.tries > 0 }),
+      let id = ids.first(where: { waiting[$0] != nil })
+    else { return }
+    timers += 1
+    let timer = timers
+    sounding = Sounding(id: id, version: waiting[id]?.data??.soundVersion, timer: timer)
+    send("get_audio", ["clipId": id, "binary": true])
+    wait(isOlder ? Timing.replyMs : Timing.soundMs) { [weak self] in self?.lateSound(timer) }
+  }
+
+  private func lateSound(_ timer: Int) {
+    guard let asked = sounding, asked.timer == timer else { return }
+    sounding = nil
+    if var job = waiting[asked.id] {
+      job.tries += 1
+      if job.tries >= Timing.tries { job.audio = .missing }
+      waiting[asked.id] = job
+      finish(asked.id)
+    }
+    fill()
   }
 
   private func arm(_ id: String) {
@@ -177,48 +257,69 @@ final class Fetcher {
 
   private func late(_ id: String, _ timer: Int) {
     guard var job = active[id], job.timer == timer else { return }
+    // The desktop answers in order: behind a sound, nothing is late yet.
+    if sounding != nil, !isOlder {
+      arm(id)
+      return
+    }
     job.tries += 1
     job.asked = []
     active[id] = job
     if job.tries < Timing.tries {
       ask(id)
-      return
-    }
-    active[id] = nil
-    held[id] = job.lastUpdate
-    // The older desktop never answers for a clip without haptics.
-    if isOlder, job.data == nil, job.ahap == nil {
-      deliver(id, job, data: nil)
     } else {
-      failed.insert(id)
+      active[id] = nil
+      // The older desktop never answers for a clip without haptics.
+      if isOlder, job.data == nil, job.ahap == nil {
+        deliver(id, job, data: nil, audio: .silent)
+      } else {
+        held[id] = job.lastUpdate
+        failed.insert(id)
+      }
     }
     fill()
   }
 
-  /// Delivers the clip once all of it is here.
+  /// Delivers the clip once all of it is here; with only the sound to come, it waits for that.
   private func finish(_ id: String) {
-    guard var job = active[id], let data = job.data else { return }
+    guard var job = active[id] ?? waiting[id], let data = job.data else { return }
+    var audio = Audio.silent
     if let data, data.shape.lengthMs > 0 {
       if isOlder { job.plain = job.ahap }
       // The player stops counting at the clip's length: a longer rendering could not be stopped.
       let limit = ((data.shape.amplitude.last?.ms ?? 0) + 0.5) / 1000
       if let ahap = job.ahap, ahap.end > limit { job.ahap = nil }
       if let plain = job.plain, plain.end > limit { job.plain = nil }
-      active[id] = job
-      guard job.ahap != nil, job.plain != nil, job.sound != nil else { return }
+      if active[id] != nil { active[id] = job }
+      guard job.ahap != nil, job.plain != nil else { return }
+      let isHeld = data.soundVersion != nil && data.soundVersion == versions[id]
+      guard let known = !data.hasSound ? .silent : isHeld ? .held : job.audio else {
+        if active.removeValue(forKey: id) != nil {
+          job.tries = 0
+          waiting[id] = job
+        }
+        return
+      }
+      audio = known
     }
     active[id] = nil
-    held[id] = job.lastUpdate
-    deliver(id, job, data: data)
-    fill()
+    waiting[id] = nil
+    deliver(id, job, data: data, audio: audio)
   }
 
-  private func deliver(_ id: String, _ job: Job, data: Message.ClipData?) {
+  private func deliver(_ id: String, _ job: Job, data: Message.ClipData?, audio: Audio) {
+    held[id] = job.lastUpdate
     let playable = (data?.shape.lengthMs ?? 0) > 0
-    onFetched(
+    let kept = onFetched(
       Fetched(
         id: id, data: playable ? data : nil, ahap: playable ? job.ahap : nil,
-        plain: playable ? job.plain : nil, sound: playable ? job.sound ?? nil : nil,
-        lastUpdate: job.lastUpdate, isUpdate: job.isUpdate))
+        plain: playable ? job.plain : nil, audio: audio, lastUpdate: job.lastUpdate,
+        isUpdate: job.isUpdate))
+    if kept {
+      versions[id] = playable ? data?.soundVersion : nil
+      failed.remove(id)
+    } else {
+      failed.insert(id)
+    }
   }
 }

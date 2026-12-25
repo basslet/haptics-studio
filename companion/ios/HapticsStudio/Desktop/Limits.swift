@@ -15,7 +15,8 @@ nonisolated enum Limits {
   static let haptic = 5_000_000
   /// Bytes of one rendering.
   static let rendering = 10_000_000
-  /// Bytes of one sound: the longest one the desktop takes is below this.
+  /// Bytes of one sound. The desktop limits a sound to 10 minutes, not by size: in stereo at
+  /// 48 kHz that fits with 16 and 24 bits, not with 32.
   static let sound = 200_000_000
   static let cachedSounds = 1_000_000_000
   /// Bytes of all renderings held in memory.
@@ -28,6 +29,8 @@ nonisolated enum Timing {
   /// A reply that has not come by then is asked for again.
   static let replyMs = 15_000
   static let tries = 3
+  /// A sound is one long reply, and the desktop that knows `protocol=2` never loses one.
+  static let soundMs = 120_000
   static let firstRetryMs = 1000
   static let longestRetryMs = 30_000
   /// A pick the desktop does not report back is forgotten after this.

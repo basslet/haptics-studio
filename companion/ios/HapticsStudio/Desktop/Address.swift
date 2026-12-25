@@ -66,7 +66,8 @@ nonisolated enum Address {
       return
     }
     var labels = host.split(separator: ".", omittingEmptySubsequences: false)
-    if labels.count > 1, labels.last?.isEmpty == true { labels.removeLast() }
+    // A closing dot, as in "studio.local.".
+    if labels.count > 2, labels.last?.isEmpty == true { labels.removeLast() }
     let isLabel = { (label: Substring) in
       !label.isEmpty && label.count <= 63 && !label.hasPrefix("-") && !label.hasSuffix("-")
         && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_".contains($0)) }
