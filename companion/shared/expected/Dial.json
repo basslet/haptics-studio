@@ -1,0 +1,9 @@
+[
+{"unit":"Dial","case":"before the first turn: arrows, and no steps where they are","gripDeg":90,"turned":false,"grip":90,"steps":[1,1,0,0,0,1,1,1,1,1,1,1],"arrows":true},
+{"unit":"Dial","case":"turned: the steps near the grip are bright","gripDeg":90,"turned":true,"grip":90,"steps":[1,2,2,2,2,2,1,1,1,1,1,1],"arrows":false},
+{"unit":"Dial","case":"the grip at 0 degrees","gripDeg":0,"turned":true,"grip":0,"steps":[2,2,2,1,1,1,1,1,1,1,2,2],"arrows":false},
+{"unit":"Dial","case":"the grip back across 0 degrees","gripDeg":350,"turned":true,"grip":350,"steps":[2,2,1,1,1,1,1,1,1,1,2,2],"arrows":false},
+{"unit":"Dial","case":"an angle below 0","gripDeg":-10,"turned":true,"grip":350,"steps":[2,2,1,1,1,1,1,1,1,1,2,2],"arrows":false},
+{"unit":"Dial","case":"the grip on across 0 degrees","gripDeg":370,"turned":true,"grip":10,"steps":[2,2,2,1,1,1,1,1,1,1,1,2],"arrows":false},
+{"unit":"Dial","case":"not turned, at 0 degrees","gripDeg":0,"turned":false,"grip":0,"steps":[0,0,1,1,1,1,1,1,1,1,1,0],"arrows":true}
+]
