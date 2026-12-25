@@ -89,6 +89,8 @@ class Desktop(
   fun sendCode(code: String) {
     val now = mutableState.value
     if (now is ConnectionState.CodeAsked || now is ConnectionState.CodeWrong) {
+      // So that a second wrong code is seen.
+      mutableState.value = ConnectionState.CodeAsked((now as ConnectionState.About).computer)
       link?.send("auth_request", JSONObject().put("authCode", code))
     }
   }

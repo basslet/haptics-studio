@@ -25,6 +25,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -165,10 +166,7 @@ class SystemSound(context: Context) : Sound, AutoCloseable {
       } else {
         extractor.setDataSource(source.path)
       }
-      val track =
-          (0 until extractor.trackCount).firstOrNull {
-            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/")
-          } ?: return null
+      val track = audioTrack(extractor) ?: return null
       val format = extractor.getTrackFormat(track)
       val durationMs = (format.getLong(MediaFormat.KEY_DURATION) / 1000).toInt()
       val heardMs = minOf(durationMs, trimAt?.let { (it * 1000).toInt() } ?: durationMs)
@@ -206,5 +204,29 @@ class SystemSound(context: Context) : Sound, AutoCloseable {
       throw e
     }
     return StreamVoice(player, heardMs, focus, handler)
+  }
+}
+
+private fun audioTrack(extractor: MediaExtractor): Int? =
+    (0 until extractor.trackCount).firstOrNull {
+      extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/")
+    }
+
+/** Whether [SystemSound] would take this file: it has a sound of one or two channels. */
+internal fun readsAsSound(file: File): Boolean {
+  val extractor = MediaExtractor()
+  return try {
+    extractor.setDataSource(file.path)
+    val format = audioTrack(extractor)?.let(extractor::getTrackFormat)
+    format != null &&
+        format.getLong(MediaFormat.KEY_DURATION) >= 1000 &&
+        format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) <= 2
+  } catch (e: IOException) {
+    false
+  } catch (e: RuntimeException) {
+    // The media classes report a file they cannot read with various unchecked exceptions.
+    false
+  } finally {
+    extractor.release()
   }
 }

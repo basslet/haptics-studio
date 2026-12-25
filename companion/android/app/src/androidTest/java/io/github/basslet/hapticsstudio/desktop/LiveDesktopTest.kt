@@ -87,6 +87,8 @@ class LiveDesktopTest {
   /** A command of the test desktop. */
   private fun command(path: String, port: Int, body: JSONObject = JSONObject()): JSONObject {
     val request = URL("http://$HOST:${port + 1}/$path").openConnection() as HttpURLConnection
+    request.connectTimeout = 30_000
+    request.readTimeout = 30_000
     if (path != "state") {
       request.requestMethod = "POST"
       request.doOutput = true
@@ -182,6 +184,9 @@ class LiveDesktopTest {
     Thread.sleep(4000)
     command("start", port)
     until("the connection", 40) { desktop.state.value.isConnected }
+    val before = desktop.clips.getValue("with-sound").shape
+    command("edit", port, JSONObject().put("amplitude", 0.3))
+    until("an edit over the new connection") { desktop.clips["with-sound"]?.shape != before }
   }
 
   @Test

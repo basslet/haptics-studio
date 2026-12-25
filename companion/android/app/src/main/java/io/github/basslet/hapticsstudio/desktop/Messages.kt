@@ -16,8 +16,17 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** A clip as `get_clip` and `clip_update` carry it; [trimAt] is in seconds. */
-data class ClipData(val shape: Shape, val trimAt: Double?, val lastUpdate: Long)
+/**
+ * A clip as `get_clip` and `clip_update` carry it; [trimAt] is in seconds. [soundVersion] changes
+ * with the sound file; an older desktop and a clip without a file name none.
+ */
+data class ClipData(
+    val shape: Shape,
+    val trimAt: Double?,
+    val lastUpdate: Long,
+    val hasSound: Boolean,
+    val soundVersion: String?,
+)
 
 /** One message of the desktop, checked. See "Data Over the Wire" in `companion/README.md`. */
 sealed interface Message {
@@ -83,9 +92,8 @@ sealed interface Message {
           }
           "get_audio_binary" -> {
             val bytes = fields.opt("audio") as? ByteArray
-            // A sound too large to keep is a clip without sound, not one to ask for again.
             if (bytes == null && fields.opt("audio") != JSONObject.NULL) null
-            else SoundReply(id, bytes?.takeIf { it.size <= Limits.SOUND })
+            else SoundReply(id, bytes)
           }
           else -> null
         }
@@ -109,7 +117,14 @@ sealed interface Message {
             // The parser calls itself for every bracket.
             return null
           }
-      return ClipData(shape, trimAt, number(fields.opt("lastUpdate"))?.toLong() ?: 0)
+      val audio = fields.opt("audio") as? JSONObject
+      return ClipData(
+          shape,
+          trimAt,
+          number(fields.opt("lastUpdate"))?.toLong() ?: 0,
+          hasSound = audio?.opt("exists") != false,
+          soundVersion = text(audio?.opt("version")),
+      )
     }
 
     /** Whole amplitudes from 0 to 255 and whole timings that add up to no more than an hour. */

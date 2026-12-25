@@ -31,6 +31,7 @@ class DesktopProject(
   private val mutableClips = MutableStateFlow<Map<String, RenderedClip>>(emptyMap())
   private val mutableOpen = MutableStateFlow<String?>(null)
   private val mutableChange = MutableStateFlow<Change?>(null)
+  private val mutableFailed = MutableStateFlow<Set<String>>(emptySet())
 
   val project: StateFlow<Project?> = mutableProject.asStateFlow()
 
@@ -41,6 +42,9 @@ class DesktopProject(
   val openId: StateFlow<String?> = mutableOpen.asStateFlow()
   val lastChange: StateFlow<Change?> = mutableChange.asStateFlow()
 
+  /** Clips of which something could not be loaded; see [loading]. */
+  val failed: StateFlow<Set<String>> = mutableFailed.asStateFlow()
+
   /** A clip is new or changed: hand it to `Player.update`. */
   var onClip: ((RenderedClip) -> Unit)? = null
 
@@ -48,9 +52,14 @@ class DesktopProject(
   private val picks = mutableListOf<String>()
   private var pickNumber = 0
 
-  /** Points and steps held, by clip. */
+  /** The desktop's last choice that the picks kept from being followed. */
+  private var passedOver: String? = null
+  private var isOlder = false
+
+  /** Points and steps held, by clip, and the most of them all together. */
   private val weights = mutableMapOf<String, Int>()
-  private val fetcher = Fetcher(wait, send, ::interest, ::hold)
+  internal var heldLimit = Limits.HELD
+  private val fetcher = Fetcher(wait, send, ::interest, ::hold) { mutableFailed.value = it }
 
   private fun has(id: String) = mutableProject.value?.clips?.any { it.clipId == id } == true
 
@@ -72,6 +81,13 @@ class DesktopProject(
     }
   }
 
+  /** What a screen shows about a clip's way to the phone. */
+  fun loading(id: String): ClipLoading {
+    if (id in mutableFailed.value) return ClipLoading.FAILED
+    val clip = mutableClips.value[id] ?: return ClipLoading.LOADING
+    return if (clip.sound == null) ClipLoading.NO_SOUND else ClipLoading.LOADED
+  }
+
   /** Opens a clip here and, while [connected], on the desktop. */
   fun pick(id: String, connected: Boolean) {
     if (!has(id)) return
@@ -80,7 +96,12 @@ class DesktopProject(
       picks.add(id)
       send("set_current_clip", JSONObject().put("clipId", id))
       val number = ++pickNumber
-      wait(Timing.PICK_MS) { if (number == pickNumber) picks.clear() }
+      wait(Timing.PICK_MS) {
+        if (number != pickNumber || picks.isEmpty()) return@wait
+        picks.clear()
+        // No echo came, as for a clip the desktop has just deleted.
+        passedOver?.let(::follow)
+      }
     }
     fetcher.fill()
   }
@@ -88,6 +109,7 @@ class DesktopProject(
   /** The connection is gone; the clips stay. */
   fun unlink() {
     picks.clear()
+    passedOver = null
     fetcher.reset()
   }
 
@@ -98,6 +120,7 @@ class DesktopProject(
     mutableChange.value = null
     weights.clear()
     picks.clear()
+    passedOver = null
     fetcher.forget()
     cache.clear()
   }
@@ -108,16 +131,20 @@ class DesktopProject(
    */
   private fun follow(id: String) {
     if (picks.isNotEmpty()) {
-      if (picks.first() == id) picks.removeAt(0)
+      if (picks.first() == id) picks.removeAt(0) else passedOver = id
+      if (picks.isEmpty()) passedOver = null
       return
     }
+    passedOver = null
     if (!has(id) || mutableOpen.value == id) return
     mutableOpen.value = id
     fetcher.fill()
   }
 
   private fun take(new: Project, isOlder: Boolean) {
-    if (new.id != mutableProject.value?.id) remove()
+    // An updated desktop knows the same project better: trims, renderings without emphasis.
+    if (new.id != mutableProject.value?.id || isOlder != this.isOlder) remove()
+    this.isOlder = isOlder
     mutableProject.value = new
     fetcher.isOlder = isOlder
     val names = new.clips.associate { it.clipId to it.name }
@@ -140,19 +167,30 @@ class DesktopProject(
     return (near + ids).distinct()
   }
 
-  /** Haptics and sound of a clip change here together. */
-  private fun hold(fetched: Fetched) {
-    val entry = mutableProject.value?.clips?.find { it.clipId == fetched.id } ?: return
+  /**
+   * Haptics and sound of a clip change here together. `false` when something of it could not be
+   * loaded: then a clip that had a sound stays as it was.
+   */
+  private fun hold(fetched: Fetched): Boolean {
+    val entry = mutableProject.value?.clips?.find { it.clipId == fetched.id } ?: return true
     val shape = fetched.data?.shape ?: Shape(0, emptyList(), emptyList(), emptyList())
     val weight =
         shape.amplitude.size +
             shape.frequency.size +
             (fetched.waveform?.timings?.size ?: 0) +
             (fetched.plain?.timings?.size ?: 0)
-    if (weights.values.sum() - (weights[entry.clipId] ?: 0) + weight > Limits.HELD) return
+    if (weights.values.sum() - (weights[entry.clipId] ?: 0) + weight > heldLimit) return false
     val old = mutableClips.value[entry.clipId]
     val oldSound = old?.sound?.let { File(it.path) }
-    val sound = fetched.sound?.let { cache.store(it, oldSound) }
+    val sound =
+        when (val audio = fetched.audio) {
+          is Audio.New -> cache.store(audio.bytes, oldSound)
+          Audio.Held -> oldSound
+          Audio.Silent,
+          Audio.Missing -> null
+        }
+    val complete = sound != null || fetched.audio == Audio.Silent
+    if (!complete && oldSound != null) return false
     val clip =
         RenderedClip(
             id = entry.clipId,
@@ -164,12 +202,13 @@ class DesktopProject(
             trimAt = fetched.data?.trimAt,
         )
     weights[entry.clipId] = weight
-    if (clip == old) return
+    if (clip == old) return complete
     mutableClips.value = mutableClips.value + (clip.id to clip)
     onClip?.invoke(clip)
     // Only now: the player reads the new file, and a running play holds the old one open.
     if (oldSound != null && oldSound != sound) cache.remove(oldSound)
     if (fetched.isUpdate) mutableChange.value = Change(clip.id, clip.name, now())
+    return complete
   }
 
   private fun drop(id: String) {

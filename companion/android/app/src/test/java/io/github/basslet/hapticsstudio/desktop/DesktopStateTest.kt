@@ -50,11 +50,17 @@ class DesktopStateTest {
     desktop.sendCode("0000")
     rig.emit("auth_request", reply("authError"))
     assertEquals(State.CodeWrong(STUDIO), rig.state)
+    desktop.sendCode("1111")
+    // So that a second wrong code is seen.
+    assertEquals(State.CodeAsked(STUDIO), rig.state)
+    rig.emit("auth_request", reply("authError"))
+    assertEquals(State.CodeWrong(STUDIO), rig.state)
     desktop.sendCode("1234")
     rig.emit("auth_request", reply("authOk"))
     assertEquals(State.Connected(STUDIO), rig.state)
     assertEquals(
-        listOf("auth_request 0000", "auth_request 1234", "current_project"), rig.link.take())
+        listOf("auth_request 0000", "auth_request 1111", "auth_request 1234", "current_project"),
+        rig.link.take())
   }
 
   @Test
@@ -171,6 +177,15 @@ class DesktopStateTest {
     desktop.connect(Computer("other", "other", 9999))
     assertTrue(rig.clips.isEmpty())
     assertNull(desktop.project.project.value)
+  }
+
+  @Test
+  fun aConnectionGivenUpIsNotListenedTo() {
+    rig.connect("a")
+    val old = rig.link
+    desktop.connect(STUDIO)
+    old.onEvent?.invoke(LinkEvent.Closed)
+    assertEquals(State.Connecting(STUDIO), rig.state)
   }
 
   @Test

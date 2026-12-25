@@ -43,8 +43,8 @@ start() {
 }
 
 TMPDIR="$logs" start desktop --port "$port" --code 1234
-# As large as the sound of a long clip.
-head -c 115000000 /dev/zero >>"$(echo "$logs"/haptics-test-desktop-*/long.wav)"
+# As large as the sound of a long clip, and random: the desktop compresses some replies.
+head -c 115000000 /dev/urandom >>"$(echo "$logs"/haptics-test-desktop-*/long.wav)"
 start older --port "$older_port" --code 1234 --older
 
 runner=-Pandroid.testInstrumentationRunnerArguments

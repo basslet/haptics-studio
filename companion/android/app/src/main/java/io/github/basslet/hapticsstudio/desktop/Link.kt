@@ -9,6 +9,7 @@ package io.github.basslet.hapticsstudio.desktop
 
 import io.socket.client.IO
 import io.socket.client.Socket
+import io.socket.thread.EventThread
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
@@ -140,16 +141,38 @@ private class GuardedSockets(private val client: OkHttpClient) : WebSocket.Facto
       client.newWebSocket(request, Guard(listener))
 }
 
-internal class Guard(private val next: WebSocketListener) : WebSocketListener() {
+/**
+ * The library parses on a thread of its own and catches little. Its `exec` runs at once on that
+ * thread, so what it throws while it parses is caught here and ends the connection.
+ */
+internal class Guard(
+    private val next: WebSocketListener,
+    private val soundLimit: Int = Limits.SOUND,
+) : WebSocketListener() {
+  private fun parse(webSocket: WebSocket, message: () -> Unit) =
+      EventThread.exec {
+        try {
+          message()
+        } catch (e: RuntimeException) {
+          webSocket.cancel()
+        } catch (e: OutOfMemoryError) {
+          webSocket.cancel()
+        } catch (e: StackOverflowError) {
+          webSocket.cancel()
+        }
+      }
+
   override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) =
       next.onOpen(webSocket, response)
 
   override fun onMessage(webSocket: WebSocket, text: String) {
-    if (tooMuch(text)) webSocket.cancel() else next.onMessage(webSocket, text)
+    if (tooMuch(text)) webSocket.cancel()
+    else parse(webSocket) { next.onMessage(webSocket, text) }
   }
 
   override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-    if (bytes.size() > Limits.SOUND) webSocket.cancel() else next.onMessage(webSocket, bytes)
+    if (bytes.size() > soundLimit) webSocket.cancel()
+    else parse(webSocket) { next.onMessage(webSocket, bytes) }
   }
 
   override fun onClosing(webSocket: WebSocket, code: Int, reason: String) =

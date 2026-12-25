@@ -25,7 +25,10 @@ object Limits {
   const val MESSAGE = 30_000_000
   const val DEPTH = 32
 
-  /** Bytes of one sound: the longest one the desktop takes is below this. */
+  /**
+   * Bytes of one sound. The desktop limits a sound to 10 minutes, not by size: in stereo at 48 kHz
+   * that fits with 16 and 24 bits, not with 32.
+   */
   const val SOUND = 200_000_000
   const val CACHED_SOUNDS = 1_000_000_000L
 

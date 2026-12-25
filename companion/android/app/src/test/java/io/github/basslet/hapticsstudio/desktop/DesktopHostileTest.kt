@@ -7,11 +7,13 @@
 
 package io.github.basslet.hapticsstudio.desktop
 
-import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.audio
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.reply
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.sound
 import io.github.basslet.hapticsstudio.playback.ClipLibrary
+import io.socket.thread.EventThread
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -115,9 +117,11 @@ class DesktopHostileTest {
     rig.emit("get_clip", reply("clip", "clipId" to "a"))
     rig.emit("get_android", rendering(listOf(1), listOf(1001)))
     rig.emit("get_android", reply("androidPlain", "clipId" to "a"))
-    rig.emit("get_audio_binary", audio("a", null))
     assertNull(rig.clips["a"])
+    // Asked for again, as one that never came.
+    rig.advance(Timing.REPLY_MS)
     rig.emit("get_android", rendering(listOf(1), listOf(1000)))
+    rig.answerSound("a", null)
     assertNotNull(rig.clips["a"])
   }
 
@@ -150,12 +154,12 @@ class DesktopHostileTest {
 
   @Test
   fun soundsDoNotFillThePhone() {
-    val cache = ClipCache(rig.folder, limit = 10)
+    val cache = ClipCache(rig.folder, limit = 10, isSound = DesktopRig::isRiff)
     val first = cache.store(sound(), null)
     assertNotNull(first)
     assertNull(cache.store(ByteArray(6), null))
     // A replacement makes room for itself.
-    assertNotNull(cache.store(ByteArray(10), first))
+    assertNotNull(cache.store(sound() + ByteArray(5), first))
   }
 
   @Test
@@ -165,13 +169,14 @@ class DesktopHostileTest {
     full.answer("a")
     assertNotNull(full.clips["a"]?.waveform)
     assertNull(full.clips["a"]?.sound)
+    assertEquals(ClipLoading.FAILED, full.desktop.project.loading("a"))
   }
 
   @Test
   fun thousandsOfClipsAreCutAndAskedForAFewAtATime() {
     rig.connect(*Array(20_000) { "clip-$it" })
     assertEquals(Limits.CLIPS, rig.desktop.project.project.value?.clips?.size)
-    assertEquals(1 + 4 * Timing.CLIPS_AT_ONCE, rig.link.take().size)
+    assertEquals(1 + 3 * Timing.CLIPS_AT_ONCE, rig.link.take().size)
   }
 
   @Test
@@ -209,25 +214,68 @@ class DesktopHostileTest {
                 heard++
               }
             })
-    val socket =
-        object : WebSocket {
-          override fun request(): Request = throw UnsupportedOperationException()
-
-          override fun queueSize() = 0L
-
-          override fun send(text: String) = false
-
-          override fun send(bytes: ByteString) = false
-
-          override fun close(code: Int, reason: String?) = false
-
-          override fun cancel() {
-            cut++
-          }
-        }
+    val socket = socket { cut++ }
     guard.onMessage(socket, "42[1]")
     guard.onMessage(socket, ByteString.of(1, 2))
     guard.onMessage(socket, "[".repeat(100))
+    afterTheLibrary()
     assertEquals(2 to 1, heard to cut)
+  }
+
+  private fun socket(onCancel: () -> Unit) =
+      object : WebSocket {
+        override fun request(): Request = throw UnsupportedOperationException()
+
+        override fun queueSize() = 0L
+
+        override fun send(text: String) = false
+
+        override fun send(bytes: ByteString) = false
+
+        override fun close(code: Int, reason: String?) = false
+
+        override fun cancel() = onCancel()
+      }
+
+  /** The guard hands a message to the library's thread. */
+  private fun afterTheLibrary() {
+    val done = CountDownLatch(1)
+    EventThread.exec(done::countDown)
+    assertTrue(done.await(5, TimeUnit.SECONDS))
+  }
+
+  @Test
+  fun aSoundLargerThanTheAppTakesEndsTheConnection() {
+    var cut = 0
+    var heard = 0
+    val guard =
+        Guard(
+            object : WebSocketListener() {
+              override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                heard++
+              }
+            },
+            soundLimit = 2)
+    val socket = socket { cut++ }
+    guard.onMessage(socket, ByteString.of(1, 2))
+    guard.onMessage(socket, ByteString.of(1, 2, 3))
+    afterTheLibrary()
+    assertEquals(1 to 1, heard to cut)
+  }
+
+  @Test
+  fun whatTheLibraryThrowsEndsTheConnection() {
+    var cut = 0
+    val thrown = listOf(NullPointerException(), OutOfMemoryError(), StackOverflowError())
+    for (error in thrown) {
+      val guard =
+          Guard(
+              object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) = throw error
+              })
+      guard.onMessage(socket { cut++ }, "42")
+    }
+    afterTheLibrary()
+    assertEquals(thrown.size, cut)
   }
 }

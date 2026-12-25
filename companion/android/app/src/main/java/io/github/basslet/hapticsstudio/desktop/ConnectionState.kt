@@ -45,3 +45,13 @@ sealed interface ConnectionState {
   val isConnected: Boolean
     get() = this is Connected || this is Older
 }
+
+/** Where one clip stands on its way to the phone. */
+enum class ClipLoading {
+  LOADING,
+  LOADED,
+  NO_SOUND,
+
+  /** A piece or an edit could not be loaded; an older version may still play. */
+  FAILED,
+}

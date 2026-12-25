@@ -30,7 +30,7 @@ class DesktopClipTest {
   private val project = desktop.project
 
   private fun asks(id: String) =
-      listOf("get_clip $id", "get_android $id", "get_android $id plain", "get_audio $id")
+      listOf("get_clip $id", "get_android $id", "get_android $id plain")
 
   @Test
   fun theProjectArrivesWithItsGroups() {
@@ -50,8 +50,8 @@ class DesktopClipTest {
     rig.connect("a", "b", "c", "d", "e", current = "c")
     assertEquals(
         listOf("current_project") + asks("c") + asks("d") + asks("b"), rig.link.take())
-    rig.answer("c")
-    assertEquals(asks("a"), rig.link.take())
+    rig.answerHaptics("c")
+    assertEquals(asks("a") + "get_audio c", rig.link.take())
   }
 
   @Test
@@ -59,9 +59,10 @@ class DesktopClipTest {
     rig.connect("a")
     rig.emit("get_clip", reply("clip", "clipId" to "a"))
     rig.emit("get_android", reply("android", "clipId" to "a"))
-    rig.emit("get_audio_binary", audio("a", sound()))
     assertNull(rig.clips["a"])
     rig.emit("get_android", reply("androidPlain", "clipId" to "a"))
+    assertNull(rig.clips["a"])
+    rig.answerSound("a")
     val clip = rig.clips.getValue("a")
     assertEquals("Name a", clip.name)
     assertEquals(1000, clip.shape.lengthMs)
@@ -105,32 +106,19 @@ class DesktopClipTest {
     rig.emit("get_clip", reply("clip", "clipId" to "a"))
     rig.emit("current_project", project(listOf("a")))
     assertEquals(emptyList<String>(), rig.link.take())
-    rig.advance(Timing.SOUND_MS)
+    rig.advance(Timing.REPLY_MS)
     assertEquals(asks("a").drop(1), rig.link.take())
-    rig.advance(10 * Timing.SOUND_MS)
+    rig.advance(10 * Timing.REPLY_MS)
     assertEquals(asks("a").drop(1), rig.link.take())
     assertNull(rig.clips["a"])
-  }
-
-  /** A long sound takes longer than any other reply, and holds up those behind it. */
-  @Test
-  fun aSoundOnItsWayIsNotAskedForAgainTooSoon() {
-    rig.connect("a", "b")
-    rig.emit("get_clip", reply("clip", "clipId" to "b"))
-    rig.link.take()
-    rig.advance(Timing.SOUND_MS - 1)
-    assertEquals(listOf("current_project").drop(1), rig.link.take())
-    rig.advance(1)
-    assertEquals(asks("a") + asks("b").drop(1), rig.link.take())
   }
 
   @Test
   fun aRenderingThatFailsCountsAsOneThatNeverCame() {
     rig.connect("a")
-    rig.emit("get_clip", reply("clip", "clipId" to "a"))
+    rig.emit("get_clip", reply("clip", "clipId" to "a", "audio" to DesktopRig.file(null)))
     rig.emit("get_android", reply("androidWithoutHaptics", "clipId" to "a"))
     rig.emit("get_android", reply("androidPlain", "clipId" to "a"))
-    rig.emit("get_audio_binary", audio("a", null))
     rig.link.take()
     assertNull(rig.clips["a"])
     rig.advance(Timing.REPLY_MS)
@@ -146,15 +134,16 @@ class DesktopClipTest {
     val old = rig.clips.getValue("short")
     rig.link.take()
     rig.advance(1000)
-    rig.emit("clip_update", reply("update"))
+    rig.update("short", clip = "update", sound = sound(2))
     // The haptics came with the message.
     assertEquals(asks("short").drop(1), rig.link.take())
     assertEquals(old, rig.clips["short"])
     rig.emit("get_android", reply("android50"))
     rig.emit("get_android", reply("android50plain"))
+    assertEquals(listOf("get_audio short"), rig.link.take())
     assertEquals(old, rig.clips["short"])
     assertNull(project.lastChange.value)
-    rig.emit("get_audio_binary", audio("short", sound(2)))
+    rig.answerSound("short", sound(2))
     val new = rig.clips.getValue("short")
     assertEquals(50, new.shape.lengthMs)
     assertNotEquals(old.sound, new.sound)
@@ -167,15 +156,30 @@ class DesktopClipTest {
     rig.connect("a")
     rig.answer("a")
     val old = rig.clips.getValue("a")
-    rig.emit("clip_update", reply("clip", "clipId" to "a"))
-    rig.answer("a")
+    rig.update("a")
+    rig.answerHaptics("a")
     // A moved marker: the desktop announces it, and nothing that plays differs.
     assertEquals(old, rig.clips["a"])
     assertNull(project.lastChange.value)
-    rig.emit("clip_update", reply("clip", "clipId" to "a"))
+    rig.update("a", sound = sound(2))
     rig.answer("a", sound = sound(2))
     assertNotEquals(old.sound, rig.clips["a"]?.sound)
     assertEquals(old.shape, rig.clips["a"]?.shape)
+    assertEquals("a", project.lastChange.value?.clipId)
+  }
+
+  @Test
+  fun anEditOfTheHapticsAloneAsksForNoSound() {
+    rig.connect("a")
+    rig.answer("a")
+    val old = rig.clips.getValue("a")
+    rig.link.take()
+    rig.update("a", clip = "update")
+    rig.emit("get_android", reply("android50", "clipId" to "a"))
+    rig.emit("get_android", reply("android50plain", "clipId" to "a"))
+    assertEquals(listOf("get_android a", "get_android a plain"), rig.link.take())
+    assertEquals(50, rig.clips["a"]?.shape?.lengthMs)
+    assertEquals(old.sound, rig.clips["a"]?.sound)
     assertEquals("a", project.lastChange.value?.clipId)
   }
 
@@ -184,7 +188,7 @@ class DesktopClipTest {
     rig.connect("a")
     rig.emit("get_android", reply("android", "clipId" to "a"))
     rig.link.take()
-    rig.emit("clip_update", reply("clip", "clipId" to "a"))
+    rig.update("a")
     assertEquals(listOf("get_android a"), rig.link.take())
   }
 
@@ -197,7 +201,7 @@ class DesktopClipTest {
     phone.player.open(rig.clips.getValue("a"))
     phone.player.perform(Command.START, repeats = true)
     phone.take()
-    rig.emit("clip_update", reply("clip", "clipId" to "a"))
+    rig.update("a", sound = sound(2))
     rig.answer("a", sound = sound(2))
     assertFalse(phone.take().any { "stop" in it })
     phone.player.perform(Command.START, repeats = true)
@@ -222,7 +226,7 @@ class DesktopClipTest {
   @Test
   fun aClipGivenUpIsAskedForAgainAfterAReconnect() {
     rig.connect("a")
-    rig.advance(10 * Timing.SOUND_MS)
+    rig.advance(10 * Timing.REPLY_MS)
     rig.close()
     desktop.wake()
     rig.emit("auth_granted")
@@ -301,23 +305,16 @@ class DesktopClipTest {
   fun anOlderDesktopIsAskedForOneRenderingAndNotWaitedForEver() {
     rig.connect("a", "empty", older = true)
     assertEquals(
-        listOf(
-            "current_project",
-            "get_clip a",
-            "get_android a",
-            "get_audio a",
-            "get_clip empty",
-            "get_android empty",
-            "get_audio empty"),
+        listOf("current_project", "get_clip a", "get_android a", "get_clip empty", "get_android empty"),
         rig.link.take())
-    rig.emit("get_clip", reply("clip", "clipId" to "a"))
+    rig.emit("get_clip", reply("clip", "clipId" to "a", "audio" to JSONObject("{\"exists\":true}")))
     rig.emit("get_android", reply("olderAndroid", "clipId" to "a"))
-    rig.emit("get_audio_binary", audio("a", null))
+    assertEquals(listOf("get_audio a"), rig.link.take())
+    rig.answerSound("a", null)
     assertNotNull(rig.clips["a"]?.waveform)
     assertEquals(rig.clips["a"]?.waveform, rig.clips["a"]?.withoutEmphasis)
     // What it says for a clip without haptics names no clip, and `get_android` says nothing.
     rig.emit("get_clip", reply("olderClipEmpty"))
-    rig.emit("get_audio_binary", audio("empty", null))
     rig.advance(Timing.TRIES * Timing.REPLY_MS)
     assertEquals(0, rig.clips["empty"]?.shape?.lengthMs)
     rig.link.take()

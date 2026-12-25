@@ -11,37 +11,37 @@
    {
     "name": "With sound",
     "clipId": "with-sound",
-    "lastUpdate": 1798234159730,
+    "lastUpdate": 1798239667443,
     "mime": "audio/wav"
    },
    {
     "name": "Without sound",
     "clipId": "without-sound",
-    "lastUpdate": 1798234159730,
+    "lastUpdate": 1798239667443,
     "mime": ""
    },
    {
     "name": "Without haptics",
     "clipId": "without-haptics",
-    "lastUpdate": 1798234159730,
+    "lastUpdate": 1798239667443,
     "mime": ""
    },
    {
     "name": "Trimmed at 1 s",
     "clipId": "trimmed",
-    "lastUpdate": 1798234159731,
+    "lastUpdate": 1798239667445,
     "mime": "audio/wav"
    },
    {
     "name": "50 ms",
     "clipId": "short",
-    "lastUpdate": 1798234159732,
+    "lastUpdate": 1798239667445,
     "mime": "audio/wav"
    },
    {
     "name": "30 s",
     "clipId": "long",
-    "lastUpdate": 1798234159738,
+    "lastUpdate": 1798239667449,
     "mime": "audio/wav"
    }
   ],
@@ -69,19 +69,20 @@
    }
   ],
   "currentClipId": "with-sound",
-  "lastUpdate": 1798234159738,
+  "lastUpdate": 1798239667449,
   "protocol": 2
  },
  "clip": {
   "audio": {
    "path": "/tmp/test-desktop/with-sound.wav",
    "name": "With sound",
-   "exists": true
+   "exists": true,
+   "version": "16044-1798239667443.7847"
   },
   "clipId": "with-sound",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.25,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.5,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.1}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.8}]}}}}",
   "markers": [],
-  "lastUpdate": 1798234159730,
+  "lastUpdate": 1798239667443,
   "name": "With sound",
   "playhead": 0
  },
@@ -516,12 +517,13 @@
   "audio": {
    "path": "/tmp/test-desktop/trimmed.wav",
    "name": "Trimmed at 1 s",
-   "exists": true
+   "exists": true,
+   "version": "32044-1798239667445.0068"
   },
   "clipId": "trimmed",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.2},{\"time\":0.5,\"amplitude\":0.6,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":1,\"amplitude\":0.9},{\"time\":1,\"amplitude\":0.9}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":1,\"frequency\":0.5}]}}}}",
   "markers": [],
-  "lastUpdate": 1798234159731,
+  "lastUpdate": 1798239667445,
   "name": "Trimmed at 1 s",
   "playhead": 0,
   "trimAt": 1
@@ -786,12 +788,13 @@
   "audio": {
    "path": "/tmp/test-desktop/short.wav",
    "name": "50 ms",
-   "exists": true
+   "exists": true,
+   "version": "844-1798239667445.2678"
   },
   "clipId": "short",
   "haptic": "{\"version\":{\"major\":1,\"minor\":0,\"patch\":0},\"signals\":{\"continuous\":{\"envelopes\":{\"amplitude\":[{\"time\":0,\"amplitude\":0.5},{\"time\":0.0125,\"amplitude\":0.5,\"emphasis\":{\"amplitude\":1,\"frequency\":0.5}},{\"time\":0.025,\"amplitude\":0.5},{\"time\":0.05,\"amplitude\":0.5}],\"frequency\":[{\"time\":0,\"frequency\":0.2},{\"time\":0.05,\"frequency\":0.8}]}}},\"metadata\":{\"editor\":\"Haptics Studio 2.5.0-beta.1\",\"source\":\"/tmp/test-desktop/short.wav\",\"project\":\"50 ms\",\"tags\":[],\"description\":\"\"}}",
   "markers": [],
-  "lastUpdate": 1798234161338,
+  "lastUpdate": 1798239667666,
   "name": "50 ms",
   "playhead": 0
  },
@@ -801,37 +804,37 @@
    {
     "name": "With sound",
     "clipId": "with-sound",
-    "lastUpdate": 1798234159744,
+    "lastUpdate": 1798239667443,
     "mime": "audio/wav"
    },
    {
     "name": "Without sound",
     "clipId": "without-sound",
-    "lastUpdate": 1798234159744,
+    "lastUpdate": 1798239667443,
     "mime": ""
    },
    {
     "name": "Without haptics",
     "clipId": "without-haptics",
-    "lastUpdate": 1798234159744,
+    "lastUpdate": 1798239667443,
     "mime": ""
    },
    {
     "name": "Trimmed at 1 s",
     "clipId": "trimmed",
-    "lastUpdate": 1798234159746,
+    "lastUpdate": 1798239667445,
     "mime": "audio/wav"
    },
    {
     "name": "50 ms",
     "clipId": "short",
-    "lastUpdate": 1798234159747,
+    "lastUpdate": 1798239667445,
     "mime": "audio/wav"
    },
    {
     "name": "30 s",
     "clipId": "long",
-    "lastUpdate": 1798234159756,
+    "lastUpdate": 1798239667449,
     "mime": "audio/wav"
    }
   ],
@@ -859,7 +862,7 @@
    }
   ],
   "currentClipId": "with-sound",
-  "lastUpdate": 1798234159756
+  "lastUpdate": 1798239667449
  },
  "olderClipEmpty": {},
  "olderAndroid": {

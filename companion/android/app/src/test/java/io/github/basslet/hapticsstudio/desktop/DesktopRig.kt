@@ -69,7 +69,7 @@ class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
   val desktop =
       Desktop(
               finder = this,
-              cache = ClipCache(folder, cacheLimit),
+              cache = ClipCache(folder, cacheLimit, ::isRiff),
               makeLink = { FakeLink().also(links::add) },
               isRefused = { isRefused },
               wait = { ms, then -> timers.add(now + ms to then) },
@@ -124,12 +124,26 @@ class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
     emit("current_project", project(ids.toList(), current, older = older))
   }
 
-  /** All four replies for a clip. */
-  fun answer(id: String, clip: String = "clip", sound: ByteArray? = sound()) {
-    emit("get_clip", reply(clip, "clipId" to id))
+  /** `clip_update` of a clip that has [sound]. */
+  fun update(id: String, clip: String = "clip", sound: ByteArray? = sound()) {
+    emit("clip_update", reply(clip, "clipId" to id, "audio" to file(sound)))
+  }
+
+  /** The haptics and both renderings. */
+  fun answerHaptics(id: String, clip: String = "clip", sound: ByteArray? = sound()) {
+    emit("get_clip", reply(clip, "clipId" to id, "audio" to file(sound)))
     emit("get_android", reply("android", "clipId" to id))
     emit("get_android", reply("androidPlain", "clipId" to id))
-    emit("get_audio_binary", audio(id, sound))
+  }
+
+  fun answerSound(id: String, bytes: ByteArray? = sound()) {
+    emit("get_audio_binary", audio(id, bytes))
+  }
+
+  /** Everything of these clips, the sounds after all haptics as the app asks for them. */
+  fun answer(vararg ids: String, clip: String = "clip", sound: ByteArray? = sound()) {
+    ids.forEach { answerHaptics(it, clip, sound) }
+    if (sound != null) ids.forEach { answerSound(it, sound) }
   }
 
   companion object {
@@ -152,6 +166,16 @@ class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
         JSONObject().put("clipId", id).put("audio", bytes ?: JSONObject.NULL)
 
     fun sound(mark: Int = 1): ByteArray = "RIFF".toByteArray() + mark.toByte()
+
+    /** Stands in for the phone's reader, which the unit tests do not have. */
+    fun isRiff(file: File) = file.readBytes().decodeToString().startsWith("RIFF")
+
+    /** The `audio` of a clip reply: the desktop names a version of the file, or none is there. */
+    fun file(sound: ByteArray?): JSONObject {
+      val audio = JSONObject().put("name", "Sound").put("exists", sound != null)
+      if (sound != null) audio.put("version", "${sound.size}-${sound.contentHashCode()}")
+      return audio
+    }
 
     /** `current_project` with these clips, in one folder. */
     fun project(
