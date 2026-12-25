@@ -114,6 +114,8 @@ function writeClips(dir, sdk) {
     return {id, name, use, file: `${id}.json`, sound: soundName};
   });
   fs.writeFileSync(path.join(dir, 'index.json'), `${JSON.stringify({clips}, null, 2)}\n`);
+  // the samples' own licence asks for its text wherever they go
+  fs.copyFileSync(path.join(SAMPLES, 'LICENSE.txt'), path.join(dir, 'LICENSE.txt'));
 }
 
 // One case to a line, so that a changed rule reads well in a diff.

@@ -46,7 +46,9 @@ describe('companion/shared', () => {
     const committed = tree(shared);
     expect(Object.keys(first).length).toBeGreaterThan(0);
     expect(Object.keys(committed)).toEqual(Object.keys(first));
-    for (const [name, bytes] of Object.entries(tree(out))) {
+    const second = tree(out);
+    expect(Object.keys(second)).toEqual(Object.keys(first));
+    for (const [name, bytes] of Object.entries(second)) {
       expect([name, bytes.equals(first[name])]).toEqual([name, true]);
       expect([name, bytes.equals(committed[name])]).toEqual([name, true]);
     }
@@ -65,6 +67,7 @@ describe('companion/shared', () => {
       'Rowing',
       'Rain',
     ]);
+    expect(fs.existsSync(path.join(shared, 'clips', 'LICENSE.txt'))).toBe(true);
     for (const clip of clips) {
       expect(fs.existsSync(path.join(shared, 'clips', clip.file))).toBe(true);
       if (clip.use === 'demo') expect(clip.sound).toBeTruthy();
@@ -126,6 +129,9 @@ describe('companion/shared', () => {
       const reference = simpler[c.kind as keyof typeof simpler];
       if (reference) {
         close(c.case, reference(c.input, c.settings), c.output);
+      } else {
+        // the kinds without a reference, so that a misspelt one is not skipped
+        expect(['preset', 'range']).toContain(c.kind);
       }
     }
   });

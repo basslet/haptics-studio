@@ -40,6 +40,7 @@ class SharedClipsTest {
 
   @Test
   fun everyEntryHasItsFiles() {
+    assertThere("LICENSE.txt")
     for (clip in index()) {
       assertThere(clip.getString("file"))
       if (!clip.isNull("sound")) assertThere(clip.getString("sound"))

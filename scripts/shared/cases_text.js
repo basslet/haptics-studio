@@ -19,6 +19,12 @@ const Dial = [
   dial('the grip back across 0 degrees', 350, true, 350, [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2]),
   dial('an angle below 0', -10, true, 350, [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2]),
   dial('the grip on across 0 degrees', 370, true, 10, [2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2]),
+  dial('a step 39 degrees from the grip is not drawn before the first turn', 39, false, 39,
+    [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  dial('a step 41 degrees from the grip is drawn before the first turn', 41, false, 41,
+    [1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  dial('a step 61 degrees from the grip is bright', 61, true, 61, [2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1]),
+  dial('a step 63 degrees from the grip is not bright', 63, true, 63, [1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1]),
   dial('not turned, at 0 degrees', 0, false, 0, [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]),
 ];
 

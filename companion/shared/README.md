@@ -22,6 +22,8 @@ No file in `clips/` names a phone platform.
 
 `index.json` lists the clips in order. `use` is `demo` or `lesson`; the lessons also play the Kick demo. `file` is the clip, `sound` its WAV file or `null`. Two clips may name the same sound.
 
+The clips and their sounds come from the desktop's sample projects and are under their licence, [`clips/LICENSE.txt`](clips/LICENSE.txt), not under the MIT licence of this repository.
+
 A clip file holds:
 
 | Key | Holds |
@@ -51,7 +53,7 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 - Times are in ms, not rounded. `amplitude` and `frequency` are `[ms, value]`, `emphasis` is `[ms, amplitude, frequency]`.
 - `lengthMs` is the time of the last amplitude point, rounded. When it is 0, the clip is empty and all lists are empty.
 - A missing or empty frequency envelope gives `[]`.
-- `trimAt` absent or 0 is no trim. Otherwise each envelope keeps its points up to `trimAt`; where later points existed and no kept point is at `trimAt`, one is added there, on the line between its neighbours. The added point has no emphasis.
+- `trimAt` absent or 0 is no trim. Otherwise each envelope keeps its points up to `trimAt`; where later points existed and no kept point is at `trimAt`, one is added there with the envelope's value at `trimAt`, also when no point is kept. The added point has no emphasis. The sound of a trimmed clip ends at `trimAt` too.
 
 **The value of a list of points at a time:** on the line between the neighbouring points; before the first point its value, after the last point its value; at a step (two points at one time) the later value; 0 for an empty list.
 
@@ -85,13 +87,13 @@ In: `mode`, `lengthMs`, `events`. Out: `commands`.
 
 Events are `[name, atMs]`: `press`, `release`, `cancel`, `activate` (screen reader), `leave`, `ended`. A third number on `press`, `release` and `cancel` is the finger, 1 when absent. A turn is `["turn", atMs, degrees, finger]`: how far the grip moved since the last event, clockwise positive.
 
-Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the beginning and cuts off a play that runs. A clip is **playing** from a `start` until a `stop` or `ended`. `ended` arrives when haptics and sound are both over.
+Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the beginning and cuts off a play that runs. A clip is **playing** from a `start` until a `stop` or `ended`. `ended` arrives when haptics and sound are both over. It belongs to the play of the last `start`: a player never sends it for a play that was cut off or stopped.
 
 - **One finger.** A `press` while a finger is down is ignored, and so is every later event of that second finger. `release`, `cancel` and `turn` count only from the finger that is down. `cancel` is `release`.
 - **An empty clip** (`lengthMs` 0) issues nothing.
 - **One-shot.** `press` starts. When the clip is playing and `lengthMs >= 1000`, `press` stops instead; a `release` less than 400 ms after that press starts again, a later one does nothing. No other `release` does anything.
 - **Hold and Loop.** `press` starts; `release` stops a playing clip.
-- **Scroll.** `press` starts nothing; `release` stops a playing clip. The grip's position starts on a step, adds up every turn that counts and stays across presses. A step is every 30 degrees. A turn hits when it reaches or passes a step: forward in `(before, after]`, backward in `[after, before)`. A hit starts the clip, once however many steps the turn passed, unless the last hit was under 50 ms ago; then it is dropped.
+- **Scroll.** `press` starts nothing; `release` stops a playing clip. The grip's position starts on a step, adds up every turn that counts and stays across presses. A step is every 30 degrees. A turn hits when it reaches or passes a step: forward in `(before, after]`, backward in `[after, before)`. A hit starts the clip, once however many steps the turn passed. A step reached under 50 ms after the last hit stays due: the first counted `turn` at least 50 ms after that hit plays it, once. `release` and `leave` drop a due step.
 - **activate** stops a playing clip and starts a stopped one. It does nothing in Scroll and while a finger is down.
 - **leave** stops a playing clip and lets go of the finger, so that its `release` does nothing.
 
@@ -110,7 +112,7 @@ Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the be
 - **Full or nothing** (fixed strength): a value of at least 0.02 is 1, a smaller one 0. Along a line, a step (two points at one time) is added where the line reaches 0.02.
 - **Fixed frequency:** the middle of the range, `(low + high) / 200`, at every point.
 - **Range:** a frequency outside moves to the nearer end. Where the line between two points crosses an end, a point is added at the crossing. A point on an end adds none.
-- No two equal points follow each other.
+- Full or nothing, on the amplitude, and the range, on a frequency that is not fixed, leave no two equal points in a row. A fixed frequency and an amplitude without fixed strength keep every point.
 
 For a **shape**: the rules apply to `amplitude` and `frequency`. A shape without frequency envelope has frequency 0; when a setting changes that, `frequency` gets a point at 0 and at `lengthMs`. Emphasis off empties `emphasis`; on, its frequency follows the frequency rules, and with fixed strength a point of at least 0.02 gets strength 1 and a weaker one goes.
 

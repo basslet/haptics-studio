@@ -31,6 +31,8 @@ const click = haptic([point(0, 0.5), point(0.5, 0.5), point(1, 1, [1, 0.4]), poi
 const shapeRules = [
   shaped('50 ms with an emphasis', haptic([point(0, 0.8, [0.9, 0.5]), point(0.05, 0.2)], [[0, 0.5], [0.05, 0.5]]),
     out(50, [[0, 0.8], [50, 0.2]], [[0, 0.5], [50, 0.5]], [[0, 0.9, 0.5]])),
+  shaped('the length is rounded to the nearest ms', haptic([point(0, 0.8), point(0.0506, 0.2)], []),
+    out(51, [[0, 0.8], [50.6, 0.2]])),
   shaped('30 s', haptic([point(0, 0), point(15, 1), point(30, 0)], [[0, 0.2], [30, 0.8]]),
     out(30000, [[0, 0], [15000, 1], [30000, 0]], [[0, 0.2], [30000, 0.8]])),
   shaped('45 s', haptic([point(0, 0.5), point(31, 1), point(45, 0.5)], []),
@@ -40,6 +42,9 @@ const shapeRules = [
   shaped('no frequency envelope', haptic([point(0, 1), point(0.5, 0)], []), out(500, [[0, 1], [500, 0]])),
   shaped('a trim between two points', ramp,
     out(1500, [[0, 0], [1000, 1], [1500, 0.5]], [[0, 0], [1500, 0.75]]), 1.5),
+  shaped('a trim before the first frequency point keeps its value at the trim',
+    haptic([point(0, 0.5), point(1, 0.5)], [[0.8, 0.6], [1, 0.6]]),
+    out(500, [[0, 0.5], [500, 0.5]], [[500, 0.6]]), 0.5),
   shaped('a trim cuts off an emphasis', click, out(750, [[0, 0.5], [500, 0.5], [750, 0.75]]), 0.75),
   shaped('a trim on a point keeps it and its emphasis', click,
     out(1000, [[0, 0.5], [500, 0.5], [1000, 1]], [], [[1000, 1, 0.4]]), 1),
@@ -65,6 +70,7 @@ const colours = [0.05, 0.25, 0.4, 0.55, 0.75, 1].flatMap((f, i) => [[200 * i, f]
 const ringLengths = [
   drawn('empty', nothing, 'oneshot', null, [[72, null]]),
   drawn('empty while asked to play', nothing, 'loop', 100, [[72, null]]),
+  drawn('5 ms is still one bar', flat(5), 'oneshot', null, [[1, dark], [71, null]]),
   drawn('50 ms is 4 bars of a turn of one second', flat(50), 'oneshot', null, [[4, dark], [68, null]]),
   drawn('Hold draws like One-shot', flat(50), 'hold', null, [[4, dark], [68, null]]),
   drawn('Scroll draws like One-shot', flat(50), 'scroll', null, [[4, dark], [68, null]]),

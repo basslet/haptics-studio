@@ -30,9 +30,9 @@ function cut(points, key, trimAt) {
   const kept = points.filter((p) => p.time <= trimAt);
   const last = kept[kept.length - 1];
   const next = points[kept.length];
-  if (last && next && last.time < trimAt) {
-    const share = (trimAt - last.time) / (next.time - last.time);
-    kept.push({time: trimAt, [key]: last[key] + share * (next[key] - last[key])});
+  if (next && !(last?.time >= trimAt)) {
+    const value = valueAt(points.map((p) => [p.time, p[key]]), trimAt);
+    kept.push({time: trimAt, [key]: value});
   }
   return kept;
 }

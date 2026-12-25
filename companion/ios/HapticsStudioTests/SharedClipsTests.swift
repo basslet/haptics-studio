@@ -46,6 +46,7 @@ struct SharedClipsTests {
   }
 
   @Test func everyEntryHasItsFiles() throws {
+    #expect(isThere("LICENSE.txt"), "the licence of the clips is missing")
     for clip in try index() {
       #expect(isThere(clip.file), "\(clip.file) is missing")
       if let sound = clip.sound {
