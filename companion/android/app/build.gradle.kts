@@ -12,18 +12,21 @@ plugins {
 }
 
 // The MIT license asks for its notice in every copy, so the APK carries LICENSE as an asset.
-val licenseAssets = layout.buildDirectory.dir("generated/licenseAssets")
-val copyLicense = tasks.register<Copy>("copyLicense") {
+// Beside it go the clips both apps ship.
+val sharedAssets = layout.buildDirectory.dir("generated/sharedAssets")
+val copyAssets = tasks.register<Sync>("copyAssets") {
   from(rootDir.resolve("../../LICENSE"))
-  into(licenseAssets)
+  from(rootDir.resolve("../shared/clips")) { into("clips") }
+  into(sharedAssets)
 }
-tasks.named("preBuild") { dependsOn(copyLicense) }
+tasks.named("preBuild") { dependsOn(copyAssets) }
 
 android {
   namespace = "com.example.hapticsstudio"
   compileSdk = 35
 
-  sourceSets["main"].assets.srcDir(licenseAssets)
+  sourceSets["main"].assets.srcDir(sharedAssets)
+  sourceSets["test"].resources.srcDir(rootDir.resolve("../shared/expected"))
 
   defaultConfig {
     applicationId = "io.github.basslet.hapticsstudio.companion"
@@ -35,6 +38,9 @@ android {
   }
 
   buildTypes {
+    debug {
+      enableUnitTestCoverage = true
+    }
     release {
       isMinifyEnabled = false
       proguardFiles(
@@ -51,6 +57,21 @@ android {
 
   kotlinOptions {
     jvmTarget = "17"
+    allWarningsAsErrors = true
+  }
+
+  lint {
+    warningsAsErrors = true
+    // These turn red by themselves when someone else publishes a version.
+    disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
+  }
+
+  testOptions {
+    // What the tests read as assets is what goes into the APK.
+    unitTests.all {
+      it.inputs.files(copyAssets)
+      it.systemProperty("assetsDir", sharedAssets.get().asFile.path)
+    }
   }
 
   buildFeatures {
@@ -78,4 +99,6 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.socket.io.client)
   debugImplementation(libs.androidx.ui.tooling)
+  testImplementation(libs.junit)
+  testImplementation(libs.json)
 }

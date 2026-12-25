@@ -7,6 +7,7 @@
 
 package com.example.hapticsstudio.net
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.os.Build
 import android.provider.Settings
@@ -145,6 +146,8 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
     socketClient.emit("current_project")
   }
 
+  // The desktop knows a paired phone by this identifier.
+  @SuppressLint("HardwareIds")
   private fun buildQuery(): String {
     val deviceId =
         Settings.Secure.getString(

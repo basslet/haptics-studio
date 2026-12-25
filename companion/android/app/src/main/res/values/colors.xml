@@ -7,7 +7,4 @@
 -->
 <resources>
     <color name="background">#FF18191A</color>
-    <color name="light_background">#FF242526</color>
-    <color name="text">#FFE4E6EB</color>
-    <color name="accent">#FF2D88FF</color>
 </resources>
