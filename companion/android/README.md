@@ -15,7 +15,7 @@ Studio. It is written in native Kotlin with Jetpack Compose.
 
 ## Requirements
 
-- Android Studio (Ladybug or later recommended), or JDK 17 and the Android SDK command-line tools
+- Android Studio (Meerkat 2024.3.1 Patch 1 or later), or JDK 17 and the Android SDK command-line tools
   without Android Studio (see [Build from the Command Line](#build-from-the-command-line))
 - A physical Android 12+ (API 31) device — vibration/haptic feedback does **not** play on emulators
 - The desktop device and the Android device must be on the **same local network**
@@ -61,6 +61,7 @@ its APK with the project's key (see [Signing and Developer Verification](#signin
 ```bash
 ./gradlew testDebugUnitTest lintDebug          # warnings are errors
 ./gradlew createDebugUnitTestCoverageReport    # app/build/reports/coverage/test/debug/
+python3 coverage.py app/build/reports/coverage/test/debug/report.xml   # 90 % of each pure unit
 ```
 
 The APK carries the clips of [`companion/shared`](../shared/README.md), the unit tests its expected
@@ -82,6 +83,8 @@ results.
 | `playback/HapticPlayer.kt` | Plays the waveform with `VibrationEffect.createWaveform` synced to its `.wav` audio. |
 | `playback/AudioCache.kt` | Caches clip audio downloaded from the desktop in the app's cache directory. |
 | `model/Models.kt` | Data models for the discovery endpoint, project, clips, and waveform. |
+| `units/*` | Pure units that decide what to draw and when to play, and their constants. [`companion/shared`](../shared/README.md) describes them. |
+| `ui/TimeWords.kt` | The words for a clip's length and the age of a change. |
 
 ## Network Permissions
 
