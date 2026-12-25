@@ -6,7 +6,7 @@ The bird replaces the circle mark (#45): the README banner and the icons that ke
 
 Ready-to-install releases are a stream (#57). Milestone A is done: the release workflow, started by hand on `main`, builds the apps into a draft pre-release, and the first pre-release, `v2.5.0-beta.1` (#77), is published with the macOS app and the Windows installer unsigned and the Android APK signed with the project's key. Milestone B is next: signed and notarized macOS builds (#69), a signed Windows installer (#70), the iOS TestFlight link (#65) and the README's Download table (#68); Apple's enrolment (#58) gates the signed builds.
 
-The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop. The mood board and three directions exist; a maintainer picks one in #98. Nothing is built before the mockups (#99) are approved. The design note is `docs/design/mobile-app.md`.
+The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop. The direction is picked (#98): the clip drawn as a ring around the play button. Nothing is built before the mockups (#99) are approved. The design note is `docs/design/mobile-app.md`.
 
 ## Open Now That the Repository Is Public
 
@@ -15,6 +15,6 @@ The mobile app stream (#97) turns the iOS and Android sample apps into one desig
 
 ## Waiting on People
 
-- #98: the design direction of the mobile app.
+- #99: approval of the mobile app's mockups.
 - #10: a confirmation the Studio guide waits on.
 - #11: the name of the maintainer collective.
