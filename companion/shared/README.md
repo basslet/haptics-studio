@@ -53,6 +53,8 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 - Times are in ms, not rounded. `amplitude` and `frequency` are `[ms, value]`, `emphasis` is `[ms, amplitude, frequency]`.
 - `lengthMs` is the time of the last amplitude point, rounded. When it is 0, the clip is empty and all lists are empty.
 - A missing or empty frequency envelope gives `[]`.
+- A clip is empty when a time of either envelope is not a finite number, is below 0, goes back, or lies above 3600 s. Equal times are a step.
+- Every value of a clip, those of the emphasis included, is limited to 0 to 1, before anything else is done with it.
 - `trimAt` absent or 0 is no trim. Otherwise each envelope keeps its points up to `trimAt`; where later points existed and no kept point is at `trimAt`, one is added there with the envelope's value at `trimAt`, also when no point is kept. The added point has no emphasis. The sound of a trimmed clip ends at `trimAt` too.
 
 **The value of a list of points at a time:** on the line between the neighbouring points; before the first point its value, after the last point its value; at a step (two points at one time) the later value; 0 for an empty list.
@@ -61,6 +63,7 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 
 In: `shape`, `mode` (`oneshot`, `hold`, `loop`, `scroll`), `elapsedMs` since the start or `null`. Out: `bars` and `dots`.
 
+- `bars` and `dots` depend on `shape` and `mode` alone: an app works them out once, `Ring(shape, mode)`, and asks `lit(elapsedMs)` for each frame.
 - `bars` has 72 entries: `[height, hue, lit]`, or `null` for "after the end".
 - A turn is `lengthMs` in Loop, else the larger of `lengthMs` and 1000.
 - The clip takes `n = round(72 * lengthMs / turn)` bars, at least 1; none when it is empty.

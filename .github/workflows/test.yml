@@ -72,9 +72,10 @@ jobs:
           -destination 'platform=iOS Simulator,name=iPhone 17'
           -derivedDataPath build -resultBundlePath build/test.xcresult
 
-      # The 90 % floor for the pure units belongs here.
       - name: Coverage
-        run: xcrun xccov view --report build/test.xcresult
+        run: |
+          xcrun xccov view --report build/test.xcresult
+          ./check_coverage.py build/test.xcresult
 
   android:
     name: Android

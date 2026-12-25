@@ -13,8 +13,8 @@ This project is intended as **sample code** demonstrating how to build a compani
 
 ## Requirements
 
-- Xcode 16 or later
-- iOS 17 or later (deployment target is currently set to the latest iOS, adjust in project settings if needed)
+- Xcode 27.2, the version CI builds with
+- iOS 17 or later, iPhone only
 - A physical iOS device — haptic feedback does not play in the Simulator
 
 ## Getting Started
@@ -33,6 +33,8 @@ swift format lint --strict --recursive HapticsStudio HapticsStudioTests
 
 The build treats warnings as errors. The app carries the clips of [`companion/shared`](../shared/README.md), the tests its expected results.
 
+CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lines covered. To check that, add `-resultBundlePath build/test.xcresult` to the test command, then run `./check_coverage.py build/test.xcresult`.
+
 ## How It Works
 
 | File | Purpose |
@@ -42,6 +44,9 @@ The build treats warnings as errors. The app carries the clips of [`companion/sh
 | `ProjectViewModel.swift` | Connects to the desktop app over Socket.IO (port 9999, path `/ws`), handles authentication, fetches the current project, and plays clips on demand. |
 | `ClipPlayer.swift` | Wraps `CHHapticEngine` and `AVAudioPlayer` to play `.ahap` patterns alongside their `.wav` audio. |
 | `CacheHelper.swift` | Caches clip audio downloaded from the desktop app in the app's Caches directory. |
+| `Units/` | What decides when and what to play or draw: `Shape`, `Ring`, `Dial`, `PlayLogic`, `Simpler`. Pure Swift, described in [`companion/shared`](../shared/README.md). |
+| `Core/` | The constants and colours of the design, and lengths and ages in words. |
+| `Localizable.xcstrings` | The String Catalog. |
 | `Views/DiscoveryView.swift` | Root navigation. Lists discovered desktop hosts and falls back to manual IP entry. |
 | `Views/ClipsView.swift` | Displays the project clips received from the desktop and triggers playback. |
 

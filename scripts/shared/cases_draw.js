@@ -28,6 +28,26 @@ const shaped = (name, input, expected, trimAt) => ({
 const ramp = haptic([point(0, 0), point(1, 1), point(2, 0)], [[0, 0], [2, 1]]);
 const click = haptic([point(0, 0.5), point(0.5, 0.5), point(1, 1, [1, 0.4]), point(2, 1)], []);
 
+// A clip with an impossible time is empty; a value outside 0 to 1 is limited.
+const level = (...times) => times.map((time) => point(time, 0.5));
+const impossible = [
+  shaped('a time of 1e17 s is empty', haptic(level(0, 1e17), []), nothing),
+  shaped('a time above 3600 s is empty', haptic(level(0, 3600.001), []), nothing),
+  shaped('3600 s is still a clip', haptic(level(0, 3600), []), out(3600000, [[0, 0.5], [3600000, 0.5]])),
+  shaped('an amplitude time that goes back is empty', haptic(level(0, 2, 1), []), nothing),
+  shaped('a negative time is empty', haptic(level(-1, 1), []), nothing),
+  shaped('a frequency time that goes back is empty', haptic(level(0, 1), [[1, 0.5], [0.5, 0.5]]), nothing),
+  shaped('equal times are a step', haptic([point(0, 0), point(1, 0), point(1, 1), point(2, 1)], []),
+    out(2000, [[0, 0], [1000, 0], [1000, 1], [2000, 1]])),
+  shaped('a frequency of 1e30 is 1, a negative one 0', haptic(level(0, 1), [[0, 1e30], [1, -0.2]]),
+    out(1000, [[0, 0.5], [1000, 0.5]], [[0, 1], [1000, 0]])),
+  shaped('an amplitude and an emphasis outside 0 to 1 are limited',
+    haptic([point(0, 1.5, [2, -1]), point(1, -0.5, [-1, 2])], []),
+    out(1000, [[0, 1], [1000, 0]], [], [[0, 1, 0], [1000, 0, 1]])),
+  shaped('values are limited before the trim', haptic([point(0, 0), point(2, 2)], []),
+    out(1000, [[0, 0], [1000, 0.5]]), 1),
+];
+
 const shapeRules = [
   shaped('50 ms with an emphasis', haptic([point(0, 0.8, [0.9, 0.5]), point(0.05, 0.2)], [[0, 0.5], [0.05, 0.5]]),
     out(50, [[0, 0.8], [50, 0.2]], [[0, 0.5], [50, 0.5]], [[0, 0.9, 0.5]])),
@@ -148,7 +168,7 @@ function sampled(read) {
 module.exports = (read) => {
   const real = sampled(read);
   return {
-    Shape: [...shapeRules, ...real.Shape],
+    Shape: [...shapeRules, ...impossible, ...real.Shape],
     Ring: [...ringLengths, ...ringBars, ...ringLit, ...real.Ring],
   };
 };
