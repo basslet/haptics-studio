@@ -28,12 +28,14 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 
 ### Play modes
 
-| Mode | Press | What stops it | Setting |
-| :--- | :--- | :--- | :--- |
-| One-shot | A press plays the whole clip | Its end, or press and hold | None |
-| Hold | The clip plays once while pressed | Release | None |
-| Loop | The clip repeats while pressed | Release | Pause between repeats, in milliseconds |
-| Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster | The next hit, or letting go | None; the middle shows the time between hits |
+| Mode | Press | What stops it |
+| :--- | :--- | :--- |
+| One-shot | A press plays the whole clip | Its end, or press and hold |
+| Hold | The clip plays once while pressed | Release |
+| Loop | The clip repeats while pressed, without a pause | Release |
+| Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster; the middle shows the time between hits | The next hit, or letting go |
+
+No mode has a setting: under the ring there are only the four modes (decided 2026-12-25). One line appears there while a one-shot of 1 s or longer plays, "Press and hold to stop, tap to restart", because nothing else shows how to stop it.
 
 A one-shot of 1 s or longer goes quiet as soon as a finger lands on the playing button. Holding leaves it stopped; letting go within 0.4 s starts it again. The press that started the clip never stops it, however long it lasts. A shorter clip starts again at once on every press, so it can be tapped like a drum. In every mode a touch the system cancels counts as a release, and leaving the screen or the app stops the clip.
 
@@ -47,11 +49,15 @@ One rule draws every clip, checked in the mockups with 50 ms and 30 s:
 
 - **Under 1 s, a full turn of the ring is one second.** 50 ms is a small arc, so the ring shows how short the clip is.
 - **From 1 s, a full turn is the whole clip.** The bars cover more time as the clip gets longer: about 0.4 s each at 30 s. Each bar shows the strongest moment inside it, and close emphasis points share one dot. While the clip plays, its length reads "12.4 of 30.0 s".
-- **In Loop, a turn is the clip and its pause**, and the gap is never smaller than three ticks, so a short pause after a long clip can still be seen.
+- **In Loop, a full turn is always the clip**, so the ring closes, also for a clip under 1 s.
 - **Played bars are bolder and stay lit for at least 0.3 s,** because 50 ms is over in three frames.
 - **There is no limit and no special case for clips over 30 s.** The desktop takes audio up to 10 minutes; such a clip plays in full and its ring gets coarser (decided 2026-12-25).
 
 Lengths read "785 ms" under 1 s and "2.5 s" from there on.
+
+### Changing the clip
+
+Swiping the clip name left or right goes to the next or previous clip, and so do the arrows beside it; the list wraps around. A tap on the name opens the list. Changing the clip stops the one that plays.
 
 ### Sound
 
@@ -61,8 +67,8 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 
 - The phone follows the clip that is open on the desktop. Picking a clip on the phone also opens it on the desktop, and on any other paired phone.
 - The clip list shows the project's clips under their group headings.
-- Play says when the last change became playable on the phone, haptics and sound together, for example "updated 4 s ago", so a designer knows that a press plays the edit.
-- Tapping the computer's name opens the connection panel: connected or not, the last change with its clip and time, the project, the address, and Disconnect. Settings opens the same panel.
+- Play says when the last change became playable on the phone, haptics and sound together, for example "updated 4 s ago", so a designer knows that a press plays the edit. It counts seconds up to 60 and then only the largest full unit: ">2 min ago", ">3 h ago", then days, weeks and months. A screen reader says "more than 2 minutes ago".
+- Tapping the computer's name opens the connection panel: connected or not, the last change with its clip and time, the project, the address, and Disconnect. The panel opens downwards from the top, where the name is. Settings opens the same panel.
 - Disconnecting does not unpair. The desktop keeps every phone it has paired with, so connecting again needs no code (decided 2026-12-25).
 - When the connection drops, the phone says so and tries again, and the clips it holds still play. Disconnect removes them, and Play shows the demos again.
 
@@ -72,14 +78,14 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 2. **Follow the desktop.** When paired, the phone loads the clip that is open on the desktop, and edits arrive as they are made.
 3. **A press answers at once.** Clips are stored on the phone before they can be pressed. The network is never between the finger and the motor.
 4. **Only the clip vibrates.** Tabs, switches and errors stay silent, so every vibration a designer feels is their own work.
-5. **Modes change the ring, not the page.** One screen for playing, and at most one setting per mode.
+5. **Modes change the ring, not the page.** One screen for playing, and no settings on it.
 6. **Every tab works alone.** Demos, tutorial and phone details need no desktop, network or permission.
 7. **Say what the phone cannot do.** A phone without haptics, or a clip played in a simpler form, is named in plain words. No button does nothing.
 8. **Ask late, explain first.** The network permission is asked for when someone taps Connect, never at first start. Typing the address is an equal way in, but needs the same permission.
 
 ## Guidelines
 
-- **The ring is the clip.** Bar length is amplitude, colour runs from low frequency (indigo) to high (pink), and a dot is an emphasis point. In Loop, the gap in the ring is the pause. In Scroll, each tick is one hit.
+- **The ring is the clip.** Bar length is amplitude, colour runs from low frequency (indigo) to high (pink), and a dot is an emphasis point. In Scroll, each tick is one hit.
 - **Colours mean the same everywhere.** White is what you touch. In a clip, the colour of a bar runs from `#6178FD` (low frequency) to `#FF66BF` (high), the desktop's amplitude and frequency colours, and `#A8BEFF` marks emphasis. Outside a clip, `#6178FD` marks the selected mode, `#FF66BF` is the bird, and `#FFBE00` a limit of this phone. These values and the ground `#272727` are in `frontend/src/styles/theme.style.ts`; the main ground `#18191A` is the sample apps' background.
 - **Type.** Inter, as on the desktop, with tabular figures for values. Nothing is smaller than 14, and text follows the system's size setting; the ring gives way before text does.
 - **Contrast.** Text has at least 4.5:1, and small text aims for 7:1. `#6178FD` and `#FF66BF` draw shapes and never text, because `#6178FD` reaches only 4.7:1 on `#18191A` and 4.0:1 on `#272727`; a label on `#6178FD` is near black. Targets are at least 48.
@@ -87,7 +93,7 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 - **Shell.** The system's own tab bar, sheets and back gesture; only the ring is custom.
 - **Motion.** Only the clip moves. Reduce Motion keeps the playhead and drops the rest.
 - **Screen readers.** The ring is one adjustable control that speaks its value. Activating the play button starts the clip and activating it again stops it in every mode that has one, so nobody has to hold a finger down.
-- **Words.** Name the thing: "Pause 120 ms", not "Loop speed".
+- **Words.** Name the thing: "120 ms between hits", not "Speed".
 
 ## Directions
 
