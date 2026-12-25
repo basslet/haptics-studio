@@ -45,14 +45,14 @@ node scripts/test_desktop.js --port 19110 --code 1234
 | `--port` | Where phones connect |
 | `--code` | The pairing code, four digits |
 | `--control-port` | Where commands go; without it, the port after `--port` |
-| `--older` | Answer like a desktop without `protocol=2`: no `protocol`, and replies to all paired devices |
+| `--older` | Answer like a desktop without `protocol=2`: no `protocol`, and replies to all paired devices (`clip_update` once to each) |
 
 It prints a line starting with `ready:` once both ports listen. Commands are plain HTTP with a JSON body, for example `curl -d '{"trimAt":0.5}' http://127.0.0.1:19111/trim`. Without `clipId`, a command applies to the current clip.
 
 | Command | Does |
 | :--- | :--- |
 | `POST /select {clipId}` | Picks a clip, as a click on the desktop does |
-| `POST /edit {clipId, amplitude}` | Sets the amplitude of every point of the clip |
+| `POST /edit {clipId, amplitude}` | Sets the amplitude of every point of the clip. Phones are told about the current clip only, as the editor edits no other: `/select` it first |
 | `POST /trim {clipId, trimAt}` | Trims at `trimAt` seconds; `null` removes the trim |
 | `POST /stop`, `POST /start` | Stops and starts the server; paired devices stay known |
 | `GET /state` | Connected devices and the current clip |

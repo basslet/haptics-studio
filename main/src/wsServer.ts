@@ -72,9 +72,6 @@ export default class WSServer {
 
   private isStopping = false;
 
-  // The clip a phone picked, which the window is about to report as its own change
-  private windowEcho: string | undefined;
-
   /**
    * Starts the UDP advertising that allows Studio to be discvered by HMD
    * Starts the Webscoket server
@@ -113,7 +110,7 @@ export default class WSServer {
     event: string,
     payload?: T,
   ): void {
-    const {client} = this.ioClients[deviceId];
+    const client = this.ioClients[deviceId]?.client;
     if (client && client.connected) {
       Logger.debug(`Emitting websocket event: ${event}`);
       client.emit(event, payload || {});
@@ -139,20 +136,15 @@ export default class WSServer {
    * Sends a message with the current project info
    * */
   public sendCurrentProject(): void {
-    this.windowEcho = undefined;
     this.sendToRoom('current_project', projectMessage());
   }
 
   /**
-   * Sends the current clip id, unless the phones have just had it from `set_current_clip`
+   * Sends the current clip id
    * */
   public sendCurrentClip(): void {
     const currentClipId = Project.instance.getCurrentClip()?.clipId || '';
-    const isEcho = currentClipId === this.windowEcho;
-    this.windowEcho = undefined;
-    if (!isEcho) {
-      this.sendToRoom('current_clip', {currentClipId});
-    }
+    this.sendToRoom('current_clip', {currentClipId});
   }
 
   /**
@@ -391,8 +383,12 @@ export default class WSServer {
           return;
         }
 
-        client.on('error', (e?: Error) => {
-          Logger.error(String(e?.message));
+        client.on('error', (e: unknown) => {
+          // Whatever a phone sent, which may not even turn into a string
+          const message = (e as {message?: unknown} | null | undefined)?.message;
+          Logger.error(
+            typeof message === 'string' ? message : 'Error from a client',
+          );
         });
         client.on('disconnect', () => {
           Logger.debug(`Client with id ${client.id} disconnected`);
@@ -400,7 +396,10 @@ export default class WSServer {
           client?.leave(this.roomId);
           client?.removeAllListeners();
           this.startUdpAdvertising();
-          delete this.ioClients[deviceId];
+          // A later connection of the same device keeps its entry
+          if (this.ioClients[deviceId]?.client === client) {
+            delete this.ioClients[deviceId];
+          }
           // Send devices connetion status to the UI
           MainApplication.instance.sendToUI(
             'devices_status',
@@ -469,7 +468,8 @@ export default class WSServer {
   }
 
   private bindAuthCallbacks(deviceId: string): void {
-    const {client} = this.ioClients[deviceId];
+    const entry = this.ioClients[deviceId];
+    const client = entry?.client;
 
     if (isNil(client)) {
       Logger.warn('Missing websocket client');
@@ -485,7 +485,9 @@ export default class WSServer {
         // Stop the authorization workflow
         this.stopAuthorizationWorkflow();
 
-        // bind the default messages callbacks
+        // bind the default messages callbacks to the connection that paired,
+        // which need not be the latest of this device
+        this.ioClients[deviceId] = entry;
         this.bindCallbacks(deviceId);
 
         // Send devices connetion status to the UI
@@ -494,7 +496,7 @@ export default class WSServer {
           this.getDevicesInfo(),
         );
       }
-      this.emit(deviceId, 'auth_request', {status});
+      client.emit('auth_request', {status});
     });
   }
 
@@ -543,11 +545,9 @@ export default class WSServer {
       if (!clipId) return;
       Logger.debug('set_current_clip', clipId);
       setCurrentClip(clipId);
-      // The other phones hear it from here; the window may be slow or elsewhere
+      // The phones hear it from here: the window does not report a phone's pick
       if (Project.instance.getCurrentClip()?.clipId === clipId) {
-        this.windowEcho = undefined;
         this.sendCurrentClip();
-        this.windowEcho = clipId;
       }
       MainApplication.instance.sendToUI('set_current_clip', {clipId});
     });

@@ -242,32 +242,23 @@ describe('Websocket Server, phones', () => {
       }
     });
 
-    it('tells every phone once which clip a phone picked', async () => {
-      // The window reports the change back through the same path as a click
-      jest
-        .spyOn(MainApplication.instance, 'sendToUI')
-        .mockImplementation(action => {
-          if (action === 'set_current_clip') {
-            setImmediate(() => WSServer.instance.sendCurrentClip());
-          }
-        });
-      const told = [next(asker, 'current_clip'), next(other, 'current_clip')];
-      other.socket.emit('set_current_clip', {clipId: 'trimmed'});
-      await Promise.all(told);
-      await new Promise(resolve => setTimeout(resolve, 50));
+    it('tells every phone each of several quick picks once, in order', async () => {
+      const picks = ['trimmed', 'empty', 'plain'];
+      for (const clipId of picks) {
+        other.socket.emit('set_current_clip', {clipId});
+      }
+      await settled(other);
       for (const phone of [asker, other]) {
-        expect(await settled(phone)).toEqual([
-          ['current_clip', {currentClipId: 'trimmed'}],
-        ]);
+        expect(await settled(phone)).toEqual(
+          picks.map(currentClipId => ['current_clip', {currentClipId}]),
+        );
       }
     });
 
-    it('tells the phones without a window, and the desktop again later', async () => {
+    it('tells the phones what the desktop chooses after a pick, the same clip too', async () => {
       const told = next(other, 'current_clip');
       asker.socket.emit('set_current_clip', {clipId: 'trimmed'});
       await told;
-      // The first report of this clip is the window's; a later one is the desktop's own
-      WSServer.instance.sendCurrentClip();
       WSServer.instance.sendCurrentClip();
       expect(await settled(other)).toHaveLength(2);
     });
@@ -348,6 +339,24 @@ describe('Websocket Server, phones', () => {
         clipId: 'trimmed',
         data: getAmplitudeAndTimingArrays(cut),
         trimAt: 0.45,
+      });
+    });
+
+    it('gets no trim for a trimmed clip without haptics', async () => {
+      Project.instance.getClipById('none')!.trimAt = 0.45;
+      const clipId = 'none';
+      expect(await ask(phone, 'get_clip', {clipId})).toEqual({
+        clipId,
+        haptic: null,
+      });
+      expect(await ask(phone, 'get_ahap', {clipId})).toEqual({
+        clipId,
+        ahap: null,
+      });
+      expect(await ask(phone, 'get_android', {clipId, emphasis: true})).toEqual({
+        clipId,
+        data: null,
+        emphasis: true,
       });
     });
 
@@ -434,6 +443,48 @@ describe('Websocket Server, phones', () => {
   });
 
   describe('for a device that is not paired', () => {
+    const stranger = () => {
+      jest.spyOn(Configs.instance, 'isDeviceKnown').mockReturnValue(false);
+      return connect('stranger');
+    };
+    const pause = () => new Promise(resolve => setTimeout(resolve, 20));
+
+    it('survives an error event with a message that cannot be printed', async () => {
+      const phone = await stranger();
+      phone.socket.io.engine.send(
+        '2["error",{"message":{"toString":1,"valueOf":1}}]',
+      );
+      expect(await ask(phone, 'auth_request', {})).toEqual({status: 'error'});
+    });
+
+    it.each([
+      ['older', 0],
+      ['newer', 1],
+    ])(
+      'survives the %s of two connections of one device closing',
+      async (_name, closed) => {
+        const both = [await stranger(), await stranger()];
+        both[closed].socket.disconnect();
+        await pause();
+        const left = both[1 - closed];
+        expect(await ask(left, 'auth_request', {authCode: 'no'})).toEqual({
+          status: 'error',
+        });
+        const addKnown = jest
+          .spyOn(Configs.instance, 'addDeviceToKnownList')
+          .mockReturnValue();
+        const {authCode} = WSServer.instance as unknown as {authCode: string};
+        expect(await ask(left, 'auth_request', {authCode})).toEqual({
+          status: 'ok',
+        });
+        expect(addKnown).toHaveBeenCalledWith('stranger');
+        expect(Object.keys(WSServer.instance.getDevicesInfo())).toEqual([
+          'stranger',
+        ]);
+        expect(await ask(left, 'metadata')).toEqual({version: '1.2.3'});
+      },
+    );
+
     it.each([undefined, null, 'x', {authCode: 42}])(
       'survives auth_request %j',
       async args => {

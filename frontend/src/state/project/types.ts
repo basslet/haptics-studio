@@ -26,6 +26,8 @@ export interface ProjectState {
   groups: ClipGroup[];
   selection: ProjectSelection;
   currentClipId: string | undefined;
+  // A clip the server told the window to show, which is not reported back to it
+  clipFromPhone?: string;
   isSample: boolean;
   isTutorial: boolean;
   isAuthoringTutorial: boolean;

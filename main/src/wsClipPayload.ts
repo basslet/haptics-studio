@@ -9,10 +9,10 @@
  * What the desktop answers a phone, and what it accepts from one.
  * A phone that connects with `protocol=2` gets the clip's id and `null` for a clip
  * without haptics (or an id the project does not have), haptics cut at the trim with
- * `trimAt` (seconds), and no emphasis if it asks with `emphasis: false`. Any other
- * device gets the replies the older apps know.
+ * `trimAt` (seconds), and `get_ahap` and `get_android` leave the emphasis out if it
+ * asks with `emphasis: false`. Any other device gets the replies the older apps know.
  * A clip picked on one phone is announced once to every paired phone, the one that
- * picked it included, without waiting for the window to report it.
+ * picked it included; the window does not report it back.
  */
 import fs from 'fs';
 import _, {omit} from 'lodash';
@@ -147,8 +147,12 @@ function render<T>(
 }
 
 /** What a new app needs beside the rendered clip */
-const extras = (clip: Clip | undefined, {emphasis}: PhoneRequest) => ({
-  ...trimField(clip),
+const extras = (
+  clip: Clip | undefined,
+  {emphasis}: PhoneRequest,
+  rendered: unknown,
+) => ({
+  ...(rendered !== undefined && trimField(clip)),
   ...(emphasis !== undefined && {emphasis}),
 });
 
@@ -160,7 +164,7 @@ export function ahapMessage(
 ): object | undefined {
   const {clipId} = request;
   const ahap = render(clip, request, isNew, hapticDataToSplitAhap);
-  if (isNew) return {clipId, ahap: ahap ?? null, ...extras(clip, request)};
+  if (isNew) return {clipId, ahap: ahap ?? null, ...extras(clip, request, ahap)};
   return ahap && {ahap, clipId};
 }
 
@@ -174,7 +178,7 @@ export function androidMessage(
   const data = render(clip, request, isNew, haptic =>
     getAmplitudeAndTimingArrays(haptic, gain, sampleRate),
   );
-  if (isNew) return {clipId, data: data ?? null, ...extras(clip, request)};
+  if (isNew) return {clipId, data: data ?? null, ...extras(clip, request, data)};
   return data && {clipId, data};
 }
 

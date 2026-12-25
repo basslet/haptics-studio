@@ -39,16 +39,12 @@ function replaceModules(stubs) {
 }
 
 /** What stands in for Electron, the window, the network and the log */
-function stubs(folder, fail, handlers, invoke) {
+function stubs(folder, fail, handlers) {
   const {version} = require(path.join(root, 'package.json'));
   const quiet = () => {};
   const window = {
     sendToUI: (action, payload) => {
       if (action === 'error') fail(payload.message);
-      // The window shows the clip a phone picked, and reports that back
-      if (action === 'set_current_clip') {
-        setImmediate(() => invoke(action, payload));
-      }
     },
     getDevicePanelOpen: () => false,
     reloadMenuItems: quiet,
@@ -93,7 +89,7 @@ function loadDesktop(folder, fail) {
     const result = await handlers.get(channel)({}, args);
     if (result.status !== 'ok') throw new Error(result.message);
   };
-  replaceModules(stubs(folder, fail, handlers, invoke));
+  replaceModules(stubs(folder, fail, handlers));
   compileTypeScript();
 
   const source = file => require(path.join(root, 'main/src', file));

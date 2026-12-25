@@ -216,30 +216,80 @@ describe('test desktop', () => {
     expect(tmpFolders()).toEqual(before);
   });
 
+  it('pairs two phones that both wait with the same code', async () => {
+    desktop = await start();
+    const both = ['first', 'second'].map(id => phone(desktop.port, id));
+    await Promise.all(both.map(socket => next(socket, 'auth_required')));
+    for (const socket of both) {
+      expect(await ask(socket, 'auth_request', {authCode: CODE})).toEqual({
+        status: 'ok',
+      });
+    }
+  });
+
+  it('runs commands sent at once one after the other', async () => {
+    desktop = await start();
+    await desktop.command('stop');
+    const answers = await Promise.all([
+      desktop.command('start'),
+      desktop.command('start'),
+    ]);
+    expect(answers.map(a => a.status)).toEqual([200, 200]);
+    await paired(desktop.port, 'first');
+  });
+
   it('can answer like an older desktop', async () => {
     desktop = await start(['--older']);
     const first = await paired(desktop.port, 'first');
     const second = await paired(desktop.port, 'second');
-    const overheard = next(second, 'current_project');
-    expect(await ask(first, 'current_project')).not.toHaveProperty('protocol');
-    expect(await overheard).not.toHaveProperty('protocol');
+    const got: [string, any][][] = [[], []];
+    [first, second].forEach((socket, i) =>
+      socket.onAny((event, payload) => got[i].push([event, payload])),
+    );
+    // Both phones have all the server sent once a reply to each has arrived
+    const received = async (event: string) => {
+      await Promise.all(
+        [first, second].map(socket => ask(socket, 'metadata', {})),
+      );
+      return got.map(messages => {
+        const found = messages.filter(([name]) => name === event);
+        messages.length = 0;
+        return found.map(([, payload]) => payload);
+      });
+    };
+
+    // An older desktop sends every reply to all paired phones
+    for (const [event, args] of [
+      ['get_clip', {clipId: 'trimmed'}],
+      ['get_current_clip', undefined],
+      ['current_project', undefined],
+      ['get_audio', {clipId: 'with-sound'}],
+      ['get_ahap', {clipId: 'short'}],
+      ['get_android', {clipId: 'short'}],
+    ] as const) {
+      await ask(first, event, args);
+      const [mine, theirs] = await received(event);
+      expect(mine).toHaveLength(1);
+      expect(theirs).toEqual(mine);
+      expect(mine[0]).not.toHaveProperty('protocol');
+      expect(mine[0]).not.toHaveProperty('trimAt');
+    }
     expect(await ask(first, 'get_clip', {clipId: 'without-haptics'})).toEqual(
       {},
     );
-    expect(await ask(first, 'get_clip', {clipId: 'trimmed'})).not.toHaveProperty(
-      'trimAt',
-    );
-    const told: unknown[] = [];
-    second.on('current_clip', res => told.push(res));
-    const update = jest.fn();
-    second.on('clip_update', update);
-    const picked = next(second, 'current_clip');
+    await received('get_clip');
+
     first.emit('set_current_clip', {clipId: 'long'});
-    await picked;
+    const picked = [{currentClipId: 'long'}];
+    await ask(first, 'metadata');
+    expect(await received('current_clip')).toEqual([picked, picked]);
+
+    // An edit reaches each phone once, and a trim is not announced
+    await desktop.command('edit', {amplitude: 0.25});
+    const edits = await received('clip_update');
+    expect(edits.map(updates => updates.length)).toEqual([1, 1]);
     await desktop.command('trim', {trimAt: 2});
-    await ask(second, 'metadata');
-    expect(told).toEqual([{currentClipId: 'long'}]);
-    expect(update).not.toHaveBeenCalled();
+    expect(await received('clip_update')).toEqual([[], []]);
   });
 
   it.each(['--port', '--control-port'])(

@@ -62,8 +62,12 @@ function actOlder(server) {
     const {protocol, ...rest} = payload ?? {};
     send(event, event === 'current_project' ? rest : payload, room);
   };
-  server.reply = (_client, event, payload) =>
-    server.sendToRoom(event, payload);
+  const reply = server.reply.bind(server);
+  server.reply = (client, event, payload) =>
+    // `clip_update` is already sent once for each device
+    event === 'clip_update'
+      ? reply(client, event, payload)
+      : server.sendToRoom(event, payload);
 }
 
 async function startServer(server, {port, older}) {
@@ -122,6 +126,13 @@ function commands(desktop, server, options) {
 }
 
 function controlServer(handlers) {
+  // One command at a time: two starts at once would both listen
+  let last = Promise.resolve();
+  const inTurn = command => {
+    const result = last.then(command);
+    last = result.catch(() => {});
+    return result;
+  };
   return http.createServer(async (request, response) => {
     const answer = (status, body) => {
       response.writeHead(status, {'Content-Type': 'application/json'});
@@ -132,7 +143,8 @@ function controlServer(handlers) {
     try {
       let body = '';
       for await (const chunk of request) body += chunk;
-      const result = await handler(body ? JSON.parse(body) : {});
+      const args = body ? JSON.parse(body) : {};
+      const result = await inTurn(() => handler(args));
       answer(200, result ?? {});
     } catch (error) {
       answer(400, {error: error.message});
@@ -153,7 +165,8 @@ async function main() {
   const {Constants, Project, server} = desktop;
   Constants.WS.PORT = port;
   Constants.WS.HOST = HOST;
-  // The code is fixed, and does not expire
+  // The code is fixed: it neither expires nor is used up by a pairing
+  server.stopAuthorizationWorkflow = () => {};
   server.runAuthorizationWorkflow = () => {
     server.authCode = code;
   };
