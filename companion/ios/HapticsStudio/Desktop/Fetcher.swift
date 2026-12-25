@@ -8,8 +8,9 @@
 import Foundation
 
 /// Gets the pieces of each clip: its haptics and both renderings, a few clips at a time, then
-/// its sound, one sound at a time so that nothing waits long behind one. It asks for each once,
-/// and again when no reply comes.
+/// its sound, one sound at a time so that nothing waits long behind one. The open clip's sound
+/// comes first, the others after the haptics of all. It asks for each once, and again when no
+/// reply comes.
 final class Fetcher {
   /// What became of a clip's sound.
   enum Audio {
@@ -49,11 +50,10 @@ final class Fetcher {
     var timer = 0
   }
 
-  /// The sound asked for, and the version the clip had then.
-  private struct Sounding {
+  /// A clip's sound, in the version the clip had when it was asked for.
+  private struct Sound: Hashable {
     var id: String
     var version: String?
-    var timer: Int
   }
 
   /// The older desktop knows no rendering without emphasis and leaves requests unanswered.
@@ -70,7 +70,10 @@ final class Fetcher {
   private var queued: [String: Job] = [:]
   private var active: [String: Job] = [:]
   private var waiting: [String: Job] = [:]
-  private var sounding: Sounding?
+  private var sounding: Sound?
+  private var soundTimer = 0
+  /// How often the connection ended while a sound was on its way: it may be too long for it.
+  private var dropped: [Sound: Int] = [:]
   /// `lastUpdate` of what is here, or was given up.
   private var held: [String: Double] = [:]
   /// The version of each sound on the phone.
@@ -133,6 +136,7 @@ final class Fetcher {
   func receive(sound: Data?, of id: String) {
     guard let asked = sounding, asked.id == id else { return }
     sounding = nil
+    dropped[asked] = nil
     // What was behind it on the line is only now on its way.
     for id in active.keys { arm(id) }
     // A sound that changed while it was on its way is asked for again.
@@ -162,6 +166,7 @@ final class Fetcher {
     queued = [:]
     active = [:]
     waiting = [:]
+    if let sounding { dropped[sounding, default: 0] += 1 }
     sounding = nil
     for id in failed { held[id] = nil }
   }
@@ -170,6 +175,7 @@ final class Fetcher {
     reset()
     held = [:]
     versions = [:]
+    dropped = [:]
     failed = []
   }
 
@@ -222,22 +228,32 @@ final class Fetcher {
     arm(id)
   }
 
-  /// One at a time, and after the small pieces. A clip that had to be asked again is not
-  /// waited for.
+  private func sound(of id: String, _ job: Job) -> Sound {
+    Sound(id: id, version: job.data??.soundVersion)
+  }
+
+  /// One at a time. A clip that had to be asked again is not waited for, and a sound that was on
+  /// its way when the connection ended goes behind the others.
   private func askSound(_ ids: [String]) {
-    guard sounding == nil, !waiting.isEmpty, queued.isEmpty,
-      active.values.allSatisfy({ $0.tries > 0 }),
-      let id = ids.first(where: { waiting[$0] != nil })
-    else { return }
+    guard sounding == nil, !waiting.isEmpty else { return }
+    let isHapticsDone = queued.isEmpty && active.values.allSatisfy { $0.tries > 0 }
+    let sounds = ids.compactMap { id in waiting[id].map { sound(of: id, $0) } }
+    let drops = { [dropped] in dropped[$0, default: 0] }
+    let next =
+      isHapticsDone
+      ? sounds.min { drops($0) < drops($1) }
+      : sounds.first { $0.id == ids.first && drops($0) == 0 }
+    guard let next else { return }
     timers += 1
     let timer = timers
-    sounding = Sounding(id: id, version: waiting[id]?.data??.soundVersion, timer: timer)
-    send("get_audio", ["clipId": id, "binary": true])
+    soundTimer = timer
+    sounding = next
+    send("get_audio", ["clipId": next.id, "binary": true])
     wait(isOlder ? Timing.replyMs : Timing.soundMs) { [weak self] in self?.lateSound(timer) }
   }
 
   private func lateSound(_ timer: Int) {
-    guard let asked = sounding, asked.timer == timer else { return }
+    guard let asked = sounding, soundTimer == timer else { return }
     sounding = nil
     if var job = waiting[asked.id] {
       job.tries += 1
@@ -293,6 +309,7 @@ final class Fetcher {
       if active[id] != nil { active[id] = job }
       guard job.ahap != nil, job.plain != nil else { return }
       let isHeld = data.soundVersion != nil && data.soundVersion == versions[id]
+      if dropped[sound(of: id, job), default: 0] >= Timing.tries { job.audio = .missing }
       guard let known = !data.hasSound ? .silent : isHeld ? .held : job.audio else {
         if active.removeValue(forKey: id) != nil {
           job.tries = 0

@@ -36,12 +36,12 @@ struct DesktopClipTests {
     rig.connect(["a", "b", "c", "d", "e"], current: "c")
     #expect(rig.link.take() == ["current_project"] + asks("c") + asks("d") + asks("b"))
     rig.answerHaptics("c")
-    #expect(rig.link.take() == asks("a"))
+    // The open clip's sound at once, the others after all haptics, one at a time.
+    #expect(rig.link.take() == asks("a") + ["get_audio c"])
     for id in ["d", "b", "a"] { rig.answerHaptics(id) }
-    // All haptics first, then one sound at a time, the open clip's first.
     #expect(rig.link.take() == asks("e"))
     rig.answerHaptics("e")
-    #expect(rig.link.take() == ["get_audio c"])
+    #expect(rig.link.take() == [])
     rig.answerSound("c")
     #expect(rig.link.take() == ["get_audio d"])
   }
@@ -198,6 +198,83 @@ struct DesktopClipTests {
     rig.answerSound("a")
     #expect(rig.link.take() == ["get_audio c"])
     #expect(desktop.clips["a"]?.sound != nil)
+  }
+
+  @Test func theSoundOfTheOpenClipDoesNotWaitForTheOtherClips() {
+    rig.connect(["a", "b", "c", "d", "e", "f"], current: "c")
+    _ = rig.link.take()
+    rig.answerHaptics("c")
+    #expect(rig.link.take().contains("get_audio c"))
+    rig.answerSound("c")
+    #expect(desktop.clips.keys.sorted() == ["c"])
+    // The other sounds still come after the haptics of all.
+    rig.answerHaptics("b")
+    #expect(!rig.link.take().contains("get_audio b"))
+  }
+
+  @Test func aSoundThatEndsTheConnectionGoesBehindTheOthersAndIsGivenUpInTheEnd() {
+    let reconnect = { [rig] in
+      rig.close()
+      rig.desktop.wake()
+      rig.emit("auth_granted")
+      rig.emit("current_project", DesktopRig.project(["a", "b"]))
+      _ = rig.link.take()
+    }
+    rig.connect(["a", "b"])
+    rig.answerHaptics("a")
+    rig.answerHaptics("b")
+    #expect(rig.link.take().contains("get_audio a"))
+
+    reconnect()
+    rig.answerHaptics("a")
+    #expect(!rig.link.take().contains("get_audio a"))
+    rig.answerHaptics("b")
+    #expect(rig.link.take() == ["get_audio b"])
+    rig.answerSound("b")
+    #expect(desktop.loading("b") == .loaded)
+    for _ in 1..<Timing.tries {
+      #expect(rig.link.take().contains("get_audio a"))
+      reconnect()
+      rig.answerHaptics("a")
+    }
+    // Asked again and again, it would keep the connection from staying up.
+    #expect(!rig.link.take().contains("get_audio a"))
+    #expect(desktop.loading("a") == .failed)
+    #expect(desktop.clips["a"]?.ahap != nil)
+
+    // Another sound has its own tries.
+    let shorter = DesktopRig.sound(2)
+    rig.update("a", sound: shorter)
+    rig.answerHaptics("a", sound: shorter)
+    #expect(rig.link.take().contains("get_audio a"))
+    rig.answerSound("a", shorter)
+    #expect(desktop.loading("a") == .loaded)
+  }
+
+  @Test func aSoundThatArrivesHasAllItsTriesAgain() {
+    // An older desktop names no version, so every sound of the clip looks the same.
+    let clip = ["clipId": "a", "audio": ["exists": true]] as [String: Any]
+    let answer = { [rig] in
+      rig.emit("get_clip", DesktopRig.reply("clip", clip))
+      rig.emit("get_ahap", DesktopRig.reply("olderAhap", ["clipId": "a"]))
+    }
+    for edit in 1...Timing.tries + 1 {
+      if edit == 1 { rig.connect(["a"], older: true) }
+      rig.emit(
+        "current_project",
+        DesktopRig.project(["a"], lastUpdate: ["a": 10.0 * Double(edit)], older: true))
+      answer()
+      #expect(rig.link.take().contains("get_audio a"), "edit \(edit)")
+      rig.close()
+      desktop.wake()
+      rig.emit("auth_granted")
+      rig.emit(
+        "current_project",
+        DesktopRig.project(["a"], lastUpdate: ["a": 10.0 * Double(edit)], older: true))
+      answer()
+      rig.answerSound("a")
+      #expect(desktop.loading("a") == .loaded, "edit \(edit)")
+    }
   }
 
   @Test func whatWaitsBehindASoundIsNotGivenUp() {
@@ -412,6 +489,7 @@ struct DesktopClipTests {
     rig.emit("get_ahap", DesktopRig.reply("olderAhap", ["clipId": "a"]))
     // What it says for a clip without haptics names no clip, and `get_ahap` says nothing.
     rig.emit("get_clip", DesktopRig.reply("olderClipEmpty"))
+    #expect(rig.link.take() == ["get_audio a"])
     rig.advance(Timing.replyMs)
     #expect(rig.link.take() == ["get_clip empty", "get_ahap empty", "get_audio a"])
     // It leaves requests unanswered, a sound's too: the short wait stays.

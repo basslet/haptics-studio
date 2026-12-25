@@ -128,10 +128,11 @@ Once connected and authenticated, the desktop pushes project and clip data to th
 | `project_close`     | desktop → device | (empty)                                                                              | Notify project was closed         |
 | `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device |
 
-A reply goes to the device that asked. A device that connects with `protocol=2` in its query gets three replies the older apps cannot read:
+A reply goes to the device that asked. A device that connects with `protocol=2` in its query gets what the older apps do not know:
 
   * For a clip without haptics, or an ID the project does not have: the clip's ID and `null`, on `get_clip`, `get_current_clip`, `clip_update`, `get_ahap` and `get_android`.
   * For a trimmed clip: its haptics up to the trim, and `trimAt` in seconds, so that the device can cut the sound. A trim is sent as a `clip_update`.
+  * With a clip that has a sound: `audio.version`, a text made of the file's size and time. The device asks for the sound again only when it differs, so an edit of the haptics does not send the sound again.
   * For `get_ahap` and `get_android` with `emphasis: false`: a rendering without emphasis; the reply repeats the flag.
 
 `current_project` carries `protocol: 2`, so an app can tell an older desktop.

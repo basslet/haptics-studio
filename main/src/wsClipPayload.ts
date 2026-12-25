@@ -9,8 +9,9 @@
  * What the desktop answers a phone, and what it accepts from one.
  * A phone that connects with `protocol=2` gets the clip's id and `null` for a clip
  * without haptics (or an id the project does not have), haptics cut at the trim with
- * `trimAt` (seconds), and `get_ahap` and `get_android` leave the emphasis out if it
- * asks with `emphasis: false`, and the sound's `audio.version`. Any other device gets the replies the older apps know.
+ * `trimAt` (seconds), and the version of the clip's sound; `get_ahap` and `get_android`
+ * leave the emphasis out if it asks with `emphasis: false`. Any other device gets the
+ * replies the older apps know.
  * A clip picked on one phone is announced once to every paired phone, the one that
  * picked it included; the window does not report it back.
  */
