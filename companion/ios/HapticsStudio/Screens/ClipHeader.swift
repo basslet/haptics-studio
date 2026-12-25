@@ -35,7 +35,7 @@ struct ClipHeader: View {
     } label: {
       HStack(spacing: 6) {
         Text(model.clip?.name ?? "")
-          .font(Inter.font(30, .semibold, .title))
+          .inter(30, .semibold, .title1)
           .foregroundStyle(Colors.touch.color)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
@@ -87,7 +87,7 @@ private struct LengthLine: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: model.playing == .play ? 0.1 : 3600)) { _ in
       Text(model.lengthLine)
-        .font(Inter.font(15, .regular, .subheadline))
+        .inter(15, .regular, .subheadline)
         .foregroundStyle(Colors.dimText.color)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

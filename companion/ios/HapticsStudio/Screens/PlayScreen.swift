@@ -57,13 +57,14 @@ struct PanelHeader: View {
   var body: some View {
     HStack {
       Text(title)
-        .font(Inter.font(20, .semibold, .title3))
+        .inter(20, .semibold, .title3)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 8)
       Button(action: done) {
         Text("Done")
-          .font(Inter.font(17, .semibold))
-          .frame(minWidth: 64, minHeight: 48)
+          .inter(17, .semibold)
+          // A sheet that floats is drawn a little smaller than it is laid out.
+          .frame(minWidth: 64, minHeight: 52)
       }
     }
     .padding(.leading, 16)
@@ -84,6 +85,12 @@ private struct PlayColumn: View {
     }
   }
 
+  /// The least the ring gets. The words inside the ring of Scroll need more of it where the
+  /// text is large.
+  private var ringHeight: CGFloat {
+    model.mode == .scroll && typeSize.isAccessibilitySize ? 340 : 160
+  }
+
   private var column: some View {
     VStack(spacing: 0) {
       topBar
@@ -93,10 +100,8 @@ private struct PlayColumn: View {
       ClipHeader(model: model, wide: wide)
         .padding(.top, 8)
       RingArea(model: model)
-        .frame(minHeight: 160, idealHeight: 160, maxHeight: .infinity)
-      if model.mode == .oneshot,
-        (model.clip?.shape.lengthMs ?? 0) >= Constants.stoppableLengthMs
-      {
+        .frame(minHeight: ringHeight, idealHeight: ringHeight, maxHeight: .infinity)
+      if (model.clip?.shape.lengthMs ?? 0) >= Constants.stoppableLengthMs {
         stopHint
       }
       ModePicker(model: model)
@@ -106,37 +111,58 @@ private struct PlayColumn: View {
     }
   }
 
+  /// The source and the way to a computer, in two rows where one is too narrow.
   private var topBar: some View {
-    HStack(spacing: 8) {
-      if !wide {
-        Text("Demos")
-          .font(Inter.font(17, .semibold, .headline))
-          .accessibilityAddTraits(.isHeader)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) {
+        source
+        Spacer(minLength: 8)
+        connect
       }
-      Spacer(minLength: 8)
-      Button {
-        model.panel = .connect
-      } label: {
-        HStack(spacing: 8) {
-          if !typeSize.isAccessibilitySize { Image(systemName: "laptopcomputer") }
-          Text("Connect")
-        }
-        .font(Inter.font(14, .semibold, .subheadline))
-        .padding(.horizontal, 16)
-        .frame(minHeight: 48)
-        .background(Colors.chip.color, in: Capsule())
+      VStack(spacing: 4) {
+        source
+        connect
       }
-      .accessibilityIdentifier("connect")
+      .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, 20)
     .padding(.top, 8)
   }
 
-  /// There while a long one-shot plays, and its room is held so that nothing jumps.
+  @ViewBuilder private var source: some View {
+    if !wide {
+      Text("Demos")
+        .inter(17, .semibold, .headline)
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityAddTraits(.isHeader)
+    }
+  }
+
+  private var connect: some View {
+    Button {
+      model.panel = .connect
+    } label: {
+      HStack(spacing: 8) {
+        if !typeSize.isAccessibilitySize { Image(systemName: "laptopcomputer") }
+        Text("Connect")
+          .lineLimit(1)
+          .fixedSize()
+      }
+      .inter(14, .semibold, .subheadline)
+      .padding(.horizontal, 16)
+      .frame(minHeight: 48)
+      .background(Colors.chip.color, in: Capsule())
+    }
+    .accessibilityIdentifier("connect")
+  }
+
+  /// There while a long one-shot plays. For such a clip its room is held in every mode, so that
+  /// the play button stays in place.
   private var stopHint: some View {
-    let shown = model.playing == .play || model.halted == .play
+    let shown = model.mode == .oneshot && (model.playing == .play || model.halted == .play)
     return Text("Press and hold to stop, tap to restart")
-      .font(Inter.font(15, .regular, .subheadline))
+      .inter(15, .regular, .subheadline)
       .foregroundStyle(Colors.dimText.color)
       .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
@@ -158,7 +184,7 @@ private struct Note: View {
         .foregroundStyle(Colors.limit.color)
         .accessibilityHidden(true)
       Text(text)
-        .font(Inter.font(15, .regular, .subheadline))
+        .inter(15, .regular, .subheadline)
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.horizontal, 16)

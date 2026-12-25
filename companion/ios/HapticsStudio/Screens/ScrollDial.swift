@@ -67,14 +67,14 @@ struct ScrollDial: View {
   private var readout: some View {
     VStack(spacing: 4) {
       Text(value)
-        .font(Inter.font(34, .semibold, .title))
+        .inter(34, .semibold, .title1)
         .foregroundStyle(Colors.touch.color)
       Text(unit)
-        .font(Inter.font(15, .regular, .subheadline))
+        .inter(15, .regular, .subheadline)
         .foregroundStyle(Colors.dimText.color)
     }
     .multilineTextAlignment(.center)
-    .lineLimit(2)
+    // Inside the ring there is only so much room, however large the text is set.
     .minimumScaleFactor(0.4)
   }
 

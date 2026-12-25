@@ -31,8 +31,7 @@ struct RangeSlider: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .font(Inter.font(16))
-      .accessibilityHidden(true)
+      .inter(16)
       track.frame(height: 48)
     }
     .padding(.horizontal, 16)
@@ -81,6 +80,7 @@ struct RangeSlider: View {
       .offset(x: width * percent / 100)
       .accessibilityElement()
       .accessibilityLabel(Text(name))
+      .accessibilityIdentifier(end == .low ? "Lowest frequency" : "Highest frequency")
       .accessibilityValue(Text("\(Int(percent.rounded())) %"))
       .accessibilityAdjustableAction {
         change(Simpler.move(range, end, to: percent + ($0 == .increment ? 5 : -5)), true)

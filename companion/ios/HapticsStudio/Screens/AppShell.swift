@@ -43,7 +43,7 @@ private struct EmptyTab: View {
 
   var body: some View {
     Text(title)
-      .font(Inter.font(30, .semibold, .title))
+      .inter(30, .semibold, .title1)
       .foregroundStyle(Colors.touch.color)
       .accessibilityAddTraits(.isHeader)
       .padding(24)

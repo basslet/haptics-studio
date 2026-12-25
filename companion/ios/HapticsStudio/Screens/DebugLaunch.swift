@@ -56,6 +56,8 @@
           Shape.Emphasis(ms: $0 * Double(ms), amplitude: 1, frequency: 0.5)
         }
         clip.ahap = demo?.ahap
+        clip.withoutEmphasis = demo?.withoutEmphasis
+        clip.sound = demo?.sound
         return clip
       }
     }

@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import XCTest
+
+/// Starts the app with the launch arguments of debug builds, and saves pictures.
+@MainActor
+class AppTestCase: XCTestCase {
+  var app = XCUIApplication()
+
+  override func setUp() async throws {
+    continueAfterFailure = true
+  }
+
+  /// `simpler` is the phone that is on; `nil` leaves what the app has kept.
+  func launch(_ arguments: [String: String] = [:], simpler: String? = "off", largest: Bool = false)
+  {
+    app = XCUIApplication()
+    var all = ["uiTest": "YES", "testClips": "YES"].merging(arguments) { $1 }
+    if let simpler { all["simplerPhone"] = simpler }
+    app.launchArguments = all.flatMap { ["-\($0.key)", $0.value] }
+    if largest {
+      app.launchArguments += [
+        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+      ]
+    }
+    app.launch()
+    XCTAssert(element("length").waitForExistence(timeout: 20))
+  }
+
+  func element(_ id: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: id).firstMatch
+  }
+
+  var play: XCUIElement { element("play.play") }
+
+  /// Saved under the name of the mockup in the folder `SHOTS_DIR` names, and in the results.
+  func save(_ name: String) {
+    let shot = XCUIScreen.main.screenshot()
+    let attachment = XCTAttachment(screenshot: shot)
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+    let url = URL(filePath: folder).appending(path: "\(name).png")
+    XCTAssertNoThrow(try shot.pngRepresentation.write(to: url))
+  }
+}

@@ -12,6 +12,7 @@ struct ClipList: View {
   let model: PlayModel
   /// Closes the panel; `nil` beside Play.
   let done: (() -> Void)?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     VStack(spacing: 0) {
@@ -19,7 +20,7 @@ struct ClipList: View {
         PanelHeader(title: "Demos", done: done)
       } else {
         Text("Demos")
-          .font(Inter.font(20, .semibold, .title3))
+          .inter(20, .semibold, .title3)
           .accessibilityAddTraits(.isHeader)
           .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
           .padding(.leading, 16)
@@ -29,7 +30,7 @@ struct ClipList: View {
           ForEach(Array(model.sections.enumerated()), id: \.offset) { _, section in
             if let title = section.title {
               Text(title)
-                .font(Inter.font(14, .semibold, .subheadline))
+                .inter(14, .semibold, .subheadline)
                 .foregroundStyle(Colors.dimText.color)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 16)
@@ -57,12 +58,19 @@ struct ClipList: View {
         }
         .frame(width: 44, height: 44)
         .accessibilityHidden(true)
-        Text(clip.name)
-          .font(Inter.font(17, .medium))
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Text(Length.listText(lengthMs: clip.shape.lengthMs))
-          .font(Inter.font(15, .regular, .subheadline))
-          .foregroundStyle(Colors.dimText.color)
+        // Where the text is large the length goes below the name.
+        let layout =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading))
+          : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+          Text(clip.name)
+            .inter(17, .medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(Length.listText(lengthMs: clip.shape.lengthMs))
+            .inter(15, .regular, .subheadline)
+            .foregroundStyle(Colors.dimText.color)
+        }
       }
       .padding(.horizontal, 16)
       .frame(minHeight: 56)

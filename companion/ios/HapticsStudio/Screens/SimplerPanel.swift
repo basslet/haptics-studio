@@ -29,7 +29,7 @@ struct SimplerPanel: View {
               "Pick a phone to feel what is left of your clip on simpler hardware. "
                 + "You can change each of the three, and your settings are kept."
             )
-            .font(Inter.font(17))
+            .inter(17)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
@@ -57,7 +57,7 @@ struct SimplerPanel: View {
       model.pick(phone)
     } label: {
       Text(Self.name(phone))
-        .font(Inter.font(14, .semibold, .subheadline))
+        .inter(14, .semibold, .subheadline)
         .foregroundStyle(selected ? Colors.ink.color : Colors.text.color)
         .lineLimit(1)
         .fixedSize()
@@ -79,7 +79,11 @@ struct SimplerPanel: View {
   }
 
   private var buttons: some View {
-    HStack(alignment: .top, spacing: 0) {
+    // Side by side, or one below the other where their names need the width.
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+    return layout {
       side(.designed, "As designed")
       if let selected = model.phones.selected { side(.simpler, Self.name(selected)) }
     }
@@ -95,10 +99,9 @@ struct SimplerPanel: View {
       }
       .frame(width: 156, height: 156)
       Text(name)
-        .font(Inter.font(15, .semibold, .subheadline))
+        .inter(15, .semibold, .subheadline)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityHidden(true)
     }
     .frame(maxWidth: .infinity)
   }
@@ -132,7 +135,7 @@ struct SimplerPanel: View {
           model.change(next)
         })
     ) {
-      Text(label).font(Inter.font(16))
+      Text(label).inter(16)
     }
     .toggleStyle(RowToggle())
   }
@@ -140,7 +143,7 @@ struct SimplerPanel: View {
   private var footer: some View {
     HStack {
       Text("The sound stays the same.")
-        .font(Inter.font(15, .regular, .subheadline))
+        .inter(15, .regular, .subheadline)
         .foregroundStyle(Colors.dimText.color)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 8)
@@ -149,7 +152,7 @@ struct SimplerPanel: View {
           model.reset()
         } label: {
           Text("Reset")
-            .font(Inter.font(15, .semibold, .subheadline))
+            .inter(15, .semibold, .subheadline)
             .frame(minWidth: 64, minHeight: 48)
         }
       }

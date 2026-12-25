@@ -14,11 +14,17 @@ nonisolated struct RingStyle: Sendable {
   /// From a bar's end to its emphasis dot.
   let gap: CGFloat
   let line: CGFloat
+  /// The length of the shortest bar.
+  let stub: CGFloat
+  /// How many bars one stroke stands for, where the ring is too small for each.
+  var group = 1
 
   static let large = RingStyle(
-    inner: 106 / 364, bar: 52 / 364, gap: 11 / 364, line: 4.5 / 364)
-  static let panel = RingStyle(inner: 46 / 156, bar: 20 / 156, gap: 5 / 156, line: 2.8 / 156)
-  static let row = RingStyle(inner: 0.23, bar: 0.2, gap: 0.05, line: 1 / 44)
+    inner: 106 / 364, bar: 52 / 364, gap: 11 / 364, line: 4.5 / 364, stub: 3 / 364)
+  static let panel = RingStyle(
+    inner: 46 / 156, bar: 20 / 156, gap: 5 / 156, line: 2.8 / 156, stub: 3 / 156)
+  static let row = RingStyle(
+    inner: 0.23, bar: 0.2, gap: 0.05, line: 1.9 / 44, stub: 3 / 44, group: 2)
 }
 
 /// The only custom drawing of the app: the bars and dots of a clip.
@@ -31,7 +37,7 @@ nonisolated enum RingDrawing {
     let centre = CGPoint(x: size.width / 2, y: size.height / 2)
     let inner = side * style.inner
     let width = side * style.line
-    let stub = side * 3 / 364
+    let stub = side * style.stub
     func point(_ bar: Int, _ radius: CGFloat) -> CGPoint {
       let angle = Double(bar) / Double(ring.bars.count) * 2 * .pi - .pi / 2
       return CGPoint(x: centre.x + cos(angle) * radius, y: centre.y + sin(angle) * radius)
@@ -44,9 +50,13 @@ nonisolated enum RingDrawing {
         path, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
     for (index, bar) in ring.bars.enumerated() {
-      guard let bar else {
+      guard index % style.group == 0 else { continue }
+      guard var bar else {
         line(index, inner, inner + 1, Color(white: 0.365), width * 0.7)
         continue
+      }
+      for next in ring.bars[index..<min(index + style.group, ring.bars.count)] {
+        bar.height = max(bar.height, next?.height ?? 0)
       }
       let isLit = lit?[index] ?? false
       let colour = Colors.hues[bar.hue].color.opacity(lit == nil || isLit ? 1 : 0.28)

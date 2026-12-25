@@ -16,9 +16,9 @@ struct ModePicker: View {
   var body: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 0) { ForEach(Self.modes, id: \.self, content: button) }
-      Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-        GridRow { ForEach(Self.modes.prefix(2), id: \.self, content: button) }
-        GridRow { ForEach(Self.modes.suffix(2), id: \.self, content: button) }
+      VStack(spacing: 0) {
+        HStack(spacing: 0) { ForEach(Self.modes.prefix(2), id: \.self, content: button) }
+        HStack(spacing: 0) { ForEach(Self.modes.suffix(2), id: \.self, content: button) }
       }
       VStack(spacing: 0) { ForEach(Self.modes, id: \.self, content: button) }
     }
@@ -32,7 +32,7 @@ struct ModePicker: View {
       model.mode = mode
     } label: {
       Text(Self.name(mode))
-        .font(Inter.font(14, .semibold, .subheadline))
+        .inter(14, .semibold, .subheadline)
         .foregroundStyle(selected ? Colors.ink.color : Colors.text.color)
         .lineLimit(1)
         .fixedSize()
@@ -71,7 +71,7 @@ struct SimplerButton: View {
           .fixedSize(horizontal: false, vertical: true)
         if !large { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)) }
       }
-      .font(Inter.font(15, .semibold, .subheadline))
+      .inter(15, .semibold, .subheadline)
       .foregroundStyle(model.phones.selected == nil ? Colors.text.color : Colors.limit.color)
       .padding(.horizontal, 18)
       .frame(minHeight: 48)
