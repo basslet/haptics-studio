@@ -57,6 +57,15 @@ class StepsTest {
   }
 
   @Test
+  fun aShortWaveformPlayedOnceIsMadeLongerThanTouchFeedback() {
+    assertWave(wave(9 to 785, 0 to 4216), pastTouchLength(wave(9 to 785), -1))
+    assertWave(wave(9 to 5000, 0 to 1), pastTouchLength(wave(9 to 5000), -1))
+    assertWave(wave(9 to 5001), pastTouchLength(wave(9 to 5001), -1))
+    // One that repeats is never taken for touch feedback, and keeps its length.
+    assertWave(wave(9 to 785), pastTouchLength(wave(9 to 785), 0))
+  }
+
+  @Test
   fun aClipThatFitsKeepsItsSteps() {
     val input = AndroidWaveform(IntArray(MAX_STEPS) { it % 2 }, LongArray(MAX_STEPS) { 10L })
     assertEquals(MAX_STEPS, fitted(input, MAX_STEPS * 10).timings.size)

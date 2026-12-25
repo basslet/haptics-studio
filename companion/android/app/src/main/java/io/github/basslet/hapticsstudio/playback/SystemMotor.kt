@@ -21,14 +21,20 @@ private fun vibrator(context: Context): Vibrator =
 
 /**
  * Media usage: the phone's media vibration setting applies, not the one for touch feedback. Android
- * 12 has no such vibration usage and takes the audio attributes instead.
+ * 12 has no such vibration usage: it takes the audio attributes, and counts a short vibration as
+ * touch feedback all the same, which [pastTouchLength] prevents.
  */
-private fun Vibrator.play(effect: VibrationEffect) {
+private fun Vibrator.play(wave: AndroidWaveform, repeat: Int) {
+  fun effect(of: AndroidWaveform) =
+      VibrationEffect.createWaveform(of.timings, of.amplitudes, repeat)
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+    vibrate(effect(wave), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
   } else {
     @Suppress("DEPRECATION")
-    vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+    vibrate(
+        effect(pastTouchLength(wave, repeat)),
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build(),
+    )
   }
 }
 
@@ -44,9 +50,7 @@ class SystemMotor(
   ) : this(
       vibrator.hasVibrator(),
       vibrator.hasAmplitudeControl(),
-      { wave, repeat ->
-        vibrator.play(VibrationEffect.createWaveform(wave.timings, wave.amplitudes, repeat))
-      },
+      vibrator::play,
       vibrator::cancel,
   )
 

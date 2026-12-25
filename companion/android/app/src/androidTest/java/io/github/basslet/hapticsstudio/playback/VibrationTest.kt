@@ -36,18 +36,23 @@ class VibrationTest {
           .filter {
             Device.context.packageName in it &&
                 ("start:" in it || "startTime:" in it) &&
-                Regex("finished|cancelled", RegexOption.IGNORE_CASE).containsMatchIn(it)
+                Regex("finished|cancelled|ignored", RegexOption.IGNORE_CASE).containsMatchIn(it)
           }
           .distinct()
 
-  /** Runs one mode on the Rain demo, four seconds long, and returns what the system lists. */
-  private fun play(mode: Mode, expected: Int, act: (send: (PlayEvent) -> Unit) -> Unit): List<String> {
+  /** Runs one mode on a demo, Rain of four seconds by default, and returns what the system lists. */
+  private fun play(
+      mode: Mode,
+      expected: Int,
+      clip: RenderedClip = rain,
+      act: (send: (PlayEvent) -> Unit) -> Unit,
+  ): List<String> {
     var lines = emptyList<String>()
     Device.inForeground {
       val before = over().toSet()
       val sound = SystemSound(Device.context)
       val player = Device.onMain { Player(SystemMotor(Device.context), sound) }
-      val logic = PlayLogic(mode, rain.shape.lengthMs)
+      val logic = PlayLogic(mode, clip.shape.lengthMs)
       var ended = false
       val send = { event: PlayEvent ->
         Device.onMain {
@@ -62,7 +67,7 @@ class VibrationTest {
           ended = true
           logic.on(PlayEvent.Ended, System.currentTimeMillis())
         }
-        player.open(rain)
+        player.open(clip)
       }
       act(send)
       if (mode == Mode.ONESHOT) Device.until("ended", 8000) { ended }
@@ -87,6 +92,36 @@ class VibrationTest {
             }
             .single()
     assertTrue(line, line.has("finished"))
+  }
+
+  /** Sets a system setting, and returns what puts it back. */
+  private fun set(name: String, value: String): () -> Unit {
+    val before = Device.shell("settings get system $name").trim()
+    Device.shell("settings put system $name $value")
+    return {
+      Device.shell(
+          if (before == "null") "settings delete system $name"
+          else "settings put system $name $before")
+    }
+  }
+
+  @Test
+  fun aShortClipIsFeltWithTouchFeedbackOff() {
+    val restore =
+        listOf(set("haptic_feedback_enabled", "0"), set("haptic_feedback_intensity", "0"))
+    try {
+      Thread.sleep(1000)
+      val kick = library.demos.first { it.id == "kick" }
+      val line =
+          play(Mode.ONESHOT, 1, kick) { send ->
+                send(PlayEvent.Press())
+                send(PlayEvent.Release())
+              }
+              .single()
+      assertTrue(line, line.has("finished"))
+    } finally {
+      restore.asReversed().forEach { it() }
+    }
   }
 
   @Test

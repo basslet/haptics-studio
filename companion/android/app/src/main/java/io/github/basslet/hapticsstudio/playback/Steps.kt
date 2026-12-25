@@ -16,6 +16,16 @@ import io.github.basslet.hapticsstudio.units.Constants
  */
 internal const val MAX_STEPS = 5000
 
+/** Android 12 takes a vibration played once and no longer than this for touch feedback. */
+private const val TOUCH_UP_TO_MS = 5000L
+
+/** Ends a short waveform that is played once with silence, past [TOUCH_UP_TO_MS]. */
+internal fun pastTouchLength(wave: AndroidWaveform, repeat: Int): AndroidWaveform {
+  val silence = TOUCH_UP_TO_MS + 1 - wave.timings.sum()
+  if (repeat >= 0 || silence <= 0) return wave
+  return AndroidWaveform(wave.amplitudes + 0, wave.timings + silence)
+}
+
 private class Step(val amplitude: Int, var ms: Long)
 
 /** Appends a step, or lengthens the last one when it is as strong. */
