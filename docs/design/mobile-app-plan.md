@@ -104,7 +104,7 @@ The same on both platforms. The first five are pure: they know no clock, screen 
 
 Two rules for `Simpler`, because rendered clips differ from the clip's own numbers:
 
-- AHAP strength and sharpness are square roots. Limits are compared with the square, so 25 to 75 % means the same on both platforms.
+- In AHAP, the values of both curves and the strength of a tap are square roots; the sharpness of a tap is not. A root is compared by its square, so 25 to 75 % means the same on both platforms.
 - Where the line between two points crosses a limit, a point is added at the crossing. For "full or nothing" that is a step.
 
 Part 1 adds the folder `shared` to `companion`, written by one script from the sample projects. In it, `clips/` holds shape, sound, AHAP and waveform of each clip, both with and without emphasis. `expected/` holds one file per pure unit, plus lengths ("785 ms") and ages (">2 min ago"), each a list of cases such as:
