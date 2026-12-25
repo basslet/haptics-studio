@@ -11,7 +11,8 @@ import SocketIO
 import UIKit
 import os
 
-private let logger = Logger(subsystem: "io.github.basslet.hapticsstudio.companion", category: "ProjectViewModel")
+private let logger = Logger(
+  subsystem: "io.github.basslet.hapticsstudio.companion", category: "ProjectViewModel")
 
 struct Clip: Codable {
   var clipId: String
@@ -53,7 +54,10 @@ class SocketIOManager {
           .path("/ws"),
           .reconnects(true),
           .reconnectWait(1),
-          .connectParams(["deviceId": UIDevice.current.identifierForVendor?.uuidString ?? "unknown", "name": UIDevice.current.name, "model": UIDevice.current.model, "version": "1.0.0"]),
+          .connectParams([
+            "deviceId": UIDevice.current.identifierForVendor?.uuidString ?? "unknown",
+            "name": UIDevice.current.name, "model": UIDevice.current.model, "version": "1.0.0",
+          ]),
         ]
       )
 
@@ -79,7 +83,9 @@ class ProjectViewModel: ObservableObject {
   private var socketEndpoint: SocketEndpoint?
   private var socketManager: SocketIOManager?
 
-  func connect(to socketEndpoint: SocketEndpoint, socketManager: SocketIOManager = SocketIOManager()) {
+  func connect(
+    to socketEndpoint: SocketEndpoint, socketManager: SocketIOManager = SocketIOManager()
+  ) {
     self.socketEndpoint = socketEndpoint
     self.socketManager = socketManager
 

@@ -8,7 +8,8 @@
 import Foundation
 import os
 
-private let logger = Logger(subsystem: "io.github.basslet.hapticsstudio.companion", category: "CacheHelper")
+private let logger = Logger(
+  subsystem: "io.github.basslet.hapticsstudio.companion", category: "CacheHelper")
 
 class CacheHelper {
   public static var cachePath: String {
@@ -26,7 +27,8 @@ class CacheHelper {
 
   public static func storeAudio(for clipId: String, data: Data) {
     let url = audioURL(for: clipId)
-    try? FileManager.default.createDirectory(atPath: CacheHelper.cachePath, withIntermediateDirectories: true)
+    try? FileManager.default.createDirectory(
+      atPath: CacheHelper.cachePath, withIntermediateDirectories: true)
     do {
       try data.write(to: url)
     } catch {
