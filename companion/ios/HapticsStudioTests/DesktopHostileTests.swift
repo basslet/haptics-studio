@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import AVFoundation
 import Foundation
 import Testing
 
@@ -118,12 +119,14 @@ struct DesktopHostileTests {
     #expect(sound?.deletingLastPathComponent().standardized.path() == rig.folder.path() + "/")
   }
 
-  @Test func aSoundThatIsNoSoundLeavesTheHaptics() {
+  // No audio engine here: `EngineSoundTests` shows it takes such a file for no sound.
+  @Test func aSoundThatIsNoSoundLeavesTheHaptics() throws {
     rig.connect(["a"])
     rig.answer("a", sound: Data("not a sound".utf8))
     let clip = desktop.clips["a"]
     #expect(clip?.ahap != nil)
-    #expect(clip?.sound.flatMap { EngineSound().prepare($0, trimAt: nil) } == nil)
+    let sound = try #require(clip?.sound)
+    #expect(throws: (any Error).self) { try AVAudioFile(forReading: sound) }
   }
 
   @Test func soundsDoNotFillThePhone() {
