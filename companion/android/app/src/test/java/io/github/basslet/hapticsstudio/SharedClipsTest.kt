@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio
+package io.github.basslet.hapticsstudio
 
 import java.io.File
 import org.json.JSONObject

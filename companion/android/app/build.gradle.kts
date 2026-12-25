@@ -22,7 +22,7 @@ val copyAssets = tasks.register<Sync>("copyAssets") {
 tasks.named("preBuild") { dependsOn(copyAssets) }
 
 android {
-  namespace = "com.example.hapticsstudio"
+  namespace = "io.github.basslet.hapticsstudio"
   compileSdk = 35
 
   sourceSets["main"].assets.srcDir(sharedAssets)

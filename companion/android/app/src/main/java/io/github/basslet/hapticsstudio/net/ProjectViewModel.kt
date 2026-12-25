@@ -5,18 +5,18 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.net
+package io.github.basslet.hapticsstudio.net
 
 import android.annotation.SuppressLint
 import android.app.Application
 import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
-import com.example.hapticsstudio.model.AndroidWaveform
-import com.example.hapticsstudio.model.Project
-import com.example.hapticsstudio.model.SocketEndpoint
-import com.example.hapticsstudio.playback.AudioCache
-import com.example.hapticsstudio.playback.HapticPlayer
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.model.Project
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.playback.AudioCache
+import io.github.basslet.hapticsstudio.playback.HapticPlayer
 import io.socket.emitter.Emitter
 import java.net.URLEncoder
 import kotlinx.coroutines.flow.MutableStateFlow

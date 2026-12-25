@@ -5,14 +5,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio
+package io.github.basslet.hapticsstudio
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.hapticsstudio.ui.AppNavHost
-import com.example.hapticsstudio.ui.theme.HapticsStudioTheme
+import io.github.basslet.hapticsstudio.ui.AppNavHost
+import io.github.basslet.hapticsstudio.ui.theme.HapticsStudioTheme
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {

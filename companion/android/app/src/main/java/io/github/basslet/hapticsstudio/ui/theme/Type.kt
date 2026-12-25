@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.ui.theme
+package io.github.basslet.hapticsstudio.ui.theme
 
 import androidx.compose.material3.Typography
 

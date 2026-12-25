@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.model
+package io.github.basslet.hapticsstudio.model
 
 import org.json.JSONObject
 

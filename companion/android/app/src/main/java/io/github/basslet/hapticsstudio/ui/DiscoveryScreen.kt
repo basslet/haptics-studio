@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.ui
+package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.hapticsstudio.discovery.DiscoveryViewModel
-import com.example.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.discovery.DiscoveryViewModel
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
 
 private const val DEFAULT_PORT = 9999
 

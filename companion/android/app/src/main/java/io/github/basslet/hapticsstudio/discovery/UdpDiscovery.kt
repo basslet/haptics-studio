@@ -5,12 +5,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.discovery
+package io.github.basslet.hapticsstudio.discovery
 
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
-import com.example.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import kotlinx.coroutines.CoroutineScope

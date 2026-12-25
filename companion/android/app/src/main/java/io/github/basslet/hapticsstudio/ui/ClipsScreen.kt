@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.ui
+package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,10 +50,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.hapticsstudio.model.Clip
-import com.example.hapticsstudio.model.Project
-import com.example.hapticsstudio.model.SocketEndpoint
-import com.example.hapticsstudio.net.ProjectViewModel
+import io.github.basslet.hapticsstudio.model.Clip
+import io.github.basslet.hapticsstudio.model.Project
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.net.ProjectViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

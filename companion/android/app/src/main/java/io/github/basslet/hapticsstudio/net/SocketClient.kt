@@ -5,10 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.net
+package io.github.basslet.hapticsstudio.net
 
 import android.util.Log
-import com.example.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
 import io.socket.client.IO
 import io.socket.client.Socket
 import io.socket.emitter.Emitter

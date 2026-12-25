@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.playback
+package io.github.basslet.hapticsstudio.playback
 
 import android.content.Context
 import android.media.MediaPlayer
@@ -15,7 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
-import com.example.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import java.io.File
 import java.io.FileInputStream
 

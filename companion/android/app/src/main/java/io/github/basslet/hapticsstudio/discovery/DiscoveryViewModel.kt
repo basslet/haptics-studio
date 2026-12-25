@@ -5,11 +5,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.discovery
+package io.github.basslet.hapticsstudio.discovery
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import com.example.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
 import kotlinx.coroutines.flow.StateFlow
 
 /** Owns the [UdpDiscovery] lifecycle and exposes the discovered desktop hosts to the UI. */

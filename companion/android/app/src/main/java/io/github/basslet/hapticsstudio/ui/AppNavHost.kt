@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.ui
+package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
@@ -13,7 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.hapticsstudio.model.SocketEndpoint
+import io.github.basslet.hapticsstudio.model.SocketEndpoint
 import java.net.URLDecoder
 
 @Composable

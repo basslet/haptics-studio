@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.example.hapticsstudio.playback
+package io.github.basslet.hapticsstudio.playback
 
 import android.content.Context
 import java.io.File
