@@ -142,7 +142,7 @@ class ProjectViewModel: ObservableObject {
       }
     }
 
-    socket.on("get_ahap") { data, _ in
+    socket.on("get_ahap") { [weak self] data, _ in
       if let message = data.first as? [String: Any],
         let clipId = message["clipId"] as? String,
         let haptic = message["ahap"] as? [String: String?],
