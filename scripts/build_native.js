@@ -27,6 +27,10 @@ const NAPI_CRATE_MANIFEST = path.join(
   HAPTIC_SDK_WORKSPACE,
   'interfaces/studio/napi/Cargo.toml',
 );
+const NAPI_CLI = path.join(
+  PROJECT_ROOT,
+  'node_modules/@napi-rs/cli/dist/cli.js',
+);
 const HAPTICS_SDK_TYPES_FILEPATH = path.resolve(
   __dirname,
   '../main/src/types/haptics_sdk_types.ts',
@@ -47,13 +51,9 @@ const run = (cmd, args, opts = {}) => {
   return result;
 };
 
-// npx is a .cmd script on Windows, which requires shell: true to resolve.
-// On macOS/Linux npx is a real executable, so we skip shell to avoid the
-// DEP0190 deprecation warning.
-const runNapi = (args, opts = {}) => {
-  const shell = process.platform === 'win32';
-  return run('npx', ['napi', ...args], {cwd: PROJECT_ROOT, shell, ...opts});
-};
+// Run the CLI's own file: on Windows, npx of npm 11.21.3 looks for it in the wrong folder.
+const runNapi = (args, opts = {}) =>
+  run(process.execPath, [NAPI_CLI, ...args], {cwd: PROJECT_ROOT, ...opts});
 
 /**
  * Build haptics_sdk_napi for a single target using `napi build`.
@@ -225,12 +225,7 @@ const verifyTools = () => {
     throw new Error('cargo not found. Install Rust: https://rustup.rs');
   }
 
-  const napi = spawnSync('npx', ['napi', 'version'], {
-    stdio: 'pipe',
-    shell: process.platform === 'win32',
-    cwd: PROJECT_ROOT,
-  });
-  if (napi.status !== 0) {
+  if (!fs.existsSync(NAPI_CLI)) {
     throw new Error(
       '@napi-rs/cli not found. Run `yarn install` to install dependencies.',
     );
