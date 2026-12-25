@@ -254,6 +254,8 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
         AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
       ])
     #expect(cuts == 1)
+    // So the next start activates the session again.
+    #expect(!speaker.engine.isRunning)
     center.post(
       name: AVAudioSession.routeChangeNotification, object: session,
       userInfo: [
