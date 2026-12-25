@@ -1,3 +1,10 @@
+| | |
+| :--- | :--- |
+| **Haptics Studio** | [Overview](../../README.md) · [Design & Integration](../design-and-integration/README.md) · [Source Code](../building.md) · [Architecture](../architecture.md) |
+| **Haptics SDK** | [Overview](https://github.com/basslet/haptics-sdk) · [Getting Started](https://github.com/basslet/haptics-sdk/blob/main/docs/getting-started.md) · [Documentation](https://github.com/basslet/haptics-sdk/blob/main/docs/README.md) |
+| **Haptics Studio Examples** | [Overview](https://github.com/basslet/haptics-studio-examples) · [Guidelines](https://github.com/basslet/haptics-studio-examples/blob/main/1%20Design%20Guidelines/README.md) · [Examples](https://github.com/basslet/haptics-studio-examples/blob/main/2%20Design%20Examples/README.md) · [Code](https://github.com/basslet/haptics-studio-examples/blob/main/3%20Integration%20%26%20Code%20Snippets/README.md) · [Knowledge](https://github.com/basslet/haptics-studio-examples/blob/main/4%20Knowledge%20Base/README.md) · [Skills](https://github.com/basslet/haptics-studio-examples/blob/main/5%20Skills/README.md) |
+| **General** | [Code of Conduct](../../CODE_OF_CONDUCT.md) · [Contributing](../../CONTRIBUTING.md) · [License](../../LICENSE) · [Security](../../SECURITY.md) |
+
 # Mobile App: Build Plan
 
 **Goal:** the iOS and Android sample apps in [`companion/`](../../companion) become the designed app: four play modes, pairing with the desktop, and demos, lessons and phone details without it.
@@ -62,7 +69,7 @@ The same on both platforms. The first five are pure: they know no clock, screen 
 | `PlayLogic` | mode and length; then `on(event, atMs)` with press, release, cancel, turn(degrees), activate (screen reader), leave, ended | `start` and `stop` |
 | `Simpler` | a shape, or a rendered clip, and the settings | the same type with less in it |
 | `Player` | commands, a rendered clip, its sound | calls to `Motor` and `Sound`, two small interfaces a test can replace |
-| `ClipLibrary` | `companion/shared/clips/` | demos and lesson clips |
+| `ClipLibrary` | the `clips` folder of part 1 | demos and lesson clips |
 | `Desktop` | the desktop's messages | connection state, project, clips; every clip is on the phone before it can be pressed |
 
 Two rules for `Simpler`, because rendered clips differ from the clip's own numbers:
@@ -70,7 +77,7 @@ Two rules for `Simpler`, because rendered clips differ from the clip's own numbe
 - AHAP strength and sharpness are square roots. Limits are compared with the square, so 25 to 75 % means the same on both platforms.
 - Where the line between two points crosses a limit, a point is added at the crossing. For "full or nothing" that is a step.
 
-`companion/shared/` is written by one script from the sample projects. `clips/` holds shape, sound, AHAP and waveform of each clip, both with and without emphasis. `expected/` holds one file per pure unit, plus lengths ("785 ms") and ages (">2 min ago"), each a list of cases such as:
+Part 1 adds the folder `shared` to `companion`, written by one script from the sample projects. In it, `clips/` holds shape, sound, AHAP and waveform of each clip, both with and without emphasis. `expected/` holds one file per pure unit, plus lengths ("785 ms") and ages (">2 min ago"), each a list of cases such as:
 
 ```json
 {"unit": "PlayLogic", "case": "a hold stops a long one-shot", "mode": "oneshot", "lengthMs": 30000,
