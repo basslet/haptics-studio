@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import Foundation
+import Testing
+
+@testable import HapticsStudio
+
+struct DesignTests {
+  private func contrast(_ a: RGB, _ b: RGB) -> Double {
+    func luminance(_ colour: RGB) -> Double {
+      let linear = [colour.red, colour.green, colour.blue].map { channel in
+        channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+      }
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+    let both = [luminance(a), luminance(b)].sorted()
+    return (both[1] + 0.05) / (both[0] + 0.05)
+  }
+
+  @Test func theColoursOfTheDesign() {
+    #expect(
+      [Colors.low, Colors.high, Colors.emphasis, Colors.limit, Colors.panel, Colors.ground]
+        == [0x6178FD, 0xFF66BF, 0xA8BEFF, 0xFFBE00, 0x272727, 0x18191A].map { RGB($0) })
+    #expect(Colors.hues.first == Colors.low && Colors.hues.last == Colors.high)
+    #expect(Colors.hues.count == 6)
+  }
+
+  @Test func textHasAContrastOfAtLeast4Point5() {
+    for ground in [Colors.ground, Colors.card, Colors.chip, Colors.panel] {
+      for text in [Colors.text, Colors.dimText, Colors.touch, Colors.limit] {
+        #expect(contrast(text, ground) >= 4.5, "\(text) on \(ground)")
+      }
+    }
+    for ground in [Colors.touch, Colors.selected] {
+      #expect(contrast(Colors.ink, ground) >= 4.5, "ink on \(ground)")
+    }
+  }
+
+  @Test func theConstantsOfThePlan() {
+    #expect(Constants.barCount == 72 && Constants.barsPerDot == 3)
+    #expect(Constants.shortTurnMs == 1000 && Constants.playedBarLitMs == 300)
+    #expect(Constants.tapOrHoldMs == 400 && Constants.longClipMs == 1000)
+    #expect(Constants.scrollSteps == 12 && Constants.scrollGapMs == 50)
+    #expect(Constants.swipePoints == 40)
+    #expect(Constants.rangeGapPercent == 10 && Constants.fullStrength == 0.02)
+  }
+}

@@ -38,31 +38,35 @@ class UDPConnection {
     self.connection.start(queue: .main)
   }
 
-  func receive(done: @escaping (_ socketEndpoint: SocketEndpoint?) -> Void) {
+  func receive(done: @escaping @MainActor (_ socketEndpoint: SocketEndpoint?) -> Void) {
     self.connection.receiveMessage { [connection] content, context, isComplete, error in
-      if let error {
-        logger.info("Error: NWError received in \(#function) - \(error.localizedDescription)")
-        return
-      }
-
-      guard isComplete, let content else {
-        logger.info("Error: Received nil Data with context - \(String(describing: context))")
-        return
-      }
-
-      var endpoint: SocketEndpoint?
-      if let endpointMessage = try? JSONDecoder().decode(SocketEndpointMessage.self, from: content)
-      {
-        switch connection.endpoint {
-        case .hostPort(let host, _):
-          endpoint = SocketEndpoint(message: endpointMessage, ip: "\(host)")
-        default: break
+      // The connection runs on the main queue.
+      MainActor.assumeIsolated {
+        if let error {
+          logger.info("Error: NWError received in \(#function) - \(error.localizedDescription)")
+          return
         }
+
+        guard isComplete, let content else {
+          logger.info("Error: Received nil Data with context - \(String(describing: context))")
+          return
+        }
+
+        var endpoint: SocketEndpoint?
+        if let endpointMessage = try? JSONDecoder().decode(
+          SocketEndpointMessage.self, from: content)
+        {
+          switch connection.endpoint {
+          case .hostPort(let host, _):
+            endpoint = SocketEndpoint(message: endpointMessage, ip: "\(host)")
+          default: break
+          }
+        }
+
+        connection.cancel()
+
+        done(endpoint)
       }
-
-      connection.cancel()
-
-      done(endpoint)
     }
   }
 }
@@ -71,7 +75,6 @@ class UDPListener: ObservableObject {
   private var listener: NWListener?
   private var connection: UDPConnection?
 
-  private var queue = DispatchQueue.global(qos: .userInitiated)
   var isListening: Bool = false
 
   @Published private(set) var endpoints: [String: SocketEndpoint] = [:]
@@ -87,18 +90,23 @@ class UDPListener: ObservableObject {
     params.allowFastOpen = true
     self.listener = try? NWListener(using: params, on: port)
     self.listener?.stateUpdateHandler = { [weak self] update in
-      switch update {
-      case .failed(let error):
-        logger.info("Unable to start UDP listener \(error.localizedDescription)")
-      default:
-        logger.info("Listening on \(port.rawValue)")
-        self?.isListening = true
+      // The listener runs on the main queue.
+      MainActor.assumeIsolated {
+        switch update {
+        case .failed(let error):
+          logger.info("Unable to start UDP listener \(error.localizedDescription)")
+        default:
+          logger.info("Listening on \(port.rawValue)")
+          self?.isListening = true
+        }
       }
     }
     self.listener?.newConnectionHandler = { [weak self] connection in
-      self?.createConnection(connection: connection)
+      MainActor.assumeIsolated {
+        self?.createConnection(connection: connection)
+      }
     }
-    self.listener?.start(queue: queue)
+    self.listener?.start(queue: .main)
   }
 
   private func createConnection(connection: NWConnection) {
