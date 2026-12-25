@@ -101,7 +101,7 @@ nonisolated extension Simpler {
     func index(_ id: String) -> Int? { out.firstIndex { $0.curve?.id == id } }
     let intensity = index(intensityCurve)
     if rules.fixedStrength, let intensity {
-      change(&out[intensity]) { full($0, at: Constants.fullStrength.squareRoot()) }
+      change(&out[intensity]) { full($0, at: Constants.fullStrengthFrom.squareRoot()) }
     }
     let middle = rules.middle.squareRoot()
     let (low, high) = (rules.low.squareRoot(), rules.high.squareRoot())
@@ -138,7 +138,7 @@ nonisolated extension Simpler {
       let value = event.parameters[index].value
       switch event.parameters[index].id {
       case "HapticIntensity" where rules.fixedStrength:
-        if value * value < Constants.fullStrength { return nil }
+        if value * value < Constants.fullStrengthFrom { return nil }
         event.parameters[index].value = 1
       case "HapticSharpness":
         event.parameters[index].value =

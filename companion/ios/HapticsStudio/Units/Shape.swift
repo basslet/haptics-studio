@@ -45,6 +45,13 @@ nonisolated extension Shape {
     let envelopes = haptic.signals.continuous.envelopes
     var amplitude = envelopes.amplitude ?? []
     var frequency = (envelopes.frequency ?? []).map { Point(ms: $0.time, value: $0.frequency) }
+    // The only door a clip comes through: no unit behind it guards its numbers again.
+    guard Self.isPossible(amplitude.map(\.time)), Self.isPossible(frequency.map(\.ms)) else {
+      self.init(lengthMs: 0, amplitude: [], frequency: [], emphasis: [])
+      return
+    }
+    amplitude = amplitude.map(Self.limited)
+    frequency = frequency.map { Point(ms: $0.ms, value: Self.unit($0.value)) }
     if let trimAt, trimAt > 0 {
       let line = amplitude.map { Point(ms: $0.time, value: $0.amplitude) }
       amplitude = Self.cut(amplitude, at: trimAt, time: \.time) {
@@ -69,6 +76,22 @@ nonisolated extension Shape {
           Emphasis(ms: point.time * 1000, amplitude: $0.amplitude, frequency: $0.frequency)
         }
       })
+  }
+
+  /// From 0 on, never back, at most an hour; `false` for a time that is not a number.
+  private static func isPossible(_ seconds: [Double]) -> Bool {
+    zip([0] + seconds, seconds).allSatisfy { $0 <= $1 } && (seconds.last ?? 0) <= 3600
+  }
+
+  private static func unit(_ value: Double) -> Double { min(1, max(0, value)) }
+
+  private static func limited(_ point: Haptic.Amplitude) -> Haptic.Amplitude {
+    var point = point
+    point.amplitude = unit(point.amplitude)
+    point.emphasis = point.emphasis.map {
+      Haptic.Emphasis(amplitude: unit($0.amplitude), frequency: unit($0.frequency))
+    }
+    return point
   }
 
   /// The points up to the trim, with one added there when later points existed.

@@ -23,15 +23,24 @@ struct UnitCasesTests {
     }
   }
 
+  /// JSON cannot write these, so they have no shared case.
+  @Test(arguments: [Double.nan, .infinity])
+  func aTimeThatIsNoNumberMakesTheClipEmpty(_ time: Double) {
+    let points = [0, time].map { Haptic.Amplitude(time: $0, amplitude: 0.5) }
+    let envelopes = Haptic.Envelopes(amplitude: points)
+    let haptic = Haptic(signals: .init(continuous: .init(envelopes: envelopes)))
+    #expect(Shape(haptic: haptic, trimAt: nil).lengthMs == 0)
+  }
+
   @Test func ring() throws {
     try Expected.check("Ring", inputs: ["shape", "mode", "elapsedMs"]) { object in
       let ring = Ring(
-        shape: try readShape(object, "shape"), mode: try Expected.raw(object, "mode"),
-        elapsedMs: try Expected.optionalDouble(object, "elapsedMs"))
+        shape: try readShape(object, "shape"), mode: try Expected.raw(object, "mode"))
+      let lit = ring.lit(elapsedMs: try Expected.optionalDouble(object, "elapsedMs"))
       return [
-        "bars": ring.bars.map { bar -> Any in
+        "bars": zip(ring.bars, lit).map { bar, lit -> Any in
           guard let bar else { return NSNull() }
-          return [bar.height, bar.hue, bar.lit] as [Any]
+          return [bar.height, bar.hue, lit] as [Any]
         },
         "dots": ring.dots.map { [$0.bar, $0.strength] as [Any] },
       ]

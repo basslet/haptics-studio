@@ -23,15 +23,15 @@ nonisolated struct RGB: Equatable, Sendable {
 
 /// The colours of the design, "Colours mean the same everywhere".
 nonisolated enum Colors {
-  static let ground = RGB(0x18191A)
+  static let background = RGB(0x18191A)
   static let card = RGB(0x242526)
   static let chip = RGB(0x2F3031)
-  static let panel = RGB(0x272727)
+  static let ground = RGB(0x272727)
 
   static let text = RGB(0xE4E6EB)
   static let dimText = RGB(0xA9ACB2)
   /// A label on `touch` or on `selected`.
-  static let ink = ground
+  static let ink = background
   static let touch = RGB(0xFFFFFF)
 
   /// Low and high frequency draw shapes, never text.

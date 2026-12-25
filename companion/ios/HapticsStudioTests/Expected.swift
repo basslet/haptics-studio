@@ -28,7 +28,7 @@ enum Expected {
     guard let cases = try? JSONSerialization.jsonObject(with: data) as? [Object], !cases.isEmpty
     else { return ["\(unit): no cases"] }
     return cases.compactMap { object in
-      let name = object["case"] as? String ?? "a case without a name"
+      guard let name = object["case"] as? String else { return "a case without a name" }
       do {
         guard object["unit"] as? String == unit else { return "\(name): not a case of \(unit)" }
         let outputs = try run(object)
@@ -66,7 +66,10 @@ enum Expected {
     switch (actual, expected) {
     case (let a as Object, let e as Object):
       for key in Set(a.keys).union(e.keys).sorted() {
-        // A missing optional and `null` are the same value.
+        // A missing optional and `null` are the same value, for the fields that may be `null`.
+        if !["method", "transients"].contains(key), (a[key] == nil) != (e[key] == nil) {
+          return "\(path).\(key): on one side only"
+        }
         if let found = difference(a[key] ?? NSNull(), e[key] ?? NSNull(), at: "\(path).\(key)") {
           return found
         }

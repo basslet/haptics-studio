@@ -97,7 +97,7 @@ nonisolated enum Simpler {
 
   /// The range with one end moved; the ends stay apart and do not cross.
   static func move(_ range: FrequencyRange, _ end: End, to percent: Double) -> FrequencyRange {
-    let gap = Constants.rangeGapPercent
+    let gap = Constants.minRangeWidthPercent
     return switch end {
     case .low: FrequencyRange(min(max(percent, 0), range.high - gap), range.high)
     case .high: FrequencyRange(range.low, max(min(percent, 100), range.low + gap))
@@ -108,7 +108,7 @@ nonisolated enum Simpler {
     let rules = Rules(settings)
     var result = shape
     if rules.fixedStrength {
-      result.amplitude = full(result.amplitude, at: Constants.fullStrength)
+      result.amplitude = full(result.amplitude, at: Constants.fullStrengthFrom)
     }
     let tune = { (value: Double) in
       rules.fixedFrequency ? rules.middle : min(rules.high, max(rules.low, value))
@@ -121,7 +121,7 @@ nonisolated enum Simpler {
       result.frequency = clamp(shape.frequency, rules.low, rules.high)
     }
     result.emphasis = (rules.emphasis ? shape.emphasis : [])
-      .filter { !rules.fixedStrength || $0.amplitude >= Constants.fullStrength }
+      .filter { !rules.fixedStrength || $0.amplitude >= Constants.fullStrengthFrom }
       .map {
         Shape.Emphasis(
           ms: $0.ms, amplitude: rules.fixedStrength ? 1 : $0.amplitude,
@@ -135,7 +135,7 @@ nonisolated enum Simpler {
     guard Rules(settings).fixedStrength else { return waveform }
     var result = waveform
     result.amplitudes = waveform.amplitudes.map {
-      Double($0) / 255 >= Constants.fullStrength ? 255 : 0
+      Double($0) / 255 >= Constants.fullStrengthFrom ? 255 : 0
     }
     return result
   }

@@ -65,7 +65,7 @@ nonisolated struct PlayLogic: Sendable {
     switch mode {
     case .scroll:
       return nil
-    case .oneshot where playing && lengthMs >= Constants.longClipMs:
+    case .oneshot where playing && lengthMs >= Constants.stoppableLengthMs:
       stoppingPressAt = atMs
       return stop()
     case .oneshot, .hold, .loop:
@@ -78,14 +78,14 @@ nonisolated struct PlayLogic: Sendable {
     let stoppedAt = stoppingPressAt
     lift()
     if mode == .oneshot {
-      guard let stoppedAt, atMs - stoppedAt < Constants.tapOrHoldMs else { return nil }
+      guard let stoppedAt, atMs - stoppedAt < Constants.holdToStopMs else { return nil }
       return start()
     }
     return playing ? stop() : nil
   }
 
   private mutating func turn(_ degrees: Double, atMs: Double) -> Command? {
-    let step = 360 / Double(Constants.scrollSteps)
+    let step = 360 / Double(Constants.scrollStepsPerTurn)
     let before = turnedDeg / step
     turnedDeg += degrees
     let after = turnedDeg / step
@@ -94,7 +94,7 @@ nonisolated struct PlayLogic: Sendable {
       ? after.rounded(.down) > before.rounded(.down)
       : after.rounded(.up) < before.rounded(.up)
     guard reached || hitIsDue else { return nil }
-    if let lastHitAt, atMs - lastHitAt < Constants.scrollGapMs {
+    if let lastHitAt, atMs - lastHitAt < Constants.minHitGapMs {
       hitIsDue = true
       return nil
     }

@@ -5,12 +5,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/// The ring of a clip: its bars and emphasis dots.
+/// The ring of a clip: its bars and emphasis dots, worked out once for a clip and a mode.
 nonisolated struct Ring: Equatable, Sendable {
   struct Bar: Equatable, Sendable {
     var height: Double
     var hue: Int
-    var lit: Bool
   }
   struct Dot: Equatable, Sendable {
     var bar: Int
@@ -19,9 +18,12 @@ nonisolated struct Ring: Equatable, Sendable {
   /// `nil` is "after the end".
   var bars: [Bar?]
   var dots: [Dot]
+  private let length: Double
+  /// The bars the clip takes.
+  private let count: Int
+  private let loops: Bool
 
-  /// `elapsedMs` is the time since the start, `nil` when nothing plays.
-  init(shape: Shape, mode: PlayMode, elapsedMs: Double?) {
+  init(shape: Shape, mode: PlayMode) {
     let length = Double(shape.lengthMs)
     let turn = mode == .loop ? length : max(length, Double(Constants.shortTurnMs))
     let count =
@@ -34,23 +36,31 @@ nonisolated struct Ring: Equatable, Sendable {
       let ends = [shape.amplitude.value(at: from), shape.amplitude.value(at: to)]
       return Bar(
         height: (ends + inside).max() ?? 0,
-        hue: min(5, Int(shape.frequency.value(at: (from + to) / 2) * 6)),
-        lit: Self.isLit(from: from, length: length, loops: mode == .loop, elapsedMs: elapsedMs))
+        hue: min(5, Int(shape.frequency.value(at: (from + to) / 2) * 6)))
     }
     dots = Self.dots(shape.emphasis, length: length, count: count)
+    self.length = length
+    self.count = count
+    loops = mode == .loop
   }
 
-  private static func isLit(
-    from: Double, length: Double, loops: Bool, elapsedMs: Double?
-  ) -> Bool {
-    guard let elapsedMs, elapsedMs >= from else { return false }
+  /// Which bars are lit, `elapsedMs` after the start; `nil` when nothing plays. Reads no points.
+  func lit(elapsedMs: Double?) -> [Bool] {
+    (0..<Constants.barCount).map { index in
+      guard let elapsedMs, index < count else { return false }
+      return isLit(from: Double(index) * length / Double(count), elapsedMs: elapsedMs)
+    }
+  }
+
+  private func isLit(from: Double, elapsedMs: Double) -> Bool {
+    guard elapsedMs >= from else { return false }
     if !loops {
-      return elapsedMs < length || elapsedMs - from < Constants.playedBarLitMs
+      return elapsedMs < length || elapsedMs - from < Constants.minLitMs
     }
     let inTurn = elapsedMs.truncatingRemainder(dividingBy: length)
     if inTurn >= from { return true }
     // Passed last in the turn before.
-    return elapsedMs >= length && inTurn + length - from < Constants.playedBarLitMs
+    return elapsedMs >= length && inTurn + length - from < Constants.minLitMs
   }
 
   /// At most one dot in three bars: the strongest, the earliest of equals.

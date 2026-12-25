@@ -24,14 +24,14 @@ struct DesignTests {
 
   @Test func theColoursOfTheDesign() {
     #expect(
-      [Colors.low, Colors.high, Colors.emphasis, Colors.limit, Colors.panel, Colors.ground]
+      [Colors.low, Colors.high, Colors.emphasis, Colors.limit, Colors.ground, Colors.background]
         == [0x6178FD, 0xFF66BF, 0xA8BEFF, 0xFFBE00, 0x272727, 0x18191A].map { RGB($0) })
     #expect(Colors.hues.first == Colors.low && Colors.hues.last == Colors.high)
     #expect(Colors.hues.count == 6)
   }
 
   @Test func textHasAContrastOfAtLeast4Point5() {
-    for ground in [Colors.ground, Colors.card, Colors.chip, Colors.panel] {
+    for ground in [Colors.background, Colors.card, Colors.chip, Colors.ground] {
       for text in [Colors.text, Colors.dimText, Colors.touch, Colors.limit] {
         #expect(contrast(text, ground) >= 4.5, "\(text) on \(ground)")
       }
@@ -43,10 +43,10 @@ struct DesignTests {
 
   @Test func theConstantsOfThePlan() {
     #expect(Constants.barCount == 72 && Constants.barsPerDot == 3)
-    #expect(Constants.shortTurnMs == 1000 && Constants.playedBarLitMs == 300)
-    #expect(Constants.tapOrHoldMs == 400 && Constants.longClipMs == 1000)
-    #expect(Constants.scrollSteps == 12 && Constants.scrollGapMs == 50)
-    #expect(Constants.swipePoints == 40)
-    #expect(Constants.rangeGapPercent == 10 && Constants.fullStrength == 0.02)
+    #expect(Constants.shortTurnMs == 1000 && Constants.minLitMs == 300)
+    #expect(Constants.holdToStopMs == 400 && Constants.stoppableLengthMs == 1000)
+    #expect(Constants.scrollStepsPerTurn == 12 && Constants.minHitGapMs == 50)
+    #expect(Constants.swipeDistance == 40)
+    #expect(Constants.minRangeWidthPercent == 10 && Constants.fullStrengthFrom == 0.02)
   }
 }

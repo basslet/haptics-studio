@@ -12,14 +12,14 @@ import Testing
 
 struct SimplerCasesTests {
   @Test func simpler() throws {
-    for kind in ["preset", "range", "shape", "ahap", "waveform"] {
-      let cases = try Expected.data("Simpler")
-      #expect(String(decoding: cases, as: UTF8.self).contains("\"\(kind)\""), "no \(kind) case")
-    }
-    // The keys differ with the kind, so each case is run as a file of its own.
-    for object in try #require(
+    let cases = try #require(
       JSONSerialization.jsonObject(with: Expected.data("Simpler")) as? [Expected.Object])
-    {
+    #expect(
+      Set(cases.compactMap { $0["kind"] as? String }) == [
+        "preset", "range", "shape", "ahap", "waveform",
+      ])
+    // The keys differ with the kind, so each case is run as a file of its own.
+    for object in cases {
       let data = try JSONSerialization.data(withJSONObject: [object])
       let failures = Expected.failures(
         "Simpler", in: data, inputs: inputs(object["kind"] as? String), run: run)

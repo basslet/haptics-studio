@@ -17,8 +17,8 @@ nonisolated struct Dial: Equatable, Sendable {
     let wrapped = gripDeg.truncatingRemainder(dividingBy: 360)
     let grip = wrapped < 0 ? wrapped + 360 : wrapped
     self.grip = grip
-    steps = (0..<Constants.scrollSteps).map { index in
-      let apart = abs(Double(index) * 360 / Double(Constants.scrollSteps) - grip)
+    steps = (0..<Constants.scrollStepsPerTurn).map { index in
+      let apart = abs(Double(index) * 360 / Double(Constants.scrollStepsPerTurn) - grip)
       let distance = min(apart, 360 - apart)
       // Before the first turn the arrows take the place of the steps beside the grip.
       if !turned { return distance <= 40 ? 0 : 1 }

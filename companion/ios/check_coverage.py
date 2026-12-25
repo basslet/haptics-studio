@@ -25,7 +25,7 @@ def main(bundle: str) -> int:
         for target in report["targets"]
         for file in target["files"]
     }
-    units = sorted((pathlib.Path(__file__).parent / "HapticsStudio" / "Units").resolve().glob("*.swift"))
+    units = sorted((pathlib.Path(__file__).parent / "HapticsStudio" / "Units").resolve().rglob("*.swift"))
     failed = not units
     for unit in units:
         # A unit that the report does not name counts as not covered at all.

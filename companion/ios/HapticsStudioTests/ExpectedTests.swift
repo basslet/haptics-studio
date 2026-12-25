@@ -30,6 +30,7 @@ struct ExpectedTests {
     #"[{"unit": "Dial", "case": "c", "gripDeg": 1, "grip": 1, "more": 0}]"#,
     #"[{"unit": "Dial", "case": "c", "gripDeg": 1, "grip": 1, "more": null}]"#,
     #"[{"unit": "Dial", "case": "c", "gripDeg": 1}]"#,
+    #"[{"unit": "Dial", "case": null, "gripDeg": 1, "grip": 1}]"#,
     #"[{"unit": "Dial", "case": "c", "gripDeg": 1, "grip": 1.002}]"#,
     #"[{"unit": "Dial", "case": "c", "gripDeg": 1, "grip": true}]"#,
   ])
@@ -38,11 +39,13 @@ struct ExpectedTests {
   }
 
   @Test func anInputWithAnUnknownFieldFails() {
-    let json: [String: Any] = [
-      "method": NSNull(), "fixedStrength": false, "fixedFrequency": false, "emphasis": true,
-      "range": [0, 100], "more": 1,
-    ]
-    #expect(throws: (any Error).self) { try Expected.decode(json, as: Settings.self) }
+    for more: Any in [1, NSNull()] {
+      let json: [String: Any] = [
+        "method": NSNull(), "fixedStrength": false, "fixedFrequency": false, "emphasis": true,
+        "range": [0, 100], "more": more,
+      ]
+      #expect(throws: (any Error).self) { try Expected.decode(json, as: Settings.self) }
+    }
   }
 
   @Test func everyExpectedFileHasItsTest() throws {
