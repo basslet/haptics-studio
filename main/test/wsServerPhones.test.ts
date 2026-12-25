@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import _ from 'lodash';
+import os from 'os';
 import path from 'path';
 import fs from 'fs';
 
@@ -74,6 +75,22 @@ const clipBytes = (clipId: string, data: HapticData = haptic) => ({
   lastUpdate: 1000,
   name: clipId,
   playhead: 0,
+});
+
+/** The sound's size and time, as a `protocol=2` device is told them */
+const soundVersion = (file: string) => {
+  const {size, mtimeMs} = fs.statSync(file);
+  return `${size}-${mtimeMs}`;
+};
+
+const newClipBytes = (clipId: string, data: HapticData) => ({
+  ...clipBytes(clipId, data),
+  audio: {
+    path: audioPath,
+    name: clipId,
+    exists: true,
+    version: soundVersion(audioPath),
+  },
 });
 
 describe('Websocket Server, phones', () => {
@@ -321,7 +338,7 @@ describe('Websocket Server, phones', () => {
     });
 
     it('gets the haptics up to the trim, and where it is', async () => {
-      const expected = {...clipBytes('trimmed', cut), trimAt: 0.45};
+      const expected = {...newClipBytes('trimmed', cut), trimAt: 0.45};
       expect(await ask(phone, 'get_clip', {clipId: 'trimmed'})).toEqual(
         expected,
       );
@@ -340,6 +357,27 @@ describe('Websocket Server, phones', () => {
         data: getAmplitudeAndTimingArrays(cut),
         trimAt: 0.45,
       });
+    });
+
+    it('is told a version of the sound that changes with the file', async () => {
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sound-'));
+      const file = path.join(folder, 'audio.wav');
+      fs.copyFileSync(audioPath, file);
+      Project.instance.getClipById('plain')!.audioAsset = {path: file};
+      const version = async () =>
+        (await ask(phone, 'get_clip', {clipId: 'plain'})).audio.version;
+
+      const first = await version();
+      expect(first).toBe(soundVersion(file));
+      // Exported again over the same file, with the same length
+      fs.utimesSync(file, new Date(), new Date(Date.now() + 5000));
+      expect(await version()).not.toBe(first);
+      fs.appendFileSync(file, 'more');
+      expect(await version()).toBe(soundVersion(file));
+
+      fs.rmSync(folder, {recursive: true});
+      const gone = await ask(phone, 'get_clip', {clipId: 'plain'});
+      expect(gone.audio).toEqual({path: file, name: 'plain', exists: false});
     });
 
     it('gets no trim for a trimmed clip without haptics', async () => {

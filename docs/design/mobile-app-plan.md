@@ -126,6 +126,7 @@ An app that knows the new replies says `protocol=2` when it connects, and only s
 | Every reply to a request | goes to all paired devices | goes to the device that asked |
 | `get_clip`, `get_current_clip`, `clip_update`, `get_ahap`, `get_android` for a clip without haptics | an empty object without the clip's id, or no reply | the clip's id and `null` |
 | The same for a trimmed clip | the whole clip, the trim not mentioned | haptics up to the trim, and `trimAt`, so the phone can cut the sound; a trim is announced like any other edit |
+| `get_clip`, `get_current_clip`, `clip_update` for a clip with a sound | nothing says whether the sound changed | `audio.version`, so that an edit of the haptics does not fetch the sound again |
 | `get_ahap`, `get_android` | emphasis always in | `emphasis: false` leaves it out; the reply repeats the flag |
 | `set_current_clip` from a phone | reaches the other phones only through the desktop's window | the server tells the other phones itself |
 | `current_project` | no version | `protocol: 2` from the desktop too, so the app can tell an older desktop and say so |

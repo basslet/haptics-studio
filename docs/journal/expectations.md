@@ -45,3 +45,9 @@
 | "volume off" in the Android app follows the volume keys, muting, and a change to headphones whose own volume is zero. | A note that stays wrong. | The test round (#108), an Android phone with headphones |
 | With Android's own setting for media vibration off, or the battery saver on, a person can tell why the phone stays still. The app says nothing about either. | Someone who takes the silence of the motor for a fault of the app or the clip. | The test round (#108), both settings |
 | An Android phone without control over strength plays the clips as recognisable on and off patterns. | One long buzz. | The test round (#108), an old or cheap phone, if there is one |
+| An iPhone connects to the desktop by a typed IPv4 address and by a `.local` name. The simulator connects even without the exception in `Info.plist`, so it proves nothing here. | "Unreachable" while the desktop runs and the phone is on its network. | The test round (#108), an iPhone |
+| With the local network refused, the iOS app says so instead of "unreachable", and connects when the person allows it and comes back. | The wrong state, or a phone that stays unconnected. | The test round (#108), an iPhone |
+| Without Apple's entitlement, looking for computers finds nothing on an iPhone and does no harm. | A crash or an error message. | The test round (#108), an iPhone |
+| An edit of the haptics can be pressed on the phone within about a second, also for a clip with long music, because its sound is not sent again. | A wait that grows with the length of the sound. | The test round (#108), a clip with several minutes of music |
+| A sound exported again over the same file reaches the phone with the clip's next change. | The old sound. | The test round (#108), a sound replaced on disk |
+| After the phone was locked, or its Wi-Fi was off, the app is connected again within a few seconds, and the clips played meanwhile. | A phone that stays on "trying again". | The test round (#108) |
