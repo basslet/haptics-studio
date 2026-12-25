@@ -33,7 +33,7 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 | One-shot | A short press fires the whole clip | None |
 | Hold | The clip plays once while pressed and stops on release | None |
 | Loop | The clip repeats while pressed | Pause between repeats, in milliseconds |
-| Scroll | Turning the ring around the play button fires the clip at every step; a faster turn fires faster | None; the middle shows the time between hits |
+| Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster | None; the middle shows the time between hits |
 
 In Scroll there is no play button. White marks what to touch, so the white moves from the middle to a grip on the ring, and the middle becomes a readout. Until the first turn it says "Drag the ring around", with arrows on both sides of the grip.
 
@@ -101,7 +101,6 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 
 ### Open Questions
 
-- **The computer's address.** Typing it is the way in when the phone finds nothing, but the desktop app shows its address nowhere, so people have to look it up in their computer's network settings. [#110](https://github.com/basslet/haptics-studio/issues/110) shows it in the desktop's Devices panel.
 - **How phones find the desktop on iOS.** Either Apple grants the broadcast entitlement (see [#65](https://github.com/basslet/haptics-studio/issues/65)), or the desktop also advertises itself over Bonjour, which needs no grant but changes the desktop app. To be decided before the connect screen is final, in [#99](https://github.com/basslet/haptics-studio/issues/99).
 - **The store name.** An unrelated iPhone app called [Haptics Studio](https://apps.apple.com/us/app/haptics-studio/id1624792731) is already in the App Store, so this app may need another name there. To be decided before [#66](https://github.com/basslet/haptics-studio/issues/66).
 
@@ -112,6 +111,7 @@ The existing messages cover following the desktop, live edits and picking a clip
 - A trimmed clip reaches the phone whole, and a trim sends no update, so the phone would play the wrong end and show an old "last change".
 - Clip replies go to every paired phone, not only the one that asked.
 - The desktop stops announcing itself while a phone is connected and its Devices panel is closed, so a second phone finds nothing.
+- The desktop shows its network address nowhere, so people who type it on the phone have to look it up in their computer's network settings.
 
 ## How It Is Built
 
