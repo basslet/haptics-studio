@@ -23,6 +23,8 @@ export default {
   },
   WS: {
     PORT: 9999,
+    // All interfaces; the test desktop narrows it to this computer
+    HOST: undefined as string | undefined,
     PATH: '/ws',
     PROTOCOL: 'ws',
     AUTH_CODE_VALIDITY: 300000, // 5 minutes
