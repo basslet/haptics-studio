@@ -3,7 +3,7 @@
 | What | Where | When to act |
 |---|---|---|
 | There is a single conduct contact, so a report about that person has no independent reviewer. | `CODE_OF_CONDUCT.md` | When a second maintainer is named |
-| Dependabot alerts on this repository have not been triaged, and the repository is public. | Repository security tab | Now |
+| Dependabot alerts on this repository have not been triaged, and the repository is public. Six advisories published after 2026-11-30 fail the dependency audit in CI, which runs before the tests, so no pull request reaches its tests. Each has a patched version. | Repository security tab; `yarn audit:ci`, `.github/workflows/test.yml` | Now |
 | `docs/architecture.md` says ".wav/.mp3", while the app reads more audio formats (`SUPPORTED_AUDIO_EXTENSIONS` in `main/src/common/constants.ts`). | `docs/architecture.md` | The next edit of that page |
 | `docs/design-and-integration/README.md` has engineer text (the Method column, "Rust NAPI binding") on a page designers read. | `docs/design-and-integration/README.md` | The next edit of that page |
 | Nothing runs `node scripts/doc_nav.js --compare` on its own, so a copy left stale in one repository goes unnoticed until someone runs it. | `scripts/doc_nav.js`, CI | The next change to CI: run it daily with the workflow's own `GITHUB_TOKEN`; `gh` needs a token even for public repositories, but no stored secret |
