@@ -23,7 +23,7 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 | :--- | :--- | :--- |
 | Play | Fewer than 10 built-in demo clips | The open project's clips, following the clip selected on the desktop |
 | Learn | What haptics are, how to design for them, where to download the desktop app | The same |
-| Settings | This phone: what it reports about its haptics; privacy policy, licences, version | The same, and the paired computer |
+| Settings | This phone: what it reports about its haptics; simulating a simpler phone; privacy policy, licences, version | The same, and the paired computer |
 | First start | One screen that lets you feel a clip at once | Shown once |
 
 ### Play modes
@@ -62,6 +62,26 @@ Swiping the clip name left or right goes to the next or previous clip, and so do
 ### Sound
 
 Every clip that has sound plays with it. A project can hold clips without audio; Play then says "no sound" beside the length. The app has no sound switch: whoever wants silence turns the phone's volume to zero. If the volume is at zero on the first start, the first screen asks to turn it up, because the clip is meant to be heard as well as felt; it does not block the press. Later, Play only says "volume off" beside the clip's length. The demos are therefore picked from sample clips that have audio, which leaves out the Freeform Haptics project.
+
+### Simulating a simpler phone
+
+Settings has a page that plays every clip the way a simpler phone would, so a designer can feel what is left of it (decided 2026-12-25).
+
+- **Three phones to pick from,** Mid-range, Budget and Old, and Off. Each can be changed, its settings are kept, and Reset brings back ours.
+- **Four settings:** fixed strength (full or nothing), fixed frequency (the middle of the range), emphasis points on or off, and a frequency range in percent. Frequencies outside the range move to its nearest end.
+- **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them.
+- **Side by side.** The page has two play buttons, "As designed" and the simpler phone, for the clip that is open on Play.
+- **Never forgotten.** While it is on, Play says "Like a budget phone" in the colour of limits, draws the ring as it plays, and a tap on that line opens the page. The sound does not change.
+
+| Starts as | iPhone | Android |
+| :--- | :--- | :--- |
+| Mid-range | Range 25 to 75 % | Envelope, range 25 to 75 % |
+| Budget | Fixed frequency, no emphasis | Waveform, no emphasis |
+| Old | Fixed strength and frequency, no emphasis | On/off, no emphasis |
+
+These start values are guesses until they are compared with real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)). The page can only take away: a good motor still starts and stops faster than a cheap one, so it shows which parts of a clip are lost, not how another phone feels.
+
+Open for the build: the desktop mixes emphasis into the waveform before it sends it, so switching emphasis off there needs a waveform rendered without it ([#105](https://github.com/basslet/haptics-studio/issues/105)).
 
 ### Paired with the desktop
 
