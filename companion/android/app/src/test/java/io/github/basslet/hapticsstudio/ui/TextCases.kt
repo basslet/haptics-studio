@@ -13,6 +13,7 @@ import io.github.basslet.hapticsstudio.units.ExpectedCases.fields
 import io.github.basslet.hapticsstudio.units.ExpectedCases.same
 import io.github.basslet.hapticsstudio.units.Length
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.json.JSONObject
 import org.w3c.dom.Element
@@ -32,13 +33,13 @@ object TextCases : Words {
   }
 
   override fun string(id: Int, vararg args: Any): String =
-      named("string", id, R.string::class.java).textContent.format(*args)
+      named("string", id, R.string::class.java).textContent.format(Locale.ENGLISH, *args)
 
   override fun plural(id: Int, count: Int): String {
     val items = named("plurals", id, R.plurals::class.java).getElementsByTagName("item")
     val quantity = if (count == 1) "one" else "other"
     val item = (0 until items.length).map { items.item(it) as Element }.single { it.getAttribute("quantity") == quantity }
-    return item.textContent.format(count)
+    return item.textContent.format(Locale.ENGLISH, count)
   }
 
   fun length(case: JSONObject) {

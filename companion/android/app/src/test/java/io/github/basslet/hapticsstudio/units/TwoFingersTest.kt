@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.units
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -33,7 +34,9 @@ class TwoFingersTest {
         val logic = PlayLogic(mode, lengthMs)
         logic.on(PlayEvent.Press(1), 0)
         logic.on(PlayEvent.Press(2), 10)
-        logic.on(PlayEvent.Release(1), 20)
+        val stops = mode == Mode.HOLD || mode == Mode.LOOP
+        val released = logic.on(PlayEvent.Release(1), 20)
+        assertEquals("$mode $lengthMs", if (stops) Command.STOP else null, released)
         for (event in second.drop(1)) assertNull("$mode $lengthMs $event", logic.on(event, 100))
       }
     }

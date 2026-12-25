@@ -12,8 +12,8 @@
     <string name="length_empty">no haptics yet</string>
     <string name="length_empty_in_list">Empty</string>
     <string name="length_ms">%1$d ms</string>
-    <string name="length_s">%1$s s</string>
-    <string name="length_playing">%1$s of %2$s s</string>
+    <string name="length_s">%1$d.%2$d s</string>
+    <string name="length_playing">%1$d.%2$d of %3$d.%4$d s</string>
 
     <!-- How long ago the last change was, and what a screen reader says for it -->
     <string name="age_just_now">just now</string>

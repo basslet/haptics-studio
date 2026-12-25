@@ -26,14 +26,13 @@ object ExpectedCases {
       try {
         check(case.getString("unit") == unit) { "unit ${case.getString("unit")}" }
         case.getString("case")
+        // Removed here, so that `fields` rejects the two anywhere else.
+        case.remove("unit")
+        case.remove("case")
         run(case)
         null
       } catch (e: Exception) {
         "$name: $e"
-      } catch (e: AssertionError) {
-        "$name: ${e.message}"
-      } catch (e: NotImplementedError) {
-        "$name: ${e.message}"
       }
     }
   }
@@ -44,7 +43,7 @@ object ExpectedCases {
   }
 
   fun fields(json: JSONObject, required: String, optional: String = "") {
-    val keys = json.keys().asSequence().toSet() - "unit" - "case"
+    val keys = json.keys().asSequence().toSet()
     val needed = required.split(" ").toSet()
     val missing = needed - keys
     val unknown = keys - needed - optional.split(" ").toSet()

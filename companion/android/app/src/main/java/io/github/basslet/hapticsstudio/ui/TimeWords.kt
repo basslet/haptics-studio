@@ -19,8 +19,6 @@ interface Words {
   fun plural(id: Int, count: Int): String
 }
 
-private fun seconds(tenths: Int) = "${tenths / 10}.${tenths % 10}"
-
 /** The length on Play. */
 fun Length.text(words: Words): String =
     when (this) {
@@ -28,8 +26,8 @@ fun Length.text(words: Words): String =
       is Length.Millis -> words.string(R.string.length_ms, ms)
       is Length.Seconds ->
           elapsedTenths?.let {
-            words.string(R.string.length_playing, seconds(it), seconds(tenths))
-          } ?: words.string(R.string.length_s, seconds(tenths))
+            words.string(R.string.length_playing, it / 10, it % 10, tenths / 10, tenths % 10)
+          } ?: words.string(R.string.length_s, tenths / 10, tenths % 10)
     }
 
 /** The length in the clip list, which does not count while the clip plays. */

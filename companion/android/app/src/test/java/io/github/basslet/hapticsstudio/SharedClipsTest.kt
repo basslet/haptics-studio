@@ -10,7 +10,6 @@ package io.github.basslet.hapticsstudio
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,14 +43,6 @@ class SharedClipsTest {
     for (clip in index()) {
       assertThere(clip.getString("file"))
       if (!clip.isNull("sound")) assertThere(clip.getString("sound"))
-    }
-  }
-
-  @Test
-  fun theExpectedResultsAreThere() {
-    for (unit in listOf("Shape", "Ring", "Dial", "PlayLogic", "Simpler", "Length", "Age")) {
-      val file = javaClass.getResource("/$unit.json")
-      assertNotNull("expected/$unit.json is missing", file)
     }
   }
 }

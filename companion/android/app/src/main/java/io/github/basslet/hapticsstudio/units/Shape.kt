@@ -35,6 +35,7 @@ data class Shape(
     val emphasis: List<Emphasis>,
 ) {
   companion object {
+    private const val MAX_MS = 3_600_000
     private val EMPTY = Shape(0, emptyList(), emptyList(), emptyList())
 
     /** From a clip's `haptic` JSON; [trimAt] is in seconds, 0 for none. */
@@ -42,18 +43,21 @@ data class Shape(
       val envelopes =
           haptic.getJSONObject("signals").getJSONObject("continuous").getJSONObject("envelopes")
       val amplitudes = envelopes.optJSONArray("amplitude").objects()
+      val points = amplitudes.points("amplitude")
+      val frequency = envelopes.optJSONArray("frequency").objects().points("frequency")
+      // The only door a clip comes through: no unit behind it guards its numbers again.
+      if (!points.arePossible() || !frequency.arePossible()) return EMPTY
       // A point added at the trim has no emphasis, so emphasis comes from the points kept.
       val emphasis =
           amplitudes
               .filter { it.has("emphasis") && (trimAt <= 0 || it.getDouble("time") <= trimAt) }
               .map {
                 val e = it.getJSONObject("emphasis")
-                Emphasis(ms(it), e.getDouble("amplitude"), e.getDouble("frequency"))
+                Emphasis(ms(it), unit(e, "amplitude"), unit(e, "frequency"))
               }
-      val amplitude = trimmed(amplitudes.points("amplitude"), trimAt * 1000)
+      val amplitude = trimmed(points, trimAt * 1000)
       val lengthMs = amplitude.lastOrNull()?.ms?.roundToInt() ?: 0
       if (lengthMs == 0) return EMPTY
-      val frequency = envelopes.optJSONArray("frequency").objects().points("frequency")
       return Shape(lengthMs, amplitude, trimmed(frequency, trimAt * 1000), emphasis)
     }
 
@@ -62,7 +66,15 @@ data class Shape(
 
     private fun ms(point: JSONObject) = point.getDouble("time") * 1000
 
-    private fun List<JSONObject>.points(key: String) = map { Point(ms(it), it.getDouble(key)) }
+    /** A value of the clip, limited to 0 to 1. */
+    private fun unit(json: JSONObject, key: String) = json.getDouble(key).coerceIn(0.0, 1.0)
+
+    private fun List<JSONObject>.points(key: String) = map { Point(ms(it), unit(it, key)) }
+
+    /** From 0 on, never back, at most an hour; `false` for a time that is not a number. */
+    private fun List<Point>.arePossible() =
+        (listOf(0.0) + map { it.ms }).zipWithNext().all { (from, to) -> to >= from } &&
+            (lastOrNull()?.ms ?: 0.0) <= MAX_MS
 
     /** The points up to the trim, with one added at the trim where the line went on. */
     private fun trimmed(points: List<Point>, trimMs: Double): List<Point> {

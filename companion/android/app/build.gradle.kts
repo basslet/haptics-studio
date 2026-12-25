@@ -73,6 +73,7 @@ android {
       // The tests of the words read them from the file.
       it.inputs.file("src/main/res/values/strings.xml")
       it.systemProperty("assetsDir", sharedAssets.get().asFile.path)
+      it.systemProperty("expectedDir", rootDir.resolve("../shared/expected").path)
     }
   }
 

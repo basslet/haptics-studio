@@ -79,8 +79,9 @@ object DrawCases {
   fun ring(case: JSONObject) {
     fields(case, "shape mode elapsedMs bars dots")
     val elapsed = if (case.isNull("elapsedMs")) null else case.getLong("elapsedMs")
-    val ring = Ring.from(readShape(case.getJSONObject("shape")), mode(case.getString("mode")), elapsed)
-    val bars = ring.bars.map { bar -> bar?.let { array(listOf(it.height, it.hue, it.lit)) } }
+    val ring = Ring(readShape(case.getJSONObject("shape")), mode(case.getString("mode")))
+    val lit = ring.lit(elapsed)
+    val bars = ring.bars.mapIndexed { i, bar -> bar?.let { array(listOf(it.height, it.hue, lit[i])) } }
     same(case.getJSONArray("bars"), array(bars), "bars")
     same(case.getJSONArray("dots"), array(ring.dots.map { array(listOf(it.bar, it.strength)) }), "dots")
   }

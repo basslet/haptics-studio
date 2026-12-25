@@ -13,6 +13,7 @@ import io.github.basslet.hapticsstudio.units.ExpectedCases
 import io.github.basslet.hapticsstudio.units.ExpectedCases.assertCases
 import io.github.basslet.hapticsstudio.units.PlayCases
 import io.github.basslet.hapticsstudio.units.SimplerCases
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -49,6 +50,12 @@ class ExpectedResultsTest {
   @Test fun age() = run("Age")
 
   @Test
+  fun everyFileHasItsUnit() {
+    val files = File(System.getProperty("expectedDir")!!).list()!!.filterNot { it.startsWith(".") }
+    assertEquals(units.keys.map { "$it.json" }.sorted(), files.sorted())
+  }
+
+  @Test
   fun anEmptyFileFails() {
     for ((unit, check) in units) {
       assertEquals(listOf("$unit: no cases"), ExpectedCases.failures(unit, "[]", check))
@@ -71,6 +78,7 @@ class ExpectedResultsTest {
       assertRejected(unit) { it.put("unit", "Other") }
       assertRejected(unit) { it.put("extra", 1) }
     }
+    assertRejected("Ring") { it.getJSONObject("shape").put("case", "typo") }
   }
 
   @Test
