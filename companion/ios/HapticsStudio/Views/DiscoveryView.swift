@@ -15,7 +15,10 @@ struct DiscoveryView: View {
   @State private var ipAddress: String
   @State private var connectToManualIp: Bool
 
-  init(udpListener: UDPListener, showManualConnection: Bool = false, ipAddress: String = "", connectToManualIp: Bool = false) {
+  init(
+    udpListener: UDPListener, showManualConnection: Bool = false, ipAddress: String = "",
+    connectToManualIp: Bool = false
+  ) {
     self.udpListener = udpListener
     self.showManualConnection = showManualConnection
     self.ipAddress = UserDefaults.standard.string(forKey: "IP_ADDRESS") ?? "192.168.0.1"
@@ -30,7 +33,8 @@ struct DiscoveryView: View {
     var ipv4 = sockaddr_in()
     var ipv6 = sockaddr_in6()
     return
-      text.withCString({ cstring in inet_pton(AF_INET, cstring, &ipv4.sin_addr) }) == 1 || text.withCString({ cstring in inet_pton(AF_INET6, cstring, &ipv6.sin6_addr) }) == 1
+      text.withCString({ cstring in inet_pton(AF_INET, cstring, &ipv4.sin_addr) }) == 1
+      || text.withCString({ cstring in inet_pton(AF_INET6, cstring, &ipv6.sin6_addr) }) == 1
   }
 
   var body: some View {
@@ -40,7 +44,9 @@ struct DiscoveryView: View {
           VStack {
             Text("Enter the IP address")
               .padding(.top, 20)
-            ManualIpView(showManualConnection: $showManualConnection, ipAddress: $ipAddress, connectToManualIp: $connectToManualIp)
+            ManualIpView(
+              showManualConnection: $showManualConnection, ipAddress: $ipAddress,
+              connectToManualIp: $connectToManualIp)
           }
         } else {
           List {
@@ -79,7 +85,9 @@ struct DiscoveryView: View {
       .background(Color("BackgroundColor"))
       .foregroundColor(Color("TextColor"))
       .navigationDestination(isPresented: $connectToManualIp) {
-        ClipsView(endpoint: SocketEndpoint(message: SocketEndpointMessage(hostname: ipAddress, port: 9999), ip: ipAddress))
+        ClipsView(
+          endpoint: SocketEndpoint(
+            message: SocketEndpointMessage(hostname: ipAddress, port: 9999), ip: ipAddress))
       }
     }.onAppear {
       connectToManualIp = false
@@ -97,7 +105,8 @@ struct ManualIpView: View {
     var ipv4 = sockaddr_in()
     var ipv6 = sockaddr_in6()
     return
-      text.withCString({ cstring in inet_pton(AF_INET, cstring, &ipv4.sin_addr) }) == 1 || text.withCString({ cstring in inet_pton(AF_INET6, cstring, &ipv6.sin6_addr) }) == 1
+      text.withCString({ cstring in inet_pton(AF_INET, cstring, &ipv4.sin_addr) }) == 1
+      || text.withCString({ cstring in inet_pton(AF_INET6, cstring, &ipv6.sin6_addr) }) == 1
   }
 
   var body: some View {

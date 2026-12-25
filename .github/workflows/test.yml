@@ -44,3 +44,78 @@ jobs:
 
       - name: Run tests
         run: yarn test:all
+
+  ios:
+    name: iOS
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: companion/ios
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check formatting
+        run: xcrun swift format lint --strict --recursive HapticsStudio HapticsStudioTests
+
+      # The project treats warnings as errors.
+      - name: Build and run the unit tests
+        run: >
+          xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudio
+          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -derivedDataPath build -resultBundlePath build/test.xcresult
+
+      # The 90 % floor for the pure units belongs here.
+      - name: Coverage
+        run: xcrun xccov view --report build/test.xcresult
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: companion/android
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Lint, unit tests and debug APK
+        run: ./gradlew lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug
+
+      # The 90 % floor for the pure units belongs here.
+      - name: Coverage
+        run: |
+          python3 - <<'EOF'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('app/build/reports/coverage/test/debug/report.xml').getroot()
+          for node in [*report.findall('package'), report]:
+              for counter in node.findall('counter'):
+                  if counter.get('type') == 'LINE':
+                      covered, missed = int(counter.get('covered')), int(counter.get('missed'))
+                      share = 100 * covered / (covered + missed)
+                      print(f"{node.get('name'):50} {share:5.1f} % of {covered + missed} lines")
+          EOF
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: companion/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

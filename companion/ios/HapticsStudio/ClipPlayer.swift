@@ -10,7 +10,8 @@ import CoreHaptics
 import Foundation
 import os
 
-private let logger = Logger(subsystem: "io.github.basslet.hapticsstudio.companion", category: "ClipPlayer")
+private let logger = Logger(
+  subsystem: "io.github.basslet.hapticsstudio.companion", category: "ClipPlayer")
 
 struct AhapHaptic: Codable {
   var continuous: String
@@ -55,12 +56,14 @@ class ClipPlayer: NSObject {
 
   override init() {
     ahapPlayer = try? AhapPlayer()
-    try? AVAudioSession.sharedInstance().setCategory(AVAudioSession.Category.playback, options: .mixWithOthers)
+    try? AVAudioSession.sharedInstance().setCategory(
+      AVAudioSession.Category.playback, options: .mixWithOthers)
     try? AVAudioSession.sharedInstance().setActive(true)
     try? ahapPlayer?.start()
   }
 
-  func playClip(clipId: String, pattern: AhapHaptic, completion: @escaping ClipDidFinishCompletion) {
+  func playClip(clipId: String, pattern: AhapHaptic, completion: @escaping ClipDidFinishCompletion)
+  {
     self.clipCompletionHandler = completion
 
     if audioPlayer?.isPlaying ?? false {

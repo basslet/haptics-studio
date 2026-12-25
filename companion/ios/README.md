@@ -23,6 +23,16 @@ This project is intended as **sample code** demonstrating how to build a compani
 2. Update the **Signing & Capabilities** section with your own development team and a unique bundle identifier.
 3. Select your iOS device as the run destination and press ⌘R.
 
+## Test
+
+```bash
+xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudio \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+swift format lint --strict --recursive HapticsStudio HapticsStudioTests
+```
+
+The build treats warnings as errors. The app carries the clips of [`companion/shared`](../shared/README.md), the tests its expected results.
+
 ## How It Works
 
 | File | Purpose |

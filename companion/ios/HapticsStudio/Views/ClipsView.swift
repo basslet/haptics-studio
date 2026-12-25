@@ -60,7 +60,9 @@ struct ClipsView: View {
                     if let clip = project.clips.first(where: { clip in
                       clip.clipId == clipId
                     }) {
-                      ClipView(clip: clip, viewModel: viewModel, isPlaying: viewModel.currentPlayingClip == clip.clipId)
+                      ClipView(
+                        clip: clip, viewModel: viewModel,
+                        isPlaying: viewModel.currentPlayingClip == clip.clipId)
                     }
                   }
                 }
@@ -68,7 +70,9 @@ struct ClipsView: View {
                 if let clip = project.clips.first(where: { clip in
                   clip.clipId == group.clips.first
                 }) {
-                  ClipView(clip: clip, viewModel: viewModel, isPlaying: viewModel.currentPlayingClip == clip.clipId)
+                  ClipView(
+                    clip: clip, viewModel: viewModel,
+                    isPlaying: viewModel.currentPlayingClip == clip.clipId)
                 }
               }
             }

@@ -56,6 +56,16 @@ The debug APK is signed with the Android SDK's debug key. A release APK built th
 and Android installs only signed APKs, so put the debug APK on a phone. The release workflow signs
 its APK with the project's key (see [Signing and Developer Verification](#signing-and-developer-verification)).
 
+## Test
+
+```bash
+./gradlew testDebugUnitTest lintDebug          # warnings are errors
+./gradlew createDebugUnitTestCoverageReport    # app/build/reports/coverage/test/debug/
+```
+
+The APK carries the clips of [`companion/shared`](../shared/README.md), the unit tests its expected
+results.
+
 ## How It Works
 
 | File | Purpose |

@@ -1,0 +1,137 @@
+{
+  "clips": [
+    {
+      "id": "kick",
+      "name": "Kick",
+      "use": "demo",
+      "file": "kick.json",
+      "sound": "kick.wav"
+    },
+    {
+      "id": "switch",
+      "name": "Switch",
+      "use": "demo",
+      "file": "switch.json",
+      "sound": "switch.wav"
+    },
+    {
+      "id": "snow_step",
+      "name": "Snow step",
+      "use": "demo",
+      "file": "snow_step.json",
+      "sound": "snow_step.wav"
+    },
+    {
+      "id": "sword_hit",
+      "name": "Sword hit",
+      "use": "demo",
+      "file": "sword_hit.json",
+      "sound": "sword_hit.wav"
+    },
+    {
+      "id": "gear",
+      "name": "Gear",
+      "use": "demo",
+      "file": "gear.json",
+      "sound": "gear.wav"
+    },
+    {
+      "id": "mallet",
+      "name": "Mallet",
+      "use": "demo",
+      "file": "mallet.json",
+      "sound": "mallet.wav"
+    },
+    {
+      "id": "rowing",
+      "name": "Rowing",
+      "use": "demo",
+      "file": "rowing.json",
+      "sound": "rowing.wav"
+    },
+    {
+      "id": "rain",
+      "name": "Rain",
+      "use": "demo",
+      "file": "rain.json",
+      "sound": "rain.wav"
+    },
+    {
+      "id": "strong",
+      "name": "Strong",
+      "use": "lesson",
+      "file": "strong.json",
+      "sound": null
+    },
+    {
+      "id": "subtle",
+      "name": "Subtle",
+      "use": "lesson",
+      "file": "subtle.json",
+      "sound": null
+    },
+    {
+      "id": "constant",
+      "name": "Constant",
+      "use": "lesson",
+      "file": "constant.json",
+      "sound": null
+    },
+    {
+      "id": "changing",
+      "name": "Changing",
+      "use": "lesson",
+      "file": "changing.json",
+      "sound": null
+    },
+    {
+      "id": "low",
+      "name": "Low",
+      "use": "lesson",
+      "file": "low.json",
+      "sound": null
+    },
+    {
+      "id": "high",
+      "name": "High",
+      "use": "lesson",
+      "file": "high.json",
+      "sound": null
+    },
+    {
+      "id": "three_clicks",
+      "name": "Three clicks",
+      "use": "lesson",
+      "file": "three_clicks.json",
+      "sound": null
+    },
+    {
+      "id": "button",
+      "name": "Button",
+      "use": "lesson",
+      "file": "button.json",
+      "sound": "button.wav"
+    },
+    {
+      "id": "snow",
+      "name": "Snow",
+      "use": "lesson",
+      "file": "snow.json",
+      "sound": "snow_step.wav"
+    },
+    {
+      "id": "box",
+      "name": "Box",
+      "use": "lesson",
+      "file": "box.json",
+      "sound": "box.wav"
+    },
+    {
+      "id": "oar",
+      "name": "Oar",
+      "use": "lesson",
+      "file": "oar.json",
+      "sound": "rowing.wav"
+    }
+  ]
+}

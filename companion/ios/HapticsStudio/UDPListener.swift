@@ -10,7 +10,8 @@ import Foundation
 import Network
 import os
 
-private let logger = Logger(subsystem: "io.github.basslet.hapticsstudio.companion", category: "UDPListener")
+private let logger = Logger(
+  subsystem: "io.github.basslet.hapticsstudio.companion", category: "UDPListener")
 
 nonisolated struct SocketEndpointMessage: Codable {
   var hostname: String
@@ -50,7 +51,8 @@ class UDPConnection {
       }
 
       var endpoint: SocketEndpoint?
-      if let endpointMessage = try? JSONDecoder().decode(SocketEndpointMessage.self, from: content) {
+      if let endpointMessage = try? JSONDecoder().decode(SocketEndpointMessage.self, from: content)
+      {
         switch connection.endpoint {
         case .hostPort(let host, _):
           endpoint = SocketEndpoint(message: endpointMessage, ip: "\(host)")
