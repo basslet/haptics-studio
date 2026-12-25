@@ -15,7 +15,7 @@ Studio. It is written in native Kotlin with Jetpack Compose.
 
 ## Requirements
 
-- Android Studio (Ladybug or later recommended), or JDK 17 and the Android SDK command-line tools
+- Android Studio (Meerkat 2024.3.1 Patch 1 or later), or JDK 17 and the Android SDK command-line tools
   without Android Studio (see [Build from the Command Line](#build-from-the-command-line))
 - A physical Android 12+ (API 31) device — vibration/haptic feedback does **not** play on emulators
 - The desktop device and the Android device must be on the **same local network**

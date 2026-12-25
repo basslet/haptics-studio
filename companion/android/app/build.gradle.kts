@@ -23,7 +23,7 @@ tasks.named("preBuild") { dependsOn(copyAssets) }
 
 android {
   namespace = "io.github.basslet.hapticsstudio"
-  compileSdk = 35
+  compileSdk = 36
 
   sourceSets["main"].assets.srcDir(sharedAssets)
   sourceSets["test"].resources.srcDir(rootDir.resolve("../shared/expected"))
@@ -31,7 +31,7 @@ android {
   defaultConfig {
     applicationId = "io.github.basslet.hapticsstudio.companion"
     minSdk = 31
-    targetSdk = 35
+    targetSdk = 36
     // The release workflow passes its run number, so each release installs over the one before.
     versionCode = project.findProperty("versionCode")?.toString()?.toInt() ?: 1
     versionName = "1.0.0"
