@@ -25,7 +25,10 @@ private final class Speaker {
 
   /// Which parts of the next `seconds` are not silent, as ranges of seconds to a tenth.
   func heard(_ seconds: Double) throws -> [ClosedRange<Double>] {
-    try loudParts((0..<Int(seconds * rate / 800)).map { _ in try isLoud() })
+    // The player takes what was scheduled on its own thread: rendered at once, on a busy
+    // machine, a sound starts a block late.
+    Thread.sleep(forTimeInterval: 0.05)
+    return try loudParts((0..<Int(seconds * rate / 800)).map { _ in try isLoud() })
   }
 
   /// As `heard`, no faster than a file is read from disk: a streamed sound needs that.
