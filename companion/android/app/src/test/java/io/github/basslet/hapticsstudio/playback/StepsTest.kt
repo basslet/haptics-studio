@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.playback
+
+import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StepsTest {
+  private fun wave(vararg steps: Pair<Int, Long>) =
+      AndroidWaveform(
+          IntArray(steps.size) { steps[it].first }, LongArray(steps.size) { steps[it].second })
+
+  private fun assertWave(expected: AndroidWaveform, actual: AndroidWaveform) {
+    assertArrayEquals(expected.amplitudes, actual.amplitudes)
+    assertArrayEquals(expected.timings, actual.timings)
+  }
+
+  @Test
+  fun equalNeighboursAreOneStep() {
+    val input = wave(5 to 10, 5 to 10, 0 to 0, 5 to 10, 9 to 10)
+    assertWave(wave(5 to 30, 9 to 10), fitted(input, 40))
+  }
+
+  @Test
+  fun itIsExactlyAsLongAsTheClip() {
+    assertWave(wave(5 to 10, 0 to 1), fitted(wave(5 to 10), 11))
+    assertWave(wave(5 to 10, 9 to 2), fitted(wave(5 to 10, 9 to 10, 7 to 10), 12))
+    assertWave(wave(0 to 3), fitted(wave(), 3))
+    assertWave(wave(0 to 3), fitted(wave(5 to -4), 3))
+  }
+
+  @Test
+  fun withoutAmplitudeControlAStepIsFullOrNothing() {
+    // 2 % of 255 is 5.1.
+    val input = wave(5 to 10, 6 to 10, 200 to 10)
+    assertWave(wave(0 to 10, 255 to 20), fitted(input, 30, hasAmplitudeControl = false))
+  }
+
+  @Test
+  fun aClipOfTenMinutesFitsOneCallInACoarserForm() {
+    val input =
+        AndroidWaveform(IntArray(60_000) { 1 + it % 200 }, LongArray(60_000) { 10L })
+    val out = fitted(input, 600_000)
+    assertTrue("${out.timings.size}", out.timings.size <= MAX_STEPS)
+    assertEquals(600_000L, out.timings.sum())
+    // Each coarser step is as strong as the strongest moment in it.
+    assertEquals(200, out.amplitudes.max())
+    assertTrue(out.amplitudes.min() >= 12)
+  }
+
+  @Test
+  fun aShortWaveformPlayedOnceIsMadeLongerThanTouchFeedback() {
+    assertWave(wave(9 to 785, 0 to 4216), pastTouchLength(wave(9 to 785), -1))
+    assertWave(wave(9 to 5000, 0 to 1), pastTouchLength(wave(9 to 5000), -1))
+    assertWave(wave(9 to 5001), pastTouchLength(wave(9 to 5001), -1))
+    // One that repeats is never taken for touch feedback, and keeps its length.
+    assertWave(wave(9 to 785), pastTouchLength(wave(9 to 785), 0))
+  }
+
+  @Test
+  fun aClipThatFitsKeepsItsSteps() {
+    val input = AndroidWaveform(IntArray(MAX_STEPS) { it % 2 }, LongArray(MAX_STEPS) { 10L })
+    assertEquals(MAX_STEPS, fitted(input, MAX_STEPS * 10).timings.size)
+  }
+}

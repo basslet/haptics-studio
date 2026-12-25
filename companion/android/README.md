@@ -67,6 +67,14 @@ python3 coverage.py app/build/reports/coverage/test/debug/report.xml   # 90 % of
 The APK carries the clips of [`companion/shared`](../shared/README.md), the unit tests its expected
 results.
 
+The tests in `app/src/androidTest` need an emulator or a phone. They play through the real motor and
+sound and read the app's vibrations from `dumpsys vibrator_manager`, and they change the media volume
+and put it back. The test about unplugged headphones needs root and is skipped where there is none.
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
 ## How It Works
 
 | File | Purpose |
@@ -82,6 +90,10 @@ results.
 | `net/ProjectViewModel.kt` | Handles auth, fetches the current project, prefetches audio, and plays clips. |
 | `playback/HapticPlayer.kt` | Plays the waveform with `VibrationEffect.createWaveform` synced to its `.wav` audio. |
 | `playback/AudioCache.kt` | Caches clip audio downloaded from the desktop in the app's cache directory. |
+| `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. No screen uses it yet. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
+| `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, unplugged headphones and the media volume. |
+| `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
 | `model/Models.kt` | Data models for the discovery endpoint, project, clips, and waveform. |
 | `units/*` | Pure units that decide what to draw and when to play, and their constants. [`companion/shared`](../shared/README.md) describes them. |
 | `ui/TimeWords.kt` | The words for a clip's length and the age of a change. |
