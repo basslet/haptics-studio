@@ -28,16 +28,30 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 
 ### Play modes
 
-| Mode | Press | Setting |
-| :--- | :--- | :--- |
-| One-shot | A short press fires the whole clip | None |
-| Hold | The clip plays once while pressed and stops on release | None |
-| Loop | The clip repeats while pressed | Pause between repeats, in milliseconds |
-| Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster | None; the middle shows the time between hits |
+| Mode | Press | What stops it | Setting |
+| :--- | :--- | :--- | :--- |
+| One-shot | A press plays the whole clip | Its end, or press and hold | None |
+| Hold | The clip plays once while pressed | Release | None |
+| Loop | The clip repeats while pressed | Release | Pause between repeats, in milliseconds |
+| Scroll | Dragging the grip around the ring fires the clip at every step; a faster turn fires faster | The next hit, or letting go | None; the middle shows the time between hits |
+
+A one-shot of 1 s or longer goes quiet as soon as a finger lands on the playing button. Holding leaves it stopped; letting go within 0.4 s starts it again. The press that started the clip never stops it, however long it lasts. A shorter clip starts again at once on every press, so it can be tapped like a drum. In every mode a touch the system cancels counts as a release, and leaving the screen or the app stops the clip.
 
 In Scroll there is no play button. White marks what to touch, so the white moves from the middle to a grip on the ring, and the middle becomes a readout. Until the first turn it says "Drag the ring around", with arrows on both sides of the grip.
 
-The ring has 12 steps a turn, so about 10 turns a minute give 2 hits a second and 100 turns a minute give 20, or 500 to 50 ms from one hit to the next. Whether a thumb reaches the fast end is not tested. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows one example motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). [#100](https://github.com/basslet/haptics-studio/issues/100) measures both on real phones and may move the limit.
+The ring has 12 steps a turn, so about 10 turns a minute give 2 hits a second and 100 turns a minute give 20, or 500 to 50 ms from one hit to the next. Turning faster than that does not fire faster: hits stay 50 ms apart. Each hit cuts off the one before it. Whether a thumb reaches the fast end is not tested. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows one example motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). Google counts the silence between two hits and the ring counts from start to start, so only very short clips keep a gap at the fast end. [#100](https://github.com/basslet/haptics-studio/issues/100) measures this on real phones and may change the limit and the cutting off.
+
+### Very short and very long clips
+
+One rule draws every clip, checked in the mockups with 50 ms and 30 s:
+
+- **Under 1 s, a full turn of the ring is one second.** 50 ms is a small arc, so the ring shows how short the clip is.
+- **From 1 s, a full turn is the whole clip.** The bars cover more time as the clip gets longer: about 0.4 s each at 30 s. Each bar shows the strongest moment inside it, and close emphasis points share one dot. While the clip plays, its length reads "12.4 of 30.0 s".
+- **In Loop, a turn is the clip and its pause**, and the gap is never smaller than three ticks, so a short pause after a long clip can still be seen.
+- **Played bars are bolder and stay lit for at least 0.3 s,** because 50 ms is over in three frames.
+- **There is no limit and no special case for clips over 30 s.** The desktop takes audio up to 10 minutes; such a clip plays in full and its ring gets coarser (decided 2026-12-25).
+
+Lengths read "785 ms" under 1 s and "2.5 s" from there on.
 
 ### Sound
 
@@ -47,10 +61,10 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 
 - The phone follows the clip that is open on the desktop. Picking a clip on the phone also opens it on the desktop, and on any other paired phone.
 - The clip list shows the project's clips under their group headings.
-- Play says when the clip last changed, for example "updated 4 s ago", so a designer sees that an edit has arrived.
+- Play says when the last change became playable on the phone, haptics and sound together, for example "updated 4 s ago", so a designer knows that a press plays the edit.
 - Tapping the computer's name opens the connection panel: connected or not, the last change with its clip and time, the project, the address, and Disconnect. Settings opens the same panel.
 - Disconnecting does not unpair. The desktop keeps every phone it has paired with, so connecting again needs no code (decided 2026-12-25).
-- When the connection drops, the phone says so and tries again, and the clips it holds still play.
+- When the connection drops, the phone says so and tries again, and the clips it holds still play. Disconnect removes them, and Play shows the demos again.
 
 ## UX Principles
 
@@ -61,17 +75,17 @@ Every clip that has sound plays with it. A project can hold clips without audio;
 5. **Modes change the ring, not the page.** One screen for playing, and at most one setting per mode.
 6. **Every tab works alone.** Demos, tutorial and phone details need no desktop, network or permission.
 7. **Say what the phone cannot do.** A phone without haptics, or a clip played in a simpler form, is named in plain words. No button does nothing.
-8. **Ask late, explain first.** The network permission is asked for when someone taps Connect, never at first start. Typing the address is an equal way in.
+8. **Ask late, explain first.** The network permission is asked for when someone taps Connect, never at first start. Typing the address is an equal way in, but needs the same permission.
 
 ## Guidelines
 
-- **The ring is the clip.** Bar length is amplitude, colour runs from low frequency (indigo) to high (pink), and a dot is an emphasis point. In Loop, the gap in the ring is the pause, drawn to scale. In Scroll, each tick is one hit.
+- **The ring is the clip.** Bar length is amplitude, colour runs from low frequency (indigo) to high (pink), and a dot is an emphasis point. In Loop, the gap in the ring is the pause. In Scroll, each tick is one hit.
 - **Colours mean the same everywhere.** White is what you touch. In a clip, the colour of a bar runs from `#6178FD` (low frequency) to `#FF66BF` (high), the desktop's amplitude and frequency colours, and `#A8BEFF` marks emphasis. Outside a clip, `#6178FD` marks the selected mode, `#FF66BF` is the bird, and `#FFBE00` a limit of this phone. These values and the ground `#272727` are in `frontend/src/styles/theme.style.ts`; the main ground `#18191A` is the sample apps' background.
 - **Type.** Inter, as on the desktop, with tabular figures for values. Nothing is smaller than 14, and text follows the system's size setting; the ring gives way before text does.
 - **Contrast.** Text has at least 4.5:1, and small text aims for 7:1. `#6178FD` and `#FF66BF` draw shapes and never text, because `#6178FD` reaches only 4.7:1 on `#18191A` and 4.0:1 on `#272727`; a label on `#6178FD` is near black. Targets are at least 48.
 - **Shell.** The system's own tab bar, sheets and back gesture; only the ring is custom.
 - **Motion.** Only the clip moves. Reduce Motion keeps the playhead and drops the rest.
-- **Screen readers.** The ring is one adjustable control that speaks its value.
+- **Screen readers.** The ring is one adjustable control that speaks its value. Activating the play button starts the clip and activating it again stops it in every mode that has one, so nobody has to hold a finger down.
 - **Words.** Name the thing: "Pause 120 ms", not "Loop speed".
 
 ## Directions
@@ -91,9 +105,9 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 | Requirement | What it means for the design |
 | :--- | :--- |
 | Apple: an app works "without requiring installation of another app" ([4.2.3](https://developer.apple.com/app-store/review/guidelines/)) | Demos, Learn and This phone are complete without the desktop |
-| Apple: no "names, icons, or imagery of other mobile platforms", unless "specific, approved interactive functionality" needs them (2.3.10) | The iOS app and its store pictures never mention Android |
+| Apple: no "names, icons, or imagery of other mobile platforms", unless "specific, approved interactive functionality" needs them (2.3.10) | The iOS app, its store pictures and its store text never mention Android |
 | Apple and Google: a privacy policy link inside the app | It sits in Settings |
-| iOS asks before an app may use the local network, and offers no general way to look up the answer ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) | Ask after a tap on Connect; explain first on a screen with one button, Continue; design "refused" and "nothing found" as their own states |
+| iOS asks before an app may use the local network, and offers no general way to look up the answer ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) | Ask after a tap on Connect; explain first on a screen with one button, Continue; design "refused" and "nothing found" as their own states. A refusal also blocks a typed address, so that state leads to the phone's settings, not to typing |
 | iOS: receiving the desktop's UDP broadcast needs an entitlement that Apple grants on request (TN3179) | Typing the address is an equal way in. See the open question below |
 | Android 17: the same kind of permission, once the app targets API 37 ([local network permission](https://developer.android.com/privacy-and-security/local-network-permission)) | The Android explanation can be declined with "Not now" |
 | iOS reveals only whether haptics are supported and the limits of each parameter; Android reveals more, and much of it can be unknown | This phone shows what it gets, says what the system does not reveal, and has a test tap |
@@ -113,6 +127,8 @@ The existing messages cover following the desktop, live edits and picking a clip
 - The desktop stops announcing itself while a phone is connected and its Devices panel is closed, so a second phone finds nothing.
 - The desktop shows its network address nowhere, so people who type it on the phone have to look it up in their computer's network settings.
 
+The phone tells people to update a desktop that lacks these changes. The desktop already reports its version when asked.
+
 ## How It Is Built
 
-Two native apps, Swift and Kotlin, growing out of the existing sample apps. A shared codebase was considered and not chosen: the hard parts, haptic playback and reading the hardware, are native on each platform anyway, and the network and playback code already exists twice.
+Proposed in [#97](https://github.com/basslet/haptics-studio/issues/97), with no objection so far: two native apps, Swift and Kotlin, growing out of the existing sample apps. A shared codebase was considered and is not proposed: the hard parts, haptic playback and reading the hardware, are native on each platform anyway, and the network and playback code already exists twice.
