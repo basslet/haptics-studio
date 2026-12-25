@@ -57,6 +57,36 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 
 **How long a clip is.** A clip is as long as its haptics; that is the ring and the length shown. In One-shot and Hold its sound plays to its own end, and the clip has `ended` only when both are over; until then a release in Hold, a finger on a playing one-shot and leaving Play stop both. In Loop both repeat with the length of the haptics, so the sound is cut or filled with silence; otherwise the two drift apart, because in 42 of the 90 sample clips whose sound was measured they differ by more than 10 ms, and by up to 1.6 s. A trimmed clip ends at its trim, sound included. Only the open clip and its neighbours are decoded, and sounds over 30 s are streamed.
 
+## Code, CI and Coverage
+
+**Code**
+
+- **Swift 6 language mode** with strict concurrency, so the compiler finds the calls Core Haptics makes off the main thread. SwiftUI with `@Observable`; UIKit only where SwiftUI has no answer.
+- **Kotlin and Compose** with coroutines and `StateFlow`, at the versions the sample app uses, raised only when a part needs it. The code package becomes `io.github.basslet.hapticsstudio` in a1, before new files are added.
+- **Warnings are errors** in both apps, Android Lint included. Swift is formatted with the `swift format` that comes with Xcode; Kotlin keeps the sample app's style, two spaces, with no extra tool.
+- A source file stays under 400 lines and a function under 60.
+- Every visible word sits in the String Catalog or `strings.xml`. The apps are in English; a translation needs no code change.
+- The bundle and application identifier stays, so the app installs over the first pre-release. Settings are kept in `UserDefaults` and `SharedPreferences`; clips of a project only in the cache.
+- No tracking, no analytics, no crash reporter. Logs name no address, code or project.
+- Files taken from the sample apps keep their licence header.
+
+**CI,** three jobs on every pull request into `main` or `integration/**`, all green before a merge:
+
+| Job | Runs on | Does |
+| :--- | :--- | :--- |
+| Desktop | `macos-latest`, as today | Link check, audit, both test suites |
+| iOS | `xcode-27`, with Xcode 27.2 chosen by name | Format check, build, unit tests on a simulator, coverage |
+| Android | `ubuntu-latest`, Java 17 | Lint, unit tests, coverage, and a debug APK to download |
+
+Tests that need an emulator, the test desktop or the comparison with a picture run on the build Mac, and the pull request names what ran.
+
+**Coverage**
+
+- **The five pure units: at least 90 % of lines,** checked in CI from the reports Xcode and the Android build tools already write. Every rule of the design has its case in `expected/`, which counts for more than the number.
+- **`Player` and `Desktop`:** no number. Every row of the play modes, of leaving Play and of the message table has a test.
+- **Screens:** no number. Every picture has a UI test.
+- **A test has to be able to fail:** the review of each part breaks one rule on purpose and sees a test turn red.
+
 ## Units
 
 The same on both platforms. The first five are pure: they know no clock, screen or phone.
@@ -106,16 +136,16 @@ Each part is one pull request into `integration/mobile-app`, small enough to be 
 
 | # | Part | Needs | Done when |
 | :--- | :--- | :--- | :--- |
-| 1 | **Shared clips, expected results, CI** ([#101](https://github.com/basslet/haptics-studio/issues/101)) | | The script writes the same files twice in a row; fewer than 10 demos, each with sound; the clips of the lessons; cases for 50 ms, 30 s, 45 s and empty clips, and for a sound longer than its haptics; both apps have a test target, and CI builds and tests them |
-| 2 | **Desktop messages and a test desktop** ([#110](https://github.com/basslet/haptics-studio/issues/110), 1 and 2) | | A test for each row above; a script that runs the desktop's real server without a window, on a port of its own, with a fixed pairing code commands to edit, trim, select, stop and start, and a switch that makes it answer like an older desktop; it fails when the port is taken |
-| 3 | **Desktop: address and second phone** (#110, 3 and 4) | | The Devices panel shows the address; the announcement goes on while a phone is connected |
-| i1, a1 | **Foundations:** the five pure units, constants, colours | 1 | Every expected result passes on the platform |
+| 1 | **Shared clips, expected results, CI** ([#101](https://github.com/basslet/haptics-studio/issues/101)) | | The script writes the same files twice in a row; fewer than 10 demos, each with sound; the clips of the lessons; cases for 50 ms, 30 s, 45 s and empty clips, and for a sound longer than its haptics; both apps have a test target; the iOS and Android jobs run |
+| 2 | **Desktop messages and a test desktop** ([#110](https://github.com/basslet/haptics-studio/issues/110)) | | A test for each row above; a script that runs the desktop's real server without a window, on a port of its own, with a fixed pairing code commands to edit, trim, select, stop and start, and a switch that makes it answer like an older desktop; it fails when the port is taken |
+| 3 | **Desktop: address and second phone** ([#118](https://github.com/basslet/haptics-studio/issues/118)) | | The Devices panel shows the address; the announcement goes on while a phone is connected |
+| i1, a1 | **Foundations:** the five pure units, constants, colours ([#119](https://github.com/basslet/haptics-studio/issues/119), [#122](https://github.com/basslet/haptics-studio/issues/122)) | 1 | Every expected result passes on the platform |
 | i2, a2 | **Playback:** `Player`, `Motor`, `Sound`, `ClipLibrary` ([#102](https://github.com/basslet/haptics-studio/issues/102), [#105](https://github.com/basslet/haptics-studio/issues/105)) | i1, a1 | With a recorded motor: every row of "Play modes" and every way of leaving Play gives the right calls in the right order; a demo plays without network; no motor at all is no error |
-| i3, a3 | **Connection:** `Desktop`, pairing code, typed address, reconnecting | i1, a1, 2 | The app takes a port as a launch argument. Against the test desktop: pair, receive, edit, trim, follow and pick a clip with two phones, server stopped and back, an older server |
+| i3, a3 | **Connection:** `Desktop`, pairing code, typed address, reconnecting ([#120](https://github.com/basslet/haptics-studio/issues/120), [#123](https://github.com/basslet/haptics-studio/issues/123)) | i1, a1, 2 | The app takes a port as a launch argument. Against the test desktop: pair, receive, edit, trim, follow and pick a clip with two phones, server stopped and back, an older server |
 | i4, a4 | **Play screen:** ring, modes, clip list, swipe, simpler phone, unfolded layout ([#103](https://github.com/basslet/haptics-studio/issues/103), [#106](https://github.com/basslet/haptics-studio/issues/106)) | i2, a2 | Pictures `Play-*`, `Short*`, `Long*`, `Simpler*` (on Android without Envelope until a7), `Fold`; leaving Play stops the clip, turning and folding do not; changed settings of the simpler phones survive a restart |
-| i5, a5 | **First start and connecting** | i3, i4, a3, a4 | Pictures `Start*`, `Connect-*`, `Paired-*`; permission refused and nothing found |
+| i5, a5 | **First start and connecting** ([#121](https://github.com/basslet/haptics-studio/issues/121), [#124](https://github.com/basslet/haptics-studio/issues/124)) | i3, i4, a3, a4 | Pictures `Start*`, `Connect-*`, `Paired-*`; permission refused and nothing found |
 | i6, a6 | **Learn, Settings, This phone** ([#104](https://github.com/basslet/haptics-studio/issues/104), [#107](https://github.com/basslet/haptics-studio/issues/107)) | i4, a4 | Pictures `Learn*`, `Settings*`, `Phone-*`, with the network off; an iPad says it has no haptics |
-| a7 | **Android envelopes** | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes; `get_android_pwle` follows the table above; picture `Simpler-Android`. Not in `main` by then: a7 is left out, and every Android phone plays waveforms |
+| a7 | **Android envelopes** ([#125](https://github.com/basslet/haptics-studio/issues/125)) | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes; `get_android_pwle` follows the table above; picture `Simpler-Android`. Not in `main` by then: a7 is left out, and every Android phone plays waveforms |
 | 4 | **Test round and documentation** ([#108](https://github.com/basslet/haptics-studio/issues/108)) | all | See below |
 
 Every screen part also has: VoiceOver or TalkBack can do everything a finger can, the largest text cuts nothing off, and Reduce Motion is followed.
