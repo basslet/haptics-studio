@@ -37,15 +37,24 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 
 In Scroll there is no play button. White marks what to touch, so the white moves from the middle to a grip on the ring, and the middle becomes a readout. Until the first turn it says "Drag the ring around", with arrows on both sides of the grip.
 
-The ring has 12 steps a turn, so a comfortable turn covers about 2 to 20 hits a second, or 500 to 50 ms from one hit to the next. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows a motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). [#100](https://github.com/basslet/haptics-studio/issues/100) measures it on real phones and may move the limit.
+The ring has 12 steps a turn, so about 10 turns a minute give 2 hits a second and 100 turns a minute give 20, or 500 to 50 ms from one hit to the next. Whether a thumb reaches the fast end is not tested. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows one example motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). [#100](https://github.com/basslet/haptics-studio/issues/100) measures both on real phones and may move the limit.
 
 ### Sound
 
-Every clip plays with its sound. The app has no sound switch: whoever wants silence turns the phone's volume to zero. If the volume is at zero on the first start, the first screen asks to turn it up, because the clip is meant to be heard as well as felt; it does not block the press. Later, Play only says "volume off" beside the clip's length. The demos are therefore picked from sample clips that have audio, which leaves out the Freeform Haptics project.
+Every clip that has sound plays with it. A project can hold clips without audio; Play then says "no sound" beside the length. The app has no sound switch: whoever wants silence turns the phone's volume to zero. If the volume is at zero on the first start, the first screen asks to turn it up, because the clip is meant to be heard as well as felt; it does not block the press. Later, Play only says "volume off" beside the clip's length. The demos are therefore picked from sample clips that have audio, which leaves out the Freeform Haptics project.
+
+### Paired with the desktop
+
+- The phone follows the clip that is open on the desktop. Picking a clip on the phone also opens it on the desktop, and on any other paired phone.
+- The clip list shows the project's clips under their group headings.
+- Play says when the clip last changed, for example "updated 4 s ago", so a designer sees that an edit has arrived.
+- Tapping the computer's name opens the connection panel: connected or not, the last change with its clip and time, the project, the address, and Disconnect. Settings opens the same panel.
+- Disconnecting does not unpair. The desktop keeps every phone it has paired with, so connecting again needs no code (decided 2026-12-25).
+- When the connection drops, the phone says so and tries again, and the clips it holds still play.
 
 ## UX Principles
 
-1. **Thumb first, eyes elsewhere.** The designer looks at the desktop. The play button is the largest thing to press, sits in thumb reach and never moves between modes.
+1. **Thumb first, eyes elsewhere.** The designer looks at the desktop. The play button is the largest thing to press, sits in thumb reach and stays in place in One-shot, Hold and Loop. In Scroll the ring around that spot takes over.
 2. **Follow the desktop.** When paired, the phone loads the clip that is open on the desktop, and edits arrive as they are made.
 3. **A press answers at once.** Clips are stored on the phone before they can be pressed. The network is never between the finger and the motor.
 4. **Only the clip vibrates.** Tabs, switches and errors stay silent, so every vibration a designer feels is their own work.
@@ -57,9 +66,9 @@ Every clip plays with its sound. The app has no sound switch: whoever wants sile
 ## Guidelines
 
 - **The ring is the clip.** Bar length is amplitude, colour runs from low frequency (indigo) to high (pink), and a dot is an emphasis point. In Loop, the gap in the ring is the pause, drawn to scale. In Scroll, each tick is one hit.
-- **Colour has one job each.** The values are the desktop's, from `frontend/src/styles/theme.style.ts`: white is touch, `#6178FD` amplitude and the selected mode, `#FF66BF` high frequency and the bird, `#A8BEFF` emphasis, `#FFBE00` a limit of this phone. Grounds are `#18191A` and `#272727`.
+- **Colours mean the same everywhere.** White is what you touch. In a clip, the colour of a bar runs from `#6178FD` (low frequency) to `#FF66BF` (high), the desktop's amplitude and frequency colours, and `#A8BEFF` marks emphasis. Outside a clip, `#6178FD` marks the selected mode, `#FF66BF` is the bird, and `#FFBE00` a limit of this phone. These values and the ground `#272727` are in `frontend/src/styles/theme.style.ts`; the main ground `#18191A` is the sample apps' background.
 - **Type.** Inter, as on the desktop, with tabular figures for values. Nothing is smaller than 14, and text follows the system's size setting; the ring gives way before text does.
-- **Contrast** is at least 4.5:1, and 7:1 for small text. Targets are at least 48.
+- **Contrast.** Text has at least 4.5:1, and small text aims for 7:1. `#6178FD` and `#FF66BF` draw shapes and never text, because `#6178FD` reaches only 4.7:1 on `#18191A` and 4.0:1 on `#272727`; a label on `#6178FD` is near black. Targets are at least 48.
 - **Shell.** The system's own tab bar, sheets and back gesture; only the ring is custom.
 - **Motion.** Only the clip moves. Reduce Motion keeps the playhead and drops the rest.
 - **Screen readers.** The ring is one adjustable control that speaks its value.
@@ -82,19 +91,27 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 | Requirement | What it means for the design |
 | :--- | :--- |
 | Apple: an app works "without requiring installation of another app" ([4.2.3](https://developer.apple.com/app-store/review/guidelines/)) | Demos, Learn and This phone are complete without the desktop |
-| Apple: no "names, icons, or imagery of other mobile platforms" (2.3.10) | The iOS app and its store pictures never mention Android |
+| Apple: no "names, icons, or imagery of other mobile platforms", unless "specific, approved interactive functionality" needs them (2.3.10) | The iOS app and its store pictures never mention Android |
 | Apple and Google: a privacy policy link inside the app | It sits in Settings |
-| iOS asks before an app may use the local network, and offers no way to look up the answer ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) | Ask after a tap on Connect; explain first on a screen with one button, Continue; design "refused" and "nothing found" as their own states |
+| iOS asks before an app may use the local network, and offers no general way to look up the answer ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) | Ask after a tap on Connect; explain first on a screen with one button, Continue; design "refused" and "nothing found" as their own states |
 | iOS: receiving the desktop's UDP broadcast needs an entitlement that Apple grants on request (TN3179) | Typing the address is an equal way in. See the open question below |
 | Android 17: the same kind of permission, once the app targets API 37 ([local network permission](https://developer.android.com/privacy-and-security/local-network-permission)) | The Android explanation can be declined with "Not now" |
 | iOS reveals only whether haptics are supported and the limits of each parameter; Android reveals more, and much of it can be unknown | This phone shows what it gets, says what the system does not reveal, and has a test tap |
-| iPads have no haptics, and Apple wants iPhone apps to run on them (2.4.1) | A clear message instead of silent buttons |
+| Apple's Core Haptics does not play on iPads, and Apple wants iPhone apps to run there (2.4.1) | A clear message instead of silent buttons |
 
 ### Open Questions
 
-- **The computer's address.** Typing it is the way in when the phone finds nothing, but the desktop app shows its address nowhere, so people have to look it up in their computer's network settings. Showing it in the desktop's Devices panel would fix that. To be decided with the next question.
+- **The computer's address.** Typing it is the way in when the phone finds nothing, but the desktop app shows its address nowhere, so people have to look it up in their computer's network settings. [#110](https://github.com/basslet/haptics-studio/issues/110) shows it in the desktop's Devices panel.
 - **How phones find the desktop on iOS.** Either Apple grants the broadcast entitlement (see [#65](https://github.com/basslet/haptics-studio/issues/65)), or the desktop also advertises itself over Bonjour, which needs no grant but changes the desktop app. To be decided before the connect screen is final, in [#99](https://github.com/basslet/haptics-studio/issues/99).
 - **The store name.** An unrelated iPhone app called [Haptics Studio](https://apps.apple.com/us/app/haptics-studio/id1624792731) is already in the App Store, so this app may need another name there. To be decided before [#66](https://github.com/basslet/haptics-studio/issues/66).
+
+### Changes the Desktop Needs
+
+The existing messages cover following the desktop, live edits and picking a clip from the phone. These do not, and are [#110](https://github.com/basslet/haptics-studio/issues/110):
+
+- A trimmed clip reaches the phone whole, and a trim sends no update, so the phone would play the wrong end and show an old "last change".
+- Clip replies go to every paired phone, not only the one that asked.
+- The desktop stops announcing itself while a phone is connected and its Devices panel is closed, so a second phone finds nothing.
 
 ## How It Is Built
 
