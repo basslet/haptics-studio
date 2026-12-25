@@ -78,7 +78,7 @@ Once a host is selected, the companion app opens a Socket.IO connection:
 
 ```
 Companion ──── Socket.IO connect ────► desktop:9999
-               query: { deviceId, name, model, version }
+               query: { deviceId, name, model, version, protocol }
 
 ```
 
@@ -121,12 +121,20 @@ Once connected and authenticated, the desktop pushes project and clip data to th
 | `clip_update`       | desktop → device | Full clip: HapticData JSON, waveform SVG, markers, settings                          | Push edits in real time           |
 | `get_clip`          | device ↔ desktop | Request by clip ID → full clip data response                                         | On-demand clip fetch              |
 | `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI or binary buffer                       | Audio for synchronized playback   |
-| `get_ahap`          | device ↔ desktop | Request by clip ID → AHAP JSON (Apple Core Haptics format)                           | iOS haptic playback               |
-| `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
+| `get_ahap`          | device ↔ desktop | Request by clip ID (+ optional emphasis) → AHAP JSON (Apple Core Haptics format)     | iOS haptic playback               |
+| `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate, emphasis) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
 | `current_clip`      | desktop → device | `{ currentClipId }`                                                                  | Notify clip selection change      |
 | `set_current_clip`  | device → desktop | `{ clipId }`                                                                         | Change selection from device      |
 | `project_close`     | desktop → device | (empty)                                                                              | Notify project was closed         |
 | `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device |
+
+A reply goes to the device that asked. A device that connects with `protocol=2` in its query gets three replies the older apps cannot read:
+
+  * For a clip without haptics, or an ID the project does not have: the clip's ID and `null`, on `get_clip`, `get_current_clip`, `clip_update`, `get_ahap` and `get_android`.
+  * For a trimmed clip: its haptics up to the trim, and `trimAt` in seconds, so that the device can cut the sound. A trim is sent as a `clip_update`.
+  * For `get_ahap` and `get_android` with `emphasis: false`: a rendering without emphasis; the reply repeats the flag.
+
+`current_project` carries `protocol: 2`, so an app can tell an older desktop.
 
 Key data formats on the wire:
 

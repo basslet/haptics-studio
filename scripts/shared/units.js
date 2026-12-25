@@ -37,10 +37,27 @@ function cut(points, key, trimAt) {
   return kept;
 }
 
+const nothing = () => ({lengthMs: 0, amplitude: [], frequency: [], emphasis: []});
+
+// From 0 on, never back, at most an hour.
+const possible = (points) =>
+  points.every((p, i) => p.time >= (i ? points[i - 1].time : 0) && p.time <= 3600);
+
+const unit = (value) => Math.min(1, Math.max(0, value));
+
+const limited = ({emphasis, ...p}) => ({
+  ...p,
+  amplitude: unit(p.amplitude),
+  ...(emphasis && {emphasis: {amplitude: unit(emphasis.amplitude), frequency: unit(emphasis.frequency)}}),
+});
+
 function shape(haptic, trimAt) {
   const envelopes = haptic.signals.continuous.envelopes;
   let amplitude = envelopes.amplitude || [];
   let frequency = envelopes.frequency || [];
+  if (!possible(amplitude) || !possible(frequency)) return nothing();
+  amplitude = amplitude.map(limited);
+  frequency = frequency.map((p) => ({...p, frequency: unit(p.frequency)}));
   if (trimAt > 0) {
     amplitude = cut(amplitude, 'amplitude', trimAt);
     frequency = cut(frequency, 'frequency', trimAt);
@@ -48,7 +65,7 @@ function shape(haptic, trimAt) {
   const last = amplitude[amplitude.length - 1];
   const lengthMs = last ? Math.round(toMs(last.time)) : 0;
   if (lengthMs === 0) {
-    return {lengthMs: 0, amplitude: [], frequency: [], emphasis: []};
+    return nothing();
   }
   return {
     lengthMs,

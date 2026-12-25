@@ -42,6 +42,8 @@ const shapeRules = [
     settings({fixedStrength: true}), out([[0, 0], [200, 0], [200, 1], [1000, 1]])),
   onShape('full or nothing: a falling line', out([[0, 0.1], [1000, 0]]),
     settings({fixedStrength: true}), out([[0, 1], [800, 1], [800, 0], [1000, 0]])),
+  onShape('full or nothing: a line that leaves 2 % downwards steps at once', out([[0, 0.02], [1000, 0]]),
+    settings({fixedStrength: true}), out([[0, 1], [0, 0], [1000, 0]])),
   onShape('2 % is full', out([[0, 0.02], [1000, 0.02]]), settings({fixedStrength: true}), out([[0, 1], [1000, 1]])),
   onShape('under 2 % is nothing', out([[0, 0.019], [1000, 0.019]]),
     settings({fixedStrength: true}), out([[0, 0], [1000, 0]])),

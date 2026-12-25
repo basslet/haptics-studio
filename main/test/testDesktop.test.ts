@@ -246,11 +246,13 @@ describe('test desktop', () => {
     [first, second].forEach((socket, i) =>
       socket.onAny((event, payload) => got[i].push([event, payload])),
     );
-    // Both phones have all the server sent once a reply to each has arrived
+    // Both phones have all the server sent once the reply to one last request has
+    // reached them. One request only: its reply goes to both, and a second one
+    // would leave a reply behind that ends the next wait too early.
     const received = async (event: string) => {
-      await Promise.all(
-        [first, second].map(socket => ask(socket, 'metadata', {})),
-      );
+      const replies = [first, second].map(socket => next(socket, 'metadata'));
+      first.emit('metadata');
+      await Promise.all(replies);
       return got.map(messages => {
         const found = messages.filter(([name]) => name === event);
         messages.length = 0;
@@ -281,7 +283,6 @@ describe('test desktop', () => {
 
     first.emit('set_current_clip', {clipId: 'long'});
     const picked = [{currentClipId: 'long'}];
-    await ask(first, 'metadata');
     expect(await received('current_clip')).toEqual([picked, picked]);
 
     // An edit reaches each phone once, and a trim is not announced
