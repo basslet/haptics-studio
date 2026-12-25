@@ -120,8 +120,10 @@ class PlayerTest {
 
   @Test
   fun anEditOfOnlyTheSoundFileIsReadAgain() {
-    val screen = Screen(Mode.ONESHOT, clip("kick", 500))
-    screen.rig.player.update(clip("kick", 500))
+    val kick = clip("kick", 500)
+    val screen = Screen(Mode.ONESHOT, kick)
+    // The same clip: only the file behind it changed.
+    screen.rig.player.update(kick)
     assertEquals(2, screen.rig.prepared.count { it == "sound kick.wav" })
     assertEquals(2, screen.rig.prepared.count { it == "motor kick" })
     assertEquals(listOf("kick.wav"), screen.rig.released)
@@ -143,6 +145,36 @@ class PlayerTest {
     rig.player.simpler = null
     assertArrayEquals(intArrayOf(1, 200), rig.waveforms.last().amplitudes)
     assertEquals("the sound stays", 1, rig.prepared.count { it.startsWith("sound") })
+  }
+
+  @Test
+  fun choosingASimplerPhoneLeavesTheRunningPlay() {
+    val screen = Screen(Mode.ONESHOT, clip("kick", 500))
+    screen.press()
+    screen.rig.take()
+    screen.rig.player.simpler = Simpler.preset(Phone.BUDGET, Column.WAVEFORM)
+    assertEquals(emptyList<String>(), screen.rig.take())
+    screen.rig.advance(500)
+    assertEquals(1, screen.ended)
+  }
+
+  @Test
+  fun aPressWaitsForItsSoundBeforeAnythingStarts() {
+    val screen = Screen(Mode.ONESHOT, clip("kick", 500))
+    screen.press()
+    assertEquals(0, screen.rig.callsWhenReady)
+    assertEquals(START, screen.rig.take())
+  }
+
+  @Test
+  fun aSoundThatTurnsOutUnreadableLeavesTheHaptics() {
+    val screen = Screen(Mode.ONESHOT, clip("kick", 500))
+    screen.rig.unready.add("kick.wav")
+    screen.press()
+    assertEquals(listOf("motor play kick"), screen.rig.take())
+    assertFalse(screen.rig.player.hasSound.value)
+    screen.rig.advance(500)
+    assertEquals(1, screen.ended)
   }
 
   @Test
@@ -258,6 +290,15 @@ class PlayerTest {
     assertFalse(rig.player.isVolumeZero.value)
     rig.isVolumeZero = true
     rig.onVolumeChange?.invoke()
+    assertTrue(rig.player.isVolumeZero.value)
+  }
+
+  @Test
+  fun openingAClipReadsTheVolumeAgain() {
+    val rig = Rig()
+    assertFalse(rig.player.isVolumeZero.value)
+    rig.isVolumeZero = true
+    rig.player.open(clip("kick", 500))
     assertTrue(rig.player.isVolumeZero.value)
   }
 

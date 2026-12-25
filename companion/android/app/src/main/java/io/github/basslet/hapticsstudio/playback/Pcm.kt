@@ -33,38 +33,46 @@ private fun sampleBytes(encoding: Int) =
     }
 
 /**
- * Decodes the selected track of [extractor], of the given [format], up to [endSeconds]; `null` for
- * nothing to hear, or more channels than two.
+ * Decodes the selected track of [extractor], of the given [format], up to [endSeconds] and no
+ * further; `null` for nothing to hear, or more channels than two.
  */
-internal fun decode(extractor: MediaExtractor, format: MediaFormat, endSeconds: Double?): Pcm? {
+internal fun decode(extractor: MediaExtractor, format: MediaFormat, endSeconds: Double): Pcm? {
   val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
   try {
     codec.configure(format, null, null, 0)
     codec.start()
     val bytes = ByteArrayOutputStream()
-    drain(codec, extractor, bytes)
-    val out = codec.outputFormat
-    val rate = out.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-    val channels = out.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-    if (channels > 2) return null
-    val encoding =
-        if (out.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-          out.getInteger(MediaFormat.KEY_PCM_ENCODING)
-        } else {
-          AudioFormat.ENCODING_PCM_16BIT
-        }
-    val frameBytes = channels * sampleBytes(encoding)
-    val data = bytes.toByteArray()
-    var frames = data.size / frameBytes
-    if (endSeconds != null) frames = minOf(frames, (endSeconds * rate).toInt())
+    drain(codec, extractor, bytes, endSeconds)
+    val out = Output(codec.outputFormat)
+    if (out.channels > 2) return null
+    val frames = minOf(bytes.size() / out.frameBytes, (endSeconds * out.rate).toInt())
     if (frames <= 0) return null
-    return Pcm(data.copyOf(frames * frameBytes), rate, channels, encoding)
+    val data = bytes.toByteArray().copyOf(frames * out.frameBytes)
+    return Pcm(data, out.rate, out.channels, out.encoding)
   } finally {
     codec.release()
   }
 }
 
-private fun drain(codec: MediaCodec, extractor: MediaExtractor, into: ByteArrayOutputStream) {
+/** What the decoder says it gives. */
+private class Output(format: MediaFormat) {
+  val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+  val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+  val encoding =
+      if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+        format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+      } else {
+        AudioFormat.ENCODING_PCM_16BIT
+      }
+  val frameBytes = channels * sampleBytes(encoding)
+}
+
+private fun drain(
+    codec: MediaCodec,
+    extractor: MediaExtractor,
+    into: ByteArrayOutputStream,
+    endSeconds: Double,
+) {
   val info = MediaCodec.BufferInfo()
   var fed = false
   var empty = 0
@@ -82,6 +90,8 @@ private fun drain(codec: MediaCodec, extractor: MediaExtractor, into: ByteArrayO
     buffer.get(chunk)
     into.write(chunk)
     codec.releaseOutputBuffer(index, false)
+    val out = Output(codec.outputFormat)
+    if (into.size() >= endSeconds * out.rate * out.frameBytes) return
     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
   }
 }

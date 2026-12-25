@@ -106,6 +106,5 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.json)
   androidTestImplementation(libs.androidx.test.runner)
-  androidTestImplementation(libs.androidx.test.rules)
   androidTestImplementation(libs.androidx.test.junit)
 }

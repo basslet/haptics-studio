@@ -41,6 +41,12 @@ class Rig : Motor, Sound {
   val unreadable = mutableSetOf<String>()
   var soundStarts = true
 
+  /** Sounds that turn out unreadable only when a press waits for them. */
+  val unready = mutableSetOf<String>()
+
+  /** How many calls had been made when the last press waited for its sound. */
+  var callsWhenReady: Int? = null
+
   val player by lazy { Player(this, this) { ms, then -> timers.add(now + ms to then) } }
 
   override fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice? {
@@ -65,6 +71,11 @@ class Rig : Motor, Sound {
     prepared.add("sound $name")
     trims.add(trimAt)
     return object : SoundVoice {
+      override fun awaitReady(): Boolean {
+        callsWhenReady = calls.size
+        return name !in unready
+      }
+
       override fun play(everyMs: Int?, done: () -> Unit): Boolean {
         if (!soundStarts) return false
         calls.add("sound play $name${everyMs?.let { " every $it" } ?: ""}")
@@ -121,9 +132,9 @@ fun clip(
 }
 
 /** The Play screen as far as playing goes: [PlayLogic] in front of the [Player]. */
-class Screen(private val mode: Mode, clip: RenderedClip, soundMs: Int? = null) {
+class Screen(private var mode: Mode, private val clip: RenderedClip, soundMs: Int? = null) {
   val rig = Rig()
-  private val logic = PlayLogic(mode, clip.shape.lengthMs)
+  private var logic = PlayLogic(mode, clip.shape.lengthMs)
   var ended = 0
     private set
 
@@ -140,6 +151,13 @@ class Screen(private val mode: Mode, clip: RenderedClip, soundMs: Int? = null) {
   fun send(event: PlayEvent) {
     val command: Command = logic.on(event, rig.now) ?: return
     rig.player.perform(command, repeats = mode == Mode.LOOP)
+  }
+
+  /** As the screen does it: leave, then the new mode's own logic. */
+  fun change(to: Mode) {
+    send(PlayEvent.Leave)
+    mode = to
+    logic = PlayLogic(to, clip.shape.lengthMs)
   }
 
   fun press() = send(PlayEvent.Press())

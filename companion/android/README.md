@@ -91,7 +91,7 @@ and put it back.
 | `playback/HapticPlayer.kt` | Plays the waveform with `VibrationEffect.createWaveform` synced to its `.wav` audio. |
 | `playback/AudioCache.kt` | Caches clip audio downloaded from the desktop in the app's cache directory. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. No screen uses it yet. |
-| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, unplugged headphones and the media volume. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
 | `model/Models.kt` | Data models for the discovery endpoint, project, clips, and waveform. |

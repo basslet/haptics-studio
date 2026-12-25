@@ -99,13 +99,17 @@ class PlayModeTest {
     assertEquals(START + STOP + START + STOP, screen.rig.take())
   }
 
-  /** The screen sends the same `Leave` for each way but another clip, which the player sees. */
-  private fun leaving(way: String) {
-    for (mode in listOf(Mode.ONESHOT, Mode.HOLD, Mode.LOOP)) {
+  /**
+   * The screen sends the same `Leave` for each way but another clip, which the player sees. Who sends
+   * it is the screen's to show.
+   */
+  private fun leaving(way: String, leave: Screen.(Mode) -> Unit = { send(PlayEvent.Leave) }) {
+    for (mode in Mode.entries) {
       val screen = Screen(mode, clip("kick", 2000))
       screen.press()
-      screen.rig.take()
-      screen.send(PlayEvent.Leave)
+      if (mode == Mode.SCROLL) screen.send(PlayEvent.Turn(30.0))
+      assertEquals("$way, $mode", 2, screen.rig.take().size)
+      screen.leave(mode)
       assertEquals("$way, $mode", STOP, screen.rig.take())
       // Coming back: the same clip is opened again, and the finger lifts.
       screen.rig.player.open(clip("kick", 2000))
@@ -116,7 +120,9 @@ class PlayModeTest {
     }
   }
 
-  @Test fun anotherModeStops() = leaving("another mode")
+  @Test
+  fun anotherModeStops() =
+      leaving("another mode") { from -> change(Mode.entries[(from.ordinal + 1) % Mode.entries.size]) }
 
   @Test fun anotherTabStops() = leaving("another tab")
 

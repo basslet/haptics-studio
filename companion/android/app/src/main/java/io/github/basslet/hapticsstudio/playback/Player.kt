@@ -90,6 +90,8 @@ class Player(
             .associate { it.id to (before[it.id]?.takeIf { old -> old.clip == it } ?: load(it)) }
     retire(before.values)
     soundThere.value = ready[clip.id]?.sound != null
+    // Not every way the volume changes is reported.
+    volumeZero.value = sound.isVolumeZero
   }
 
   /**
@@ -113,9 +115,11 @@ class Player(
     val number = ++playNumber
     running = next
     waiting.addAll(Half.entries)
+    // Before the motor starts, so that haptics and sound begin together.
+    val voice = next.sound?.takeIf { it.awaitReady() }
+    soundThere.value = voice != null
     next.motor?.play(repeats)
-    val heard =
-        next.sound?.play(if (repeats) lengthMs else null) { over(Half.SOUND, number) } == true
+    val heard = voice?.play(if (repeats) lengthMs else null) { over(Half.SOUND, number) } == true
     if (repeats) return
     // A clip is as long as its haptics, also where there is no motor.
     wait(lengthMs) { over(Half.HAPTICS, number) }
@@ -164,7 +168,6 @@ class Player(
     old.mapNotNull { it.sound }.filterNot { it in kept }.forEach { it.release() }
   }
 
-  // shortcut: decodes on the main thread; move off it if opening a clip is felt to stall.
   private fun load(clip: RenderedClip) =
       Ready(
           clip,

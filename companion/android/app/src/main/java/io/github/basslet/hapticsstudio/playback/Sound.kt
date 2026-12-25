@@ -7,7 +7,10 @@
 
 package io.github.basslet.hapticsstudio.playback
 
-/** A sound file: a path in the app's assets, or one on the phone. */
+/**
+ * A sound file: a path in the app's assets, or one on the phone. A file is replaced as a whole
+ * (written beside it and renamed over it) and never rewritten: a long sound is read while it plays.
+ */
 data class SoundSource(val path: String, val inAssets: Boolean)
 
 /** What [Player] asks of the loudspeaker. */
@@ -20,13 +23,17 @@ interface Sound {
   var onVolumeChange: (() -> Unit)?
 
   /**
-   * Gets a sound ready to be pressed, ending at [trimAt] seconds, for a clip [lengthMs] long;
-   * `null` when it cannot be read.
+   * Gets a sound ready to be pressed, ending at [trimAt] seconds (`null` or 0 is no trim), for a
+   * clip [lengthMs] long; `null` when it cannot be read. It does not wait for the sound to be
+   * decoded.
    */
   fun prepare(source: SoundSource, trimAt: Double?, lengthMs: Int): SoundVoice?
 }
 
 interface SoundVoice {
+  /** Waits until a press can be heard; `false` when the sound turns out unreadable. */
+  fun awaitReady(): Boolean = true
+
   /**
    * From the beginning. With [everyMs] it repeats with that period, cut or filled with silence;
    * without it [done] follows once it has been heard. `false` when it cannot play now.

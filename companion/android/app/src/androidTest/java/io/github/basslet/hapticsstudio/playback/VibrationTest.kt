@@ -28,10 +28,14 @@ class VibrationTest {
   /**
    * The lines of the app's vibrations that are over, one per vibration. Their layout differs
    * between Android versions; the status and the played steps are in each.
+   *
+   * The system keeps every step of the large waveforms of the tests below, megabytes that grow with
+   * each run. Their lines are dropped first, or one reading takes seconds.
    */
   private fun over(): List<String> =
       Device.shell("dumpsys vibrator_manager")
-          .lines()
+          .lineSequence()
+          .filter { it.length < LONGEST_LINE }
           .map { it.trim() }
           .filter {
             Device.context.packageName in it &&
@@ -39,6 +43,7 @@ class VibrationTest {
                 Regex("finished|cancelled|ignored", RegexOption.IGNORE_CASE).containsMatchIn(it)
           }
           .distinct()
+          .toList()
 
   /** Runs one mode on a demo, Rain of four seconds by default, and returns what the system lists. */
   private fun play(
@@ -69,12 +74,15 @@ class VibrationTest {
         }
         player.open(clip)
       }
-      act(send)
-      if (mode == Mode.ONESHOT) Device.until("ended", 8000) { ended }
-      Device.until("$expected vibrations", 8000) { (over().toSet() - before).size >= expected }
-      lines = (over() - before)
-      Device.onMain { player.close() }
-      sound.close()
+      try {
+        act(send)
+        if (mode == Mode.ONESHOT) Device.until("ended", 8000) { ended }
+        Device.until("$expected vibrations", 20_000) { (over().toSet() - before).size >= expected }
+        lines = (over() - before)
+      } finally {
+        Device.onMain { player.close() }
+        sound.close()
+      }
     }
     lines.forEach { Log.i(TAG, "$mode: $it") }
     assertEquals(lines.joinToString("\n"), expected, lines.size)
@@ -147,7 +155,7 @@ class VibrationTest {
             }
             .single()
     assertTrue(line, line.has("cancelled"))
-    assertTrue(line, line.has("repeat"))
+    assertTrue(line, line.has("repeat=0"))
   }
 
   @Test
@@ -175,12 +183,15 @@ class VibrationTest {
         player.onEnded = { ended = true }
         player.open(kick)
       }
-      activity.moveToState(Lifecycle.State.CREATED)
-      Device.shell("input keyevent KEYCODE_HOME")
-      Device.onMain { player.perform(Command.START, repeats = false) }
-      Device.until("ended") { ended }
-      Device.onMain { player.close() }
-      sound.close()
+      try {
+        activity.moveToState(Lifecycle.State.CREATED)
+        Device.shell("input keyevent KEYCODE_HOME")
+        Device.onMain { player.perform(Command.START, repeats = false) }
+        Device.until("ended") { ended }
+      } finally {
+        Device.onMain { player.close() }
+        sound.close()
+      }
     }
   }
 
@@ -234,5 +245,6 @@ class VibrationTest {
 
   private companion object {
     const val TAG = "VibrationTest"
+    const val LONGEST_LINE = 100_000
   }
 }

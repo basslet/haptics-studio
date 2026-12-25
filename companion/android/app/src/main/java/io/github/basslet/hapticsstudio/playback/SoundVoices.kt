@@ -10,8 +10,14 @@ package io.github.basslet.hapticsstudio.playback
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaExtractor
 import android.media.MediaPlayer
 import android.os.Handler
+import android.os.SystemClock
+import android.util.Log
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.FutureTask
 
 /** What every sound does around its playing: the audio focus, and the timers of one play. */
 internal abstract class Voice(
@@ -33,6 +39,9 @@ internal abstract class Voice(
   /** A play that is not repeated has been heard. What still leaves the speaker is not cut. */
   protected open fun finish() = Unit
 
+  /** What is still to be heard when the time of a play is up. */
+  protected open fun leftMs(): Int = 0
+
   protected abstract fun free()
 
   override fun play(everyMs: Int?, done: () -> Unit): Boolean {
@@ -40,13 +49,20 @@ internal abstract class Voice(
     if (!focus.request()) return false
     val heardMs = begin(everyMs)
     if (everyMs == null) {
-      after(heardMs) {
+      whenHeard(heardMs) {
         finish()
         focus.abandon()
         done()
       }
     }
     return true
+  }
+
+  protected fun whenHeard(ms: Int, then: () -> Unit) {
+    after(ms) {
+      val left = leftMs()
+      if (left > 0) whenHeard(left, then) else then()
+    }
   }
 
   protected fun after(ms: Int, run: () -> Unit) {
@@ -95,7 +111,10 @@ internal class TrackVoice(
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
     // A static track takes its whole buffer before the first play, silence included.
-    track.write(pcm.data.copyOf(frames * pcm.frameBytes), 0, frames * pcm.frameBytes)
+    val bytes = frames * pcm.frameBytes
+    val written = track.write(pcm.data.copyOf(bytes), 0, bytes)
+    if (written != bytes) track.release()
+    check(written == bytes) { "the track did not take the sound" }
   }
 
   private fun frames(ms: Int) = (ms.toLong() * rate / 1000).toInt()
@@ -124,6 +143,55 @@ internal class TrackVoice(
   override fun free() = track.release()
 }
 
+/**
+ * A decoded sound, ready once [worker] has made it. A press that comes sooner waits for it, or
+ * makes it itself when [worker] has not begun. [extractor] is closed when it has been made.
+ */
+internal class DecodedVoice(
+    private val worker: ExecutorService,
+    extractor: MediaExtractor,
+    make: () -> TrackVoice?,
+) : SoundVoice {
+  @Volatile private var released = false
+  private val task = FutureTask {
+    try {
+      if (released) null else make()
+    } finally {
+      extractor.release()
+    }
+  }
+
+  init {
+    worker.execute(task)
+  }
+
+  /** Waits for it; `null` when the sound cannot be read. */
+  fun track(): TrackVoice? {
+    task.run()
+    return try {
+      task.get()
+    } catch (e: ExecutionException) {
+      Log.w("DecodedVoice", "A sound cannot be read: ${e.cause?.javaClass?.simpleName}")
+      null
+    }
+  }
+
+  override fun awaitReady() = track() != null
+
+  override fun play(everyMs: Int?, done: () -> Unit) = track()?.play(everyMs, done) == true
+
+  override fun stop() {
+    // What is not made yet does not play.
+    if (task.isDone) track()?.stop()
+  }
+
+  override fun release() {
+    released = true
+    val free = Runnable { track()?.release() }
+    if (worker.isShutdown) free.run() else worker.execute(free)
+  }
+}
+
 /** A long sound, decoded as it plays. */
 internal class StreamVoice(
     private val player: MediaPlayer,
@@ -132,10 +200,18 @@ internal class StreamVoice(
     handler: Handler,
 ) : Voice(focus, handler) {
   override fun begin(everyMs: Int?): Int {
+    val start = SystemClock.uptimeMillis()
     restart()
-    if (everyMs != null) repeat(everyMs)
+    if (everyMs != null) turn(start, everyMs, 1)
     return heardMs
   }
+
+  /** Where it is in the file, and whether it moves, for the tests. */
+  val position: Int
+    get() = player.currentPosition
+
+  val isPlaying: Boolean
+    get() = player.isPlaying
 
   private fun restart() {
     player.seekTo(0)
@@ -143,17 +219,26 @@ internal class StreamVoice(
   }
 
   // shortcut: a timer in the app repeats a sound over 30 s, so it may drift from the haptics the
-  // system repeats. Stream through an AudioTrack if that is heard.
-  private fun repeat(everyMs: Int) {
-    after(everyMs) {
-      restart()
-      repeat(everyMs)
-    }
+  // system repeats, and each turn starts a little late. Stream through an AudioTrack if that is
+  // heard.
+  private fun turn(start: Long, everyMs: Int, next: Int) {
+    if (heardMs < everyMs) whenHeard(heardMs, ::halt)
+    // Counted from the start, so that one late turn does not shift those after it.
+    handler.postAtTime(
+        {
+          restart()
+          turn(start, everyMs, next + 1)
+        },
+        this,
+        start + next.toLong() * everyMs)
   }
 
   override fun halt() {
     if (player.isPlaying) player.pause()
   }
+
+  /** It starts a little late, so the player, not the clock, says how far it is. */
+  override fun leftMs() = if (player.isPlaying) heardMs - player.currentPosition else 0
 
   /** A trimmed sound ends before its file does. */
   override fun finish() {

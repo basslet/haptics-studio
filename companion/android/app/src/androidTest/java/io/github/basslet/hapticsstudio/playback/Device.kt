@@ -41,6 +41,8 @@ object Device {
     while (!done()) {
       check(System.currentTimeMillis() < end) { "waited for $what" }
       Thread.sleep(20)
+      // What the main thread wrote is seen after it has been waited for.
+      onMain {}
     }
   }
 }
