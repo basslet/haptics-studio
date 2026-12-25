@@ -396,7 +396,7 @@
     "serialize-javascript": "^7.0.5",
     "flatted": "^3.4.2",
     "ws": "^8.23.0",
-    "cross-spawn": "^7.1.0",
+    "cross-spawn": "^7.1.1",
     "**/axios/**/form-data": "4.0.6",
     "js-yaml": "^4.3.2",
     "@tootallnate/once": "^2.0.1",
