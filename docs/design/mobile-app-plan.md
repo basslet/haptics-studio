@@ -23,8 +23,9 @@ Yes, and it stays as it is. Checked on 2026-12-25 with the SDK at `03b22a1` by r
 
 What follows for an Android phone with envelopes:
 
-- "As designed" is the envelope, so the ring shows no emphasis dots there, and the emphasis switch is fixed to off, like every setting a method cannot do.
-- **A clip made only of emphasis plays as a waveform,** because its envelope is silent. That is 7 of the 123, the clip of the Emphasis lesson among them.
+- "As designed" plays the envelope. Its ring still draws the clip as it was designed, dots and colours included, on every phone; what this phone leaves out is said in words beside the length, "without emphasis". Only the ring of a simulated phone is drawn as it plays.
+- In the simulation, Envelope fixes the emphasis switch to off, like every setting a method cannot do.
+- **A clip made only of emphasis plays as a waveform:** one whose envelope never reaches 2 % strength. That is 7 of the 123, the clip of the Emphasis lesson among them.
 - A clip that does not fit plays as a waveform too. Android promises [16 points](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) per envelope, and 73 of the 123 clips fit into that; a phone may allow more.
 
 On a phone without envelopes, Mid-range changes nothing. It is shown, not selectable, with "This is what your phone does".
@@ -47,7 +48,7 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 
 - Screens are checked at these sizes, in points or dp: 375 by 667 (small phone), 390 by 844 (the mockups), 466 by 678 (iPhone Duo folded), 951 by 669 (iPhone Duo unfolded), 841 by 701 (Android unfolded), and once with the largest text size.
 
-**How long a clip is.** A clip is as long as its haptics; that is the ring and the length shown. In One-shot and Hold its sound plays to its own end. In Loop both repeat with the length of the haptics, so the sound is cut or filled with silence; otherwise the two drift apart, because in 42 of the 90 sample clips whose sound was measured they differ by more than 10 ms, and by up to 1.6 s. A trimmed clip ends at its trim, sound included. Only the open clip and its neighbours are decoded: 10 minutes of stereo sound take about 100 MB.
+**How long a clip is.** A clip is as long as its haptics; that is the ring and the length shown. In One-shot and Hold its sound plays to its own end, and the clip has `ended` only when both are over; until then a release in Hold, a finger on a playing one-shot and leaving Play stop both. In Loop both repeat with the length of the haptics, so the sound is cut or filled with silence; otherwise the two drift apart, because in 42 of the 90 sample clips whose sound was measured they differ by more than 10 ms, and by up to 1.6 s. A trimmed clip ends at its trim, sound included. Only the open clip and its neighbours are decoded, and sounds over 30 s are streamed.
 
 ## Units
 
@@ -81,7 +82,7 @@ A changed rule changes `expected/` first; then both apps fail until they follow.
 
 ## Messages From the Desktop
 
-The older sample apps and the Quest app keep working.
+An app that knows the new replies says `protocol=2` when it connects, and only such an app gets them. The older sample apps and the Quest app get the replies of today, because the Quest app would write a `null` into its clip file. The first and the last two rows are for everyone.
 
 | Message | Today | After |
 | :--- | :--- | :--- |
@@ -90,7 +91,7 @@ The older sample apps and the Quest app keep working.
 | The same for a trimmed clip | the whole clip, the trim not mentioned | haptics up to the trim, and `trimAt`, so the phone can cut the sound; a trim is announced like any other edit |
 | `get_ahap`, `get_android` | emphasis always in | `emphasis: false` leaves it out; the reply repeats the flag |
 | `set_current_clip` from a phone | reaches the other phones only through the desktop's window | the server tells the other phones itself |
-| `current_project` | no version | `protocol: 2`, so the app can tell an older desktop and say so |
+| `current_project` | no version | `protocol: 2` from the desktop too, so the app can tell an older desktop and say so |
 
 ## Parts
 
@@ -98,16 +99,16 @@ Each part is one pull request into `integration/mobile-app`, small enough to be 
 
 | # | Part | Needs | Done when |
 | :--- | :--- | :--- | :--- |
-| 1 | **Shared clips, expected results, CI** ([#101](https://github.com/basslet/haptics-studio/issues/101)) | | The script writes the same files twice in a row; fewer than 10 demos, each with sound; the clips of the lessons; cases for 50 ms, 30 s, 45 s and empty clips; CI builds and tests both apps |
-| 2 | **Desktop messages and a test desktop** ([#110](https://github.com/basslet/haptics-studio/issues/110), 1 and 2) | | A test for each row above; a script that runs the desktop's real server without a window, on a port of its own, with a fixed pairing code and commands to edit, trim, select, stop and start; it fails when the port is taken |
+| 1 | **Shared clips, expected results, CI** ([#101](https://github.com/basslet/haptics-studio/issues/101)) | | The script writes the same files twice in a row; fewer than 10 demos, each with sound; the clips of the lessons; cases for 50 ms, 30 s, 45 s and empty clips, and for a sound longer than its haptics; both apps have a test target, and CI builds and tests them |
+| 2 | **Desktop messages and a test desktop** ([#110](https://github.com/basslet/haptics-studio/issues/110), 1 and 2) | | A test for each row above; a script that runs the desktop's real server without a window, on a port of its own, with a fixed pairing code commands to edit, trim, select, stop and start, and a switch that makes it answer like an older desktop; it fails when the port is taken |
 | 3 | **Desktop: address and second phone** (#110, 3 and 4) | | The Devices panel shows the address; the announcement goes on while a phone is connected |
 | i1, a1 | **Foundations:** the five pure units, constants, colours | 1 | Every expected result passes on the platform |
 | i2, a2 | **Playback:** `Player`, `Motor`, `Sound`, `ClipLibrary` ([#102](https://github.com/basslet/haptics-studio/issues/102), [#105](https://github.com/basslet/haptics-studio/issues/105)) | i1, a1 | With a recorded motor: every row of "Play modes" and every way of leaving Play gives the right calls in the right order; a demo plays without network; no motor at all is no error |
-| i3, a3 | **Connection:** `Desktop`, pairing code, typed address, reconnecting | i1, a1, 2 | Against the test desktop: pair, receive, edit, trim, follow and pick a clip with two phones, server stopped and back, an older server |
-| i4, a4 | **Play screen:** ring, modes, clip list, swipe, simpler phone, unfolded layout ([#103](https://github.com/basslet/haptics-studio/issues/103), [#106](https://github.com/basslet/haptics-studio/issues/106)) | i2, a2 | Pictures `Play-*`, `Short*`, `Long*`, `Simpler*`, `Fold`; leaving Play stops the clip, turning and folding do not; changed settings of the simpler phones survive a restart |
+| i3, a3 | **Connection:** `Desktop`, pairing code, typed address, reconnecting | i1, a1, 2 | The app takes a port as a launch argument. Against the test desktop: pair, receive, edit, trim, follow and pick a clip with two phones, server stopped and back, an older server |
+| i4, a4 | **Play screen:** ring, modes, clip list, swipe, simpler phone, unfolded layout ([#103](https://github.com/basslet/haptics-studio/issues/103), [#106](https://github.com/basslet/haptics-studio/issues/106)) | i2, a2 | Pictures `Play-*`, `Short*`, `Long*`, `Simpler*` (on Android without Envelope until a7), `Fold`; leaving Play stops the clip, turning and folding do not; changed settings of the simpler phones survive a restart |
 | i5, a5 | **First start and connecting** | i3, i4, a3, a4 | Pictures `Start*`, `Connect-*`, `Paired-*`; permission refused and nothing found |
 | i6, a6 | **Learn, Settings, This phone** ([#104](https://github.com/basslet/haptics-studio/issues/104), [#107](https://github.com/basslet/haptics-studio/issues/107)) | i4, a4 | Pictures `Learn*`, `Settings*`, `Phone-*`, with the network off; an iPad says it has no haptics |
-| a7 | **Android envelopes** | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes. Not in `main` by then: a7 is left out, and every Android phone plays waveforms |
+| a7 | **Android envelopes** | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes; `get_android_pwle` follows the table above; picture `Simpler-Android`. Not in `main` by then: a7 is left out, and every Android phone plays waveforms |
 | 4 | **Test round and documentation** ([#108](https://github.com/basslet/haptics-studio/issues/108)) | all | See below |
 
 Every screen part also has: VoiceOver or TalkBack can do everything a finger can, the largest text cuts nothing off, and Reduce Motion is followed.
@@ -142,8 +143,8 @@ After the test round and before `main`, the whole branch is read as one change, 
 
 Inputs the design does not mention. Each has a test in the part named.
 
-1. **A 10-minute clip on Android** is about 60,000 waveform steps, and Android limits what one call may carry. It plays or says that it cannot; it never crashes the app (a2).
-2. **An edit arrives while its clip plays.** The running play ends as it began; the next press, or the next repeat in Loop, plays the edit (i3, a3).
+1. **A 10-minute clip on Android** is about 60,000 waveform steps, and Android limits what one call may carry. Its sound takes 100 MB decoded, so it is streamed, not decoded ahead. It plays or says that it cannot; it never crashes the app (a2, and the sound in i2 too).
+2. **An edit arrives while its clip plays.** The running play ends as it began; the next press plays the edit, in Loop too (i3, a3).
 3. **A call, an alarm or unplugged headphones** interrupt a clip. It stops, and the next press works again; on iOS the haptic engine has to be started anew (i2, a2).
 4. **Sound the phone cannot read,** or none. The haptics play, and the app says "no sound" (i2, a2).
 5. **Two fingers:** the second never starts a second play or keeps the first one running (i1, a1).
@@ -151,7 +152,7 @@ Inputs the design does not mention. Each has a test in the part named.
 ## Decided for This Build
 
 - The build does not wait for #100. What it could change are constants, or `Motor` and `Sound` behind their interface.
-- Sound is decoded before a clip can be pressed. The Android sample app starts the sound and waits 170 ms before it vibrates; the app must not, because a press answers at once. Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
+- Sound is ready before a clip can be pressed. The Android sample app starts the sound and waits 170 ms before it vibrates; the app must not, because a press answers at once. Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
 - In Loop, the system repeats the clip, not a timer in the app. Whether an iPhone starts a clip's curves anew on each repeat was not found in Apple's documentation, so the test round checks it.
 - On an iPhone the first connection may need a typed address: finding the desktop needs an entitlement from Apple.
 - The privacy policy has no address yet. Until it has one, Settings leaves the link out, and [#66](https://github.com/basslet/haptics-studio/issues/66) needs it.
