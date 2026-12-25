@@ -23,6 +23,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The real [SystemSound]: what it reads, when it reports, and what the system tells it. */
@@ -268,7 +269,8 @@ class SystemSoundTest {
   fun unpluggedHeadphonesAreAnInterruption() {
     var interrupted = false
     Device.onMain { sound.onInterrupted = { interrupted = true } }
-    // Only the system may send it, so root does.
+    // Only the system may send it, so root does; a phone has none.
+    assumeTrue("needs root", Device.shell("which su").isNotBlank())
     Device.shell("su 0 am broadcast -a android.media.AUDIO_BECOMING_NOISY")
     Device.until("the interruption") { interrupted }
   }

@@ -69,7 +69,7 @@ results.
 
 The tests in `app/src/androidTest` need an emulator or a phone. They play through the real motor and
 sound and read the app's vibrations from `dumpsys vibrator_manager`, and they change the media volume
-and put it back.
+and put it back. The test about unplugged headphones needs root and is skipped where there is none.
 
 ```bash
 ./gradlew connectedDebugAndroidTest
