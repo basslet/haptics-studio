@@ -108,6 +108,14 @@ data class AndroidWaveform(
     val amplitudes: IntArray,
     val timings: LongArray,
 ) {
+  /** By content: an edit that changes nothing is told apart from one that does. */
+  override fun equals(other: Any?): Boolean =
+      other is AndroidWaveform &&
+          amplitudes.contentEquals(other.amplitudes) &&
+          timings.contentEquals(other.timings)
+
+  override fun hashCode(): Int = 31 * amplitudes.contentHashCode() + timings.contentHashCode()
+
   companion object {
     fun fromJson(data: JSONObject): AndroidWaveform {
       val amplitudesArray = data.optJSONArray("amplitudes")
