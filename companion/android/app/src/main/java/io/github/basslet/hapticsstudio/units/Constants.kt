@@ -1,0 +1,28 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.units
+
+/** The values the build plan names; phone tests may change them. */
+object Constants {
+  const val barCount = 72
+  const val barsPerDot = 3
+  /** A full turn of the ring for a clip shorter than this, except in Loop. */
+  const val shortTurnMs = 1000
+  const val minLitMs = 300
+  /** Tap or hold on a playing one-shot: a shorter touch starts it again. */
+  const val holdToStopMs = 400
+  /** From this length on, a press on a playing one-shot stops it. */
+  const val stoppableLengthMs = 1000
+  const val scrollStepsPerTurn = 12
+  const val minHitGapMs = 50
+  /** How far a swipe on the clip name goes, in dp. */
+  const val swipeDistance = 40
+  const val minRangeWidthPercent = 10
+  /** "Full or nothing" switches at this strength, 0 to 1. */
+  const val fullStrengthFrom = 0.02
+}

@@ -22,8 +22,8 @@ val copyAssets = tasks.register<Sync>("copyAssets") {
 tasks.named("preBuild") { dependsOn(copyAssets) }
 
 android {
-  namespace = "com.example.hapticsstudio"
-  compileSdk = 35
+  namespace = "io.github.basslet.hapticsstudio"
+  compileSdk = 36
 
   sourceSets["main"].assets.srcDir(sharedAssets)
   sourceSets["test"].resources.srcDir(rootDir.resolve("../shared/expected"))
@@ -31,7 +31,7 @@ android {
   defaultConfig {
     applicationId = "io.github.basslet.hapticsstudio.companion"
     minSdk = 31
-    targetSdk = 35
+    targetSdk = 36
     // The release workflow passes its run number, so each release installs over the one before.
     versionCode = project.findProperty("versionCode")?.toString()?.toInt() ?: 1
     versionName = "1.0.0"
@@ -70,7 +70,10 @@ android {
     // What the tests read as assets is what goes into the APK.
     unitTests.all {
       it.inputs.files(copyAssets)
+      // The tests of the words read them from the file.
+      it.inputs.file("src/main/res/values/strings.xml")
       it.systemProperty("assetsDir", sharedAssets.get().asFile.path)
+      it.systemProperty("expectedDir", rootDir.resolve("../shared/expected").path)
     }
   }
 
