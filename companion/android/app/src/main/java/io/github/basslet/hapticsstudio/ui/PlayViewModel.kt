@@ -30,17 +30,20 @@ class PlayViewModel(application: Application) : AndroidViewModel(application) {
 
   private val app = application.getSharedPreferences("app", Context.MODE_PRIVATE)
 
+  private val library = ClipLibrary(application.assets)
+
   val model =
       PlayModel(
           Player(SystemMotor(application), sound),
           SimplerPhones({ preferences.getString(it, null) }) { key, value ->
             preferences.edit { if (value == null) remove(key) else putString(key, value) }
           },
-          listOf(ClipSection(null, ClipLibrary(application.assets).demos)),
+          listOf(ClipSection(null, library.demos)),
           SystemClock::uptimeMillis,
       ) { ms, then ->
         main.postDelayed(then, ms.toLong())
       }
+          .also { it.library = library.demos + library.lessons }
 
   val welcome =
       Welcome(

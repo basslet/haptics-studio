@@ -25,8 +25,11 @@ enum class Tab { PLAY, LEARN, SETTINGS }
 
 enum class Panel { CLIPS, SIMPLER, CONNECT, PAIR }
 
-/** Which button plays: the ring on Play, or one of the two in the simpler phone's panel. */
-enum class Trigger { PLAY, DESIGNED, SIMPLER }
+/**
+ * Which button plays: the ring on Play, one of the two in the simpler phone's panel, or one of a
+ * lesson, the test tap or the first screen.
+ */
+enum class Trigger { PLAY, DESIGNED, SIMPLER, LESSON }
 
 /** A group of the clip list; the demos are one without a title. */
 data class ClipSection(val title: String?, val clips: List<RenderedClip>)
@@ -65,6 +68,7 @@ class PlayModel(
       if (value == tabState) return
       leave()
       tabState = value
+      restage()
     }
 
   private var panelState by mutableStateOf<Panel?>(null)
@@ -77,6 +81,46 @@ class PlayModel(
       panelState = value
       if (before == Panel.PAIR || value == Panel.PAIR) onWayIn?.invoke(value == Panel.PAIR)
     }
+
+  private var learnPathState by mutableStateOf(emptyList<LearnRoute>())
+
+  /** The screens over the cards of Learn. */
+  var learnPath: List<LearnRoute>
+    get() = learnPathState
+    set(value) {
+      learnPathState = value
+      restage()
+    }
+
+  private var settingsPathState by mutableStateOf(emptyList<SettingsRoute>())
+
+  /** The screens over the rows of Settings. */
+  var settingsPath: List<SettingsRoute>
+    get() = settingsPathState
+    set(value) {
+      settingsPathState = value
+      restage()
+    }
+
+  private var atStartState by mutableStateOf(false)
+
+  /** The first screen shows. */
+  var isAtStart: Boolean
+    get() = atStartState
+    set(value) {
+      atStartState = value
+      restage()
+    }
+
+  /** The demos and lesson clips the app carries, whatever Play has. */
+  var library: List<RenderedClip> = emptyList()
+
+  /** The clips of the screen that shows, in place of Play's; see `Stage.kt`. */
+  internal var staged: List<RenderedClip> = emptyList()
+
+  /** The one of [staged] whose button was pressed last. */
+  var stagedId by mutableStateOf<String?>(null)
+    internal set
 
   var sections by mutableStateOf(sections)
     private set
@@ -107,6 +151,9 @@ class PlayModel(
 
   /** Debug builds may say otherwise, for a picture. */
   var hasHaptics by mutableStateOf(player.hasHaptics)
+    internal set
+
+  var hasFrequency by mutableStateOf(player.hasFrequency)
     internal set
 
   /** Debug builds may say what the volume is, for a picture. */
@@ -160,7 +207,7 @@ class PlayModel(
     val there = sections.flatMap { it.clips }
     // A clip that is gone from the list is none.
     val id = there.find { it.id == open }?.id ?: there.firstOrNull()?.id
-    if (id != openId) leave()
+    if (id != openId) leavePlay()
     this.sections = sections
     this.project = project
     if (id != openId) select(id) else ready()
@@ -169,7 +216,7 @@ class PlayModel(
   fun open(id: String) {
     if (clips.none { it.id == id }) return
     if (id != openId) {
-      leave()
+      leavePlay()
       select(id)
     }
     // Also for the clip that is shown: the desktop may have none open.
@@ -185,13 +232,14 @@ class PlayModel(
 
   private fun select(id: String?) {
     openId = id
-    logics.clear()
+    logics.keys.removeAll { it != Trigger.LESSON }
     gapMs = null
     ready()
   }
 
-  /** Hands the open clip and its neighbours to the player, ahead of a press. */
-  private fun ready() {
+  /** Hands what shows, or the open clip and its neighbours, to the player ahead of a press. */
+  internal fun ready() {
+    staged.find { it.id == stagedId }?.let { return player.open(it, staged) }
     val clips = clips
     val index = clips.indexOfFirst { it.id == openId }
     if (index < 0) return
@@ -224,7 +272,7 @@ class PlayModel(
   /** The clip as it is drawn for a button: as it plays. */
   fun shape(clip: RenderedClip, on: Trigger): Shape {
     val settings = phones.active
-    return if (on == Trigger.DESIGNED || settings == null) clip.shape
+    return if (on == Trigger.DESIGNED || on == Trigger.LESSON || settings == null) clip.shape
     else Simpler.shape(clip.shape, settings)
   }
 
@@ -234,10 +282,16 @@ class PlayModel(
   }
 
   /** While its ring is lit, a play shows the clip it started with, also after an edit. */
-  fun shownClip(on: Trigger): RenderedClip? = lit?.takeIf { it.on == on }?.clip ?: clip
+  fun shownClip(on: Trigger): RenderedClip? = lit?.takeIf { it.on == on }?.clip ?: clipOf(on)
 
   /** The panel's buttons have no ring to drag: in Scroll they play once. */
-  fun modeOf(on: Trigger) = if (on != Trigger.PLAY && mode == Mode.SCROLL) Mode.ONESHOT else mode
+  fun modeOf(on: Trigger) =
+      when {
+        // A lesson and the test tap play once, whatever Play is set to.
+        on == Trigger.LESSON -> Mode.ONESHOT
+        on != Trigger.PLAY && mode == Mode.SCROLL -> Mode.ONESHOT
+        else -> mode
+      }
 
   /** How long the last bars stay lit after [lit]'s play has ended. */
   internal fun litLeftMs(): Long {

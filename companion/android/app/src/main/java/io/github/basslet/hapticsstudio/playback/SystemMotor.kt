@@ -56,6 +56,9 @@ class SystemMotor(
 
   constructor(context: Context) : this(vibrator(context))
 
+  // A waveform carries strengths and times only.
+  override val hasFrequency = false
+
   override fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice? {
     if (!isAvailable || lengthMs <= 0) return null
     val wave = fitted(waveform, lengthMs, hasAmplitudeControl)
