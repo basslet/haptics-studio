@@ -41,6 +41,10 @@ fun setting(table: String, name: String, value: String, run: () -> Unit) {
     Device.shell("settings put $table $name $value")
     run()
   } finally {
+    // A running app is not told of a deleted scale and keeps the last one: say 1 first.
+    if (before == "null" && name == "animator_duration_scale") {
+      Device.shell("settings put $table $name 1")
+    }
     if (before == "null") Device.shell("settings delete $table $name")
     else Device.shell("settings put $table $name $before")
   }

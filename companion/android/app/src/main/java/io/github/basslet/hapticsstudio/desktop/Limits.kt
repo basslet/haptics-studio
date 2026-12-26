@@ -51,6 +51,12 @@ object Timing {
   /** A pick the desktop does not report back is forgotten after this. */
   const val PICK_MS = 5000
 
+  /** Looking this long without an answer, the app says that no computer was found. */
+  const val SEARCH_MS = 6000
+
+  /** A connection lost for longer than this is said on Play; a shorter loss passes quietly. */
+  const val LOST_NOTE_MS = 3000
+
   /** Clips whose pieces are asked for at the same time. */
   const val CLIPS_AT_ONCE = 3
 }

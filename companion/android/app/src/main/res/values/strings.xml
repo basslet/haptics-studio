@@ -109,4 +109,104 @@
         <item quantity="one">more than %1$d month ago</item>
         <item quantity="other">more than %1$d months ago</item>
     </plurals>
+    <!-- Play while paired -->
+    <string name="length_loading">loading</string>
+    <string name="length_failed">could not be loaded</string>
+    <string name="length_change_failed">%1$s, the change could not be loaded</string>
+    <string name="length_retrying">%1$s, trying again</string>
+    <string name="length_updated">%1$s, updated %2$s</string>
+    <string name="row_updated">Updated %1$s</string>
+    <string name="row_changed">Updated</string>
+    <!-- The first start -->
+    <string name="feel_title">Press the button.\nThis is haptics.</string>
+    <string name="skip">Skip</string>
+    <string name="next_step">Continue</string>
+    <string name="volume_note">Your volume is off. Turn it up with the side buttons to hear the clip too.</string>
+    <string name="choose_title">Feel your clips while you edit</string>
+    <string name="choose_text">Pair this phone with Haptics Studio on your computer, or start with the demos. You can pair at any time.</string>
+    <string name="connect_computer">Connect to a computer</string>
+    <string name="try_demos">Try the demos</string>
+
+    <!-- The way to a computer -->
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="intro_title">Find your computer</string>
+    <string name="intro_open">Open Haptics Studio on the computer.</string>
+    <string name="intro_wifi">Put the phone and the computer on the same Wi-Fi.</string>
+    <string name="intro_ask">Your phone may now ask for access to nearby devices. The app uses it only to reach your computer.</string>
+    <string name="not_now">Not now</string>
+    <string name="found_title">Your computer</string>
+    <string name="still_looking">Still looking for others.</string>
+    <string name="type_instead">Type the address instead</string>
+    <string name="none_title">No computer found</string>
+    <string name="check_open">Is Haptics Studio open on the computer?</string>
+    <string name="check_wifi">Are both on the same Wi-Fi? Guest networks often keep devices apart.</string>
+    <string name="check_allowed">Did the computer ask to allow network access? It has to be allowed.</string>
+    <string name="check_other_phone">Is another phone paired? Then open the Devices panel on the computer.</string>
+    <string name="look_again">Look again</string>
+    <string name="refused_title">Network access is off</string>
+    <string name="refused_text">Without it the phone cannot reach your computer. Turn on Nearby devices for this app in the phone’s settings.</string>
+    <string name="refused_still">Demos, lessons and phone details work without it.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="back_to_demos">Back to the demos</string>
+    <string name="connecting_title">Connecting</string>
+    <string name="reaching">Reaching %1$s.</string>
+    <string name="no_answer_title">No answer</string>
+    <string name="did_not_answer">%1$s did not answer.</string>
+    <string name="try_again">Try again</string>
+    <string name="lost_title">Connection lost</string>
+    <string name="trying_to_reach">Trying again to reach %1$s.</string>
+    <string name="address_title">Type the address</string>
+    <string name="address_where">Your computer’s network settings show it.</string>
+    <string name="address_mac_name">Mac:</string>
+    <string name="address_mac">System Settings, Wi-Fi, Details</string>
+    <string name="address_windows_name">Windows:</string>
+    <string name="address_windows">Settings, Network, Wi‑Fi properties</string>
+    <string name="address">Address</string>
+    <string name="code_title">Enter the code</string>
+    <string name="code_shows">%1$s shows four digits. You need them once.</string>
+    <string name="code">Code</string>
+    <string name="code_wrong_again">That code is not right. Type it again.</string>
+    <string name="problem_empty">Type the address of your computer.</string>
+    <string name="problem_port">The number after the colon is from 1 to 65535.</string>
+    <string name="problem_ipv4">That needs four numbers from 0 to 255, such as 192.168.1.20.</string>
+    <string name="problem_form">Type only a name or an address, without spaces or http://.</string>
+    <string name="problem_unanswered">Nothing answered there. Is Haptics Studio open on the computer?</string>
+
+    <!-- The state of the connection -->
+    <string name="state_not_connected">Not connected</string>
+    <string name="state_looking">Looking for computers</string>
+    <string name="state_connecting">Connecting</string>
+    <string name="state_code_asked">The computer asks for its code.</string>
+    <string name="state_code_wrong">That code is not right.</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_older">Connected. Update the app on your computer.</string>
+    <string name="state_lost">Connection lost. Trying again.</string>
+    <string name="state_refused">Network access is off.</string>
+    <string name="state_unreachable">No answer. Is Haptics Studio open on the computer?</string>
+    <string name="note_lost">Connection lost. Clips still play.</string>
+    <string name="note_unreached">No answer from the computer. Trying again.</string>
+    <string name="note_no_project">Open a project on the computer to feel its clips.</string>
+    <string name="note_older">Update the app on your computer.</string>
+    <string name="said_connected">Connected to %1$s</string>
+    <string name="said_disconnected">Disconnected</string>
+
+    <!-- The connection panel and Settings -->
+    <string name="last_change">Last change from the computer</string>
+    <string name="last_change_in">in “%1$s”</string>
+    <string name="project">Project</string>
+    <string name="project_value">%1$s, %2$s</string>
+    <plurals name="clips">
+        <item quantity="one">%1$d clip</item>
+        <item quantity="other">%1$d clips</item>
+    </plurals>
+    <string name="clips_on">%1$s on %2$s</string>
+    <string name="picking_opens">Picking a clip here also opens it on the computer.</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="no_code_again">You can connect again without a code.</string>
+    <string name="connect_other">Connect to another computer</string>
+    <string name="enter_code">Enter the code</string>
+    <string name="computer">Computer</string>
+    <string name="no_clips_title">No clips yet</string>
+    <string name="no_clips_text">Add a clip to this project on your computer.</string>
 </resources>

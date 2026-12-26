@@ -16,6 +16,12 @@ val Ground = Color(0xFF272727)
 val TextColor = Color(0xFFE4E6EB)
 val DimText = Color(0xFFA9ACB2)
 
+/** The paragraphs of a screen of their own. */
+val BodyText = Color(0xFFC3C6CC)
+
+/** A button that stands on a card among others of its colour. */
+val Raised = Color(0xFF414141)
+
 /** A choice that cannot be made. */
 val DisabledText = DimText
 

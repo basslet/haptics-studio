@@ -8,8 +8,15 @@
 # Haptics Studio Android Companion App
 
 The Android app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play
-feels the demo clips in four modes, as designed or like a simpler phone; the screens that connect it
-to the desktop, and Learn and Settings, are not built yet.
+feels clips in four modes, as designed or like a simpler phone: the built-in demos, or the clips of
+the project that is open in Haptics Studio on a paired computer. Learn, and Settings apart from the
+paired computer, are not built yet.
+
+On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect
+on Play explains what the phone may ask, looks for computers or takes a typed address, and asks once
+for the four digits the computer shows. The computer's name on Play, and Settings, open the
+connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next
+start, unless you disconnected it.
 
 This project is intended as **sample code** demonstrating how to build a companion app for Haptics
 Studio. It is written in native Kotlin with Jetpack Compose.
@@ -84,7 +91,10 @@ adb pull /data/local/tmp/pictures <folder>
 A debug build takes these intent extras, so that a picture of a state is the same every time:
 `uiTest` (haptics and volume as on a phone, `noHaptics` and `volumeOff` for the lack of them),
 `testClips` (clips of 0 ms, 50 ms and 30 s, and one without sound), `clip`, `mode`, `elapsedMs` (the
-clock stands still), `halt`, `gripDeg`, `gapMs` and `phone`.
+clock stands still), `halt`, `gripDeg`, `gapMs`, `phone` and `welcomed` (the first start is over).
+With `uiTest` no network is touched: a made-up computer answers, and `desktop` says how (`new`,
+`nothing`, `refused`, `unreachable`, `paired`, `lost`, `older`, `empty`, `noclips`). It takes the
+code 4827.
 
 The tests of the connection against the [test desktop](../../main/README.md#test-desktop) need an
 emulator and the desktop's installed checkout. One script starts the test desktop, as it is and as
@@ -101,20 +111,22 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 
 | File | Purpose |
 | --- | --- |
-| `MainActivity.kt` | App entry point. Keeps every phone but an unfolded one upright, and says when the app is left. |
+| `MainActivity.kt` | App entry point. Shows the first start or the tabs, keeps every phone but an unfolded one upright, and says when the app is left. |
 | `ui/*` | The screens. `AppShell` holds the tabs and panels, `PlayScreen` Play. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `PlayViewModel` owns it with the motor and sound; `Ring` draws the ring, `Fingers` takes the touches, `SimplerPhones` keeps the settings of the three simpler phones, `TimeWords` words lengths and ages. |
+| `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
 | `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
-| `desktop/*` | The connection to the desktop, which no screen uses yet: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the `Desktop`, whose state is one `ConnectionState`. |
+| `desktop/*` | The connection to the desktop: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the one `Desktop`, whose state is one `ConnectionState`; it remembers the paired computer by its name and address. |
 | `model/Models.kt` | Data models for the project, clips, and waveform. |
 | `units/*` | Pure units that decide what to draw and when to play, and their constants. [`companion/shared`](../shared/README.md) describes them. |
 
 ## Network Permissions
 
 The app requests `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, and `VIBRATE`.
+The network is touched only after Connect and its explanation, or by a phone that was paired before.
 Discovery relies on receiving UDP broadcasts on the local network, which requires holding a
 `WifiManager.MulticastLock` while listening.
 
