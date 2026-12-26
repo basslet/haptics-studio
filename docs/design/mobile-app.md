@@ -7,7 +7,7 @@
 
 # Mobile App Design
 
-**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). How it is built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
+**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). Both apps are built; the test round on real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)) comes next. How they are built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
 **Mood board:** https://claude.ai/artifact/TScy6SHZaovHRCUccVqdji (private until a maintainer shares it)
 **Mockups:** every screen and state as a picture in [`mobile-mockups/`](mobile-mockups); clickable at https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
 
@@ -15,7 +15,7 @@
 
 The mobile app plays clips on a real phone while someone designs them in Haptics Studio on the desktop. It also works without the desktop, which Apple requires, by playing built-in demos, showing what the phone's haptics can do and teaching the basics.
 
-It replaces the iOS and Android sample apps in [`companion/`](../../companion).
+It is two apps, one for iPhone and one for Android, in [`companion/`](../../companion).
 
 ## What It Does
 
@@ -23,7 +23,7 @@ It replaces the iOS and Android sample apps in [`companion/`](../../companion).
 | :--- | :--- | :--- |
 | Play | Fewer than 10 built-in demo clips, played as designed or like a simpler phone | The open project's clips, following the clip selected on the desktop |
 | Learn | The basics, design tips from real clips, where to download the desktop app | The same |
-| Settings | This phone: what it reports about its haptics; privacy policy, licences, version | The same, and the paired computer |
+| Settings | This phone: what it reports about its haptics; licences, version; a link to the privacy policy once it has an address | The same, and the paired computer |
 | First start | One screen that lets you feel a clip at once | Shown once |
 
 ### Play modes
@@ -151,7 +151,7 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 | :--- | :--- |
 | Apple: an app works "without requiring installation of another app" ([4.2.3](https://developer.apple.com/app-store/review/guidelines/)) | Demos, Learn and This phone are complete without the desktop |
 | Apple: no "names, icons, or imagery of other mobile platforms", unless "specific, approved interactive functionality" needs them (2.3.10) | The iOS app, its store pictures and its store text never mention Android |
-| Apple and Google: a privacy policy link inside the app | It sits in Settings |
+| Apple and Google: a privacy policy link inside the app | Settings gets it before the store release ([#66](https://github.com/basslet/haptics-studio/issues/66)), when the policy has an address |
 | iOS asks before an app may use the local network, and offers no general way to look up the answer ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) | Ask after a tap on Connect; explain first on a screen with one button, Continue; design "refused" and "nothing found" as their own states. A refusal also blocks a typed address, so that state leads to the phone's settings, not to typing |
 | iOS: receiving the desktop's UDP broadcast needs an entitlement that Apple grants on request (TN3179) | Typing the address is an equal way in. See the open question below |
 | Android 17: the same kind of permission, once the app targets API 37 ([local network permission](https://developer.android.com/privacy-and-security/local-network-permission)) | The Android explanation can be declined with "Not now" |
@@ -161,7 +161,7 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 
 ### Open Questions
 
-- **How phones find the desktop on iOS.** Either Apple grants the broadcast entitlement (see [#65](https://github.com/basslet/haptics-studio/issues/65)), or the desktop also advertises itself over Bonjour, which needs no grant but changes the desktop app. To be decided before the connect screen is final, in [#99](https://github.com/basslet/haptics-studio/issues/99).
+- **How phones find the desktop on iOS.** Either Apple grants the broadcast entitlement (see [#65](https://github.com/basslet/haptics-studio/issues/65)), or the desktop also advertises itself over Bonjour, which needs no grant but changes the desktop app. Until one of them is decided, an iPhone connects by a typed address ([#110](https://github.com/basslet/haptics-studio/issues/110#issuecomment-8070334281)).
 - **The store name.** An unrelated iPhone app called [Haptics Studio](https://apps.apple.com/us/app/haptics-studio/id1624792731) is already in the App Store, so this app may need another name there. To be decided before [#66](https://github.com/basslet/haptics-studio/issues/66).
 
 ### What the Desktop Does for the Phones
@@ -178,4 +178,19 @@ The phone tells people to update an older desktop, which does not say that it kn
 
 ## How It Is Built
 
-Proposed in [#97](https://github.com/basslet/haptics-studio/issues/97), with no objection so far: two native apps, Swift and Kotlin, growing out of the existing sample apps. A shared codebase was considered and is not proposed: the hard parts, haptic playback and reading the hardware, are native on each platform anyway, and the network and playback code already exists twice.
+Two native apps, Swift and Kotlin, grown out of the sample apps that were there ([decided](https://github.com/basslet/haptics-studio/issues/97#issuecomment-8065628056)). A shared codebase was considered: the hard parts, haptic playback and reading the hardware, are native on each platform anyway. What both apps have to do alike is held together by the clips and expected results in [`companion/shared`](../../companion/shared/README.md).
+
+## Measured on Real Phones
+
+Empty until the test round ([#108](https://github.com/basslet/haptics-studio/issues/108)). The questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100); what the answers can change are the constants of both apps.
+
+| Date | Phone, system version | Question | Result | Changed |
+| :--- | :--- | :--- | :--- | :--- |
+| | | Hits 20, 30, 50 and 100 ms apart: from where on are they separate? | | |
+| | | How fast does a thumb turn the ring? | | |
+| | | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | | |
+| | | Loop, also with a clip of 50 ms: a stumble at the repeat? | | |
+| | | Delay from touch to vibration | | |
+| | | Which values of This phone stay "Unknown"? | | |
+| | | Do sound and haptics stay together, also over Bluetooth? | | |
+| | | Silent mode, Low Power Mode or Battery Saver, system haptics off: what still plays? | | |

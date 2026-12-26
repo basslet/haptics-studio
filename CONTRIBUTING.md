@@ -54,7 +54,7 @@ If you need to add a new rendering target for preview within Studio (for example
 
 A companion app finds the desktop, pairs with it and receives clips through the protocol in [`companion/`](companion). Implement that protocol on the new platform, then play the clips with the Haptics SDK or the platform's own haptics API.
 
-The VR companion app (`companion/quest/`) and mobile examples (`companion/ios/`, `companion/android/`) are good references.
+The VR companion app (`companion/quest/`) and the mobile apps (`companion/ios/`, `companion/android/`) are good references.
 
 ## Issues
 
