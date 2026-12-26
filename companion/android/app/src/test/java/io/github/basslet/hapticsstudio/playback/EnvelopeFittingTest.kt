@@ -35,24 +35,18 @@ class EnvelopeFittingTest {
 
   @Test
   fun silentFirstPointOnlySetsInitialSharpness() {
-    val fitted =
-        fit(
-            pwle(Triple(0f, 0.25f, 0), Triple(1f, 0.5f, 500), Triple(0f, 0.5f, 0)),
-            limits.copy(maxPointDurationMs = 1000))!!
+    val fitted = fit(pwle(Triple(0f, 0.25f, 0), Triple(1f, 0.5f, 50), Triple(0f, 0.5f, 0)))!!
 
     assertEquals(0.25f, fitted.initialSharpness, 0f)
-    assertEquals(listOf(490L, 10L), fitted.durations())
+    assertEquals(listOf(40L, 10L), fitted.durations())
     assertEquals(listOf(1f, 0f), fitted.points.map { it.amplitude })
   }
 
   @Test
   fun nonSilentFirstPointRampsUpOverMinDuration() {
-    val fitted =
-        fit(
-            pwle(Triple(0.5f, 0.5f, 0), Triple(0f, 0.5f, 500)),
-            limits.copy(maxPointDurationMs = 1000))!!
+    val fitted = fit(pwle(Triple(0.5f, 0.5f, 0), Triple(0f, 0.5f, 50)))!!
 
-    assertEquals(listOf(10L, 490L), fitted.durations())
+    assertEquals(listOf(10L, 40L), fitted.durations())
     assertEquals(0.5f, fitted.points[0].amplitude, 0f)
   }
 
@@ -65,12 +59,9 @@ class EnvelopeFittingTest {
 
   @Test
   fun trailingZeroPointTakesItsTimeFromTheOneBefore() {
-    val fitted =
-        fit(
-            pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 500), Triple(0f, 0f, 0)),
-            limits.copy(maxPointDurationMs = 1000))!!
+    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0f, 0f, 0)))!!
 
-    assertEquals(listOf(490L, 10L), fitted.durations())
+    assertEquals(listOf(40L, 10L), fitted.durations())
     assertEquals(0f, fitted.points.last().amplitude, 0f)
   }
 
@@ -99,25 +90,14 @@ class EnvelopeFittingTest {
   }
 
   @Test
-  fun ofPointsCloseTogetherTheStrongestAndTheLastAreKept() {
-    val fitted =
-        fit(
-            pwle(
-                Triple(0f, 0f, 0),
-                Triple(1f, 0f, 50),
-                Triple(0.8f, 0f, 4),
-                Triple(0.6f, 0f, 4),
-                Triple(0.4f, 0f, 20),
-                Triple(0f, 0f, 20),
-            ))!!
+  fun aPointCloserThanThePhoneTakesIsRejected() {
+    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0.5f, 0f, 9), Triple(0f, 0f, 50))
 
-    assertEquals(listOf(50L, 10L, 18L, 20L), fitted.durations())
-    assertEquals(listOf(1f, 0.6f, 0.4f, 0f), fitted.points.map { it.amplitude })
+    assertNull(fit(envelope))
+    assertNotNull(fit(envelope, limits.copy(minPointDurationMs = 9)))
   }
 
-  /** What the emulator of Android 16 reports. */
-  private val phone = EnvelopeLimits(16, 20, 1000, 10_000)
-
+  /** A point of 0 ms takes the shortest duration, and the next point gives the time back. */
   @Test
   fun aStepKeepsBothItsLevels() {
     val fitted =
@@ -130,42 +110,41 @@ class EnvelopeFittingTest {
                 Triple(1f, 0f, 500),
                 Triple(0f, 0f, 0),
             ),
-            phone)!!
+            EnvelopeLimits(16, 20, 1000, 10_000))!!
 
     assertEquals(listOf(0.2f, 0.2f, 1f, 1f, 0f), fitted.points.map { it.amplitude })
     assertEquals(listOf(20L, 480L, 20L, 460L, 20L), fitted.durations())
   }
 
   @Test
-  fun aPeakBetweenTwoShortPointsStays() {
-    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 5), Triple(0f, 0f, 50))
+  fun aPointThatCannotGiveAllTheTimeBackPassesTheRestOn() {
+    val fitted =
+        fit(
+            pwle(
+                Triple(0f, 0f, 0),
+                Triple(1f, 0f, 30),
+                Triple(0.5f, 0f, 0),
+                Triple(0.5f, 0f, 10),
+                Triple(0f, 0f, 50),
+            ))!!
 
-    val fitted = fit(envelope)!!
-
-    assertEquals(listOf(1f, 0f), fitted.points.map { it.amplitude })
-    assertEquals(listOf(10L, 45L), fitted.durations())
-    // A phone that needs longer for it would play something else.
-    assertNull(fit(envelope, phone))
+    assertEquals(listOf(30L, 10L, 10L, 40L), fitted.durations())
   }
 
   @Test
   fun aPeakAfterASilentStartKeepsItsTime() {
-    val fitted =
-        fit(pwle(Triple(0f, 0f, 10), Triple(1f, 0f, 30), Triple(0f, 0f, 200)), phone)!!
+    val fitted = fit(pwle(Triple(0f, 0f, 10), Triple(1f, 0f, 30), Triple(0f, 0f, 60)))!!
 
-    assertEquals(listOf(20L, 20L, 200L), fitted.durations())
+    assertEquals(listOf(10L, 30L, 60L), fitted.durations())
     assertEquals(listOf(0f, 1f, 0f), fitted.points.map { it.amplitude })
   }
 
-  /** A click shorter than the phone follows is played as designed by the waveform. */
   @Test
-  fun anEnvelopeThatWouldNotBeTheClipsIsRejected() {
-    val click =
-        pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 0), Triple(1f, 0f, 6), Triple(0f, 0f, 0),
-            Triple(0f, 0f, 200))
+  fun aPeakAsShortAsThePhoneCannotFollowIsNotPlayedAsSilence() {
+    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 5), Triple(0f, 0f, 50))
 
-    assertNull(fit(click, phone))
-    assertNotNull(fit(click, phone.copy(minPointDurationMs = 1)))
+    assertNull(fit(envelope, EnvelopeLimits(16, 20, 1000, 10_000)))
+    assertEquals(1f, fit(envelope, limits.copy(minPointDurationMs = 1))!!.points[0].amplitude, 0f)
   }
 
   @Test
@@ -173,11 +152,10 @@ class EnvelopeFittingTest {
     val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 1f, 250), Triple(0f, 1f, 50)))!!
 
     assertEquals(listOf(84L, 83L, 83L, 50L), fitted.durations())
-    // Each piece ends on the line at its own time.
-    assertEquals(84f / 250f, fitted.points[0].amplitude, 1e-6f)
-    assertEquals(167f / 250f, fitted.points[1].amplitude, 1e-6f)
+    assertEquals(1f / 3f, fitted.points[0].amplitude, 1e-6f)
+    assertEquals(2f / 3f, fitted.points[1].amplitude, 1e-6f)
     assertEquals(1f, fitted.points[2].amplitude, 1e-6f)
-    assertEquals(84f / 250f, fitted.points[0].frequency, 1e-6f)
+    assertEquals(1f / 3f, fitted.points[0].frequency, 1e-6f)
   }
 
   @Test

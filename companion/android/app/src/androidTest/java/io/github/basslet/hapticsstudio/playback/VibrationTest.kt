@@ -196,11 +196,11 @@ class VibrationTest {
     }
   }
 
-  /** Kick fits the fewest points a phone takes; Rain, the clip of the other tests, does not. */
+  /** High has no point shorter than the emulator takes; Rain, the clip of the other tests, has. */
+  private val high = library.lessons.first { it.id == "high" }
   private fun envelope(mode: Mode, holdMs: Long): String {
     assumeTrue(SystemMotor(Device.context).hasFrequency)
-    val kick = library.demos.first { it.id == "kick" }
-    return play(mode, 1, kick) { send ->
+    return play(mode, 1, high) { send ->
           send(PlayEvent.Press())
           Thread.sleep(holdMs)
           send(PlayEvent.Release())
@@ -212,18 +212,18 @@ class VibrationTest {
   fun anEnvelopeIsPlayedToItsEndWhereThePhoneTakesOne() {
     val line = envelope(Mode.ONESHOT, 0)
     assertTrue(line, line.has("pwle"))
-    // As strong as Kick's strongest point: a silent envelope is listed too.
+    // As strong as the clip's strongest point: a silent envelope is listed too.
     val strengths = Regex("(?:amplitude=| to )([0-9.]+) @").findAll(line)
     val strongest = strengths.maxOf { it.groupValues[1].toFloat() }
-    val points = library.demos.first { it.id == "kick" }.envelope!!.amplitudes
+    val points = high.envelope!!.amplitudes
     assertEquals(line, points.max(), strongest, 0.02f)
     assertTrue(line, line.has("finished"))
   }
 
   @Test
   fun anEnvelopeIsRepeatedByTheSystemUntilTheRelease() {
-    // Longer than Kick: it is still the one vibration.
-    val line = envelope(Mode.LOOP, 2500)
+    // Longer than the clip: it is still the one vibration.
+    val line = envelope(Mode.LOOP, high.shape.lengthMs + 1000L)
     assertTrue(line, line.has("pwle"))
     assertTrue(line, line.has("cancelled"))
     assertTrue(line, line.has("repeat=0"))

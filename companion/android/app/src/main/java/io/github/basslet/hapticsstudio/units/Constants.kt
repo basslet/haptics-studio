@@ -27,9 +27,4 @@ object Constants {
   const val fullStrengthFrom = 0.02
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
-  /**
-   * An envelope plays as a waveform when the area between its strength and the clip's, after it is
-   * fitted to the phone, is more than this share of the clip's own.
-   */
-  const val farthestEnvelope = 0.25
 }

@@ -9,13 +9,10 @@ package io.github.basslet.hapticsstudio
 
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
-import io.github.basslet.hapticsstudio.playback.apart
+import io.github.basslet.hapticsstudio.playback.FittedEnvelope
 import io.github.basslet.hapticsstudio.playback.fitEnvelope
-import io.github.basslet.hapticsstudio.units.Constants
-import io.github.basslet.hapticsstudio.units.Method
-import io.github.basslet.hapticsstudio.units.Settings
-import io.github.basslet.hapticsstudio.units.Simpler
 import java.io.File
+import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,41 +51,58 @@ class SharedClipsTest {
     }
   }
 
+  private val finest = EnvelopeLimits(16, 1, 1000, 10_000)
+  private val coarse = EnvelopeLimits(16, 20, 1000, 10_000)
+
+  /** Each clip that [limits] take as an envelope, by name, with the clip's own envelope. */
+  private fun envelopes(limits: EnvelopeLimits): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
+      index()
+          .mapNotNull { entry ->
+            val name = entry.getString("file").removeSuffix(".json")
+            val clip = JSONObject(File(folder, "$name.json").readText())
+            val envelope = AndroidPwle.fromJson(clip.getJSONObject("envelope"))
+            fitEnvelope(envelope, clip.getLong("lengthMs"), limits)?.let { name to (envelope to it) }
+          }
+          .toMap()
+
+  private fun times(durations: List<Long>) = durations.runningReduce(Long::plus)
+
   /** The first point of a rendered envelope takes no time, which the system refuses. */
   @Test
-  fun theEnvelopeOfARealClipIsFitted() {
-    val kick = JSONObject(File(folder, "kick.json").readText())
-    val envelope = AndroidPwle.fromJson(kick.getJSONObject("envelope"))
-    assertEquals(0L, envelope.durationsMs.first())
-    val fitted = fitEnvelope(envelope, 785, EnvelopeLimits(16, 20, 1000, 10_000))!!
-    assertEquals(785L, fitted.points.sumOf { it.durationMs })
-    assertTrue(fitted.points.all { it.durationMs >= 20 })
-    assertEquals(0f, fitted.points.last().amplitude, 0f)
-  }
-
-  /** Every clip is played as an envelope that is its own, or as its waveform. */
-  @Test
-  fun noShippedClipIsChangedByItsEnvelope() = fitsOrIsAWaveform { it }
-
-  @Test
-  fun norByItsEnvelopeAtFixedStrength() = fitsOrIsAWaveform {
-    Simpler.envelope(it, Settings(Method.ENVELOPE, true, false, false, 25..75))
-  }
-
-  private fun fitsOrIsAWaveform(played: (AndroidPwle) -> AndroidPwle) {
-    val envelopes = mutableListOf<String>()
-    for (entry in index()) {
-      val name = entry.getString("file").removeSuffix(".json")
-      val clip = JSONObject(File(folder, "$name.json").readText())
-      val envelope = played(AndroidPwle.fromJson(clip.getJSONObject("envelope")))
-      val lengthMs = clip.getLong("lengthMs")
-      val fitted = fitEnvelope(envelope, lengthMs, EnvelopeLimits(16, 20, 1000, 10_000)) ?: continue
-      envelopes.add(name)
-      val apart = apart(envelope, fitted, lengthMs)
-      assertTrue("$name is $apart apart", apart <= Constants.farthestEnvelope + 0.01)
+  fun aPhoneWithShortPointsHoldsTheStrengthOfTheClips() {
+    val fitted = envelopes(finest)
+    for (name in listOf("strong", "subtle", "constant", "changing", "low", "high", "kick")) {
+      val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
+      val at = times(envelope.points.map { it.durationMs })
+      times(clip.durationsMs.toList()).forEachIndexed { i, ms ->
+        val there =
+            envelope.points.indices.any {
+              abs(at[it] - ms) <= 5 && envelope.points[it].amplitude == clip.amplitudes[i]
+            }
+        // The silent point at the start only sets the first frequency.
+        assertTrue("$name at $ms ms", there || (ms == 0L && clip.amplitudes[i] < 0.02f))
+      }
+      assertTrue(name, envelope.points.all { it.durationMs >= 1 })
+      assertEquals(name, 0f, envelope.points.last().amplitude, 0f)
     }
-    // Waveforms only would be no way to pass.
-    val must = listOf("strong", "subtle", "constant", "changing", "low", "high", "kick")
-    assertEquals(emptyList<String>(), must - envelopes.toSet())
+  }
+
+  @Test
+  fun aPhoneWithLongPointsTakesOnlyTheClipsWithoutShortOnes() {
+    val fitted = envelopes(coarse)
+    assertTrue(fitted.keys.toString(), fitted.keys.containsAll(listOf("low", "high", "subtle")))
+    for ((name, pair) in fitted) {
+      assertTrue(name, pair.first.durationsMs.none { it in 1..19 })
+      assertTrue(name, pair.second.points.all { it.durationMs >= 20 })
+    }
+  }
+
+  @Test
+  fun noEnvelopeOfAClipIsSilent() {
+    for (limits in listOf(finest, coarse)) {
+      for ((name, pair) in envelopes(limits)) {
+        assertTrue(name, pair.second.points.any { it.amplitude >= 0.02f })
+      }
+    }
   }
 }

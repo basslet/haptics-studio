@@ -146,17 +146,12 @@ beside the length of a clip that has some.
 The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
 phone, and never waits for the reply: the clip can be played as a waveform before it is there.
 `playback/Envelope.kt` fits the control points to the limits the phone reports in
-`VibratorEnvelopeEffectInfo`:
-
-- Of the points within the minimum duration of each other it keeps the strongest, the foot of a step
-  up to it and the last.
-- Each point stays at its own time, or comes the minimum after the one before if that is later.
-- Longer stretches are split, and the envelope ends at zero at the clip's length.
-
-A clip plays as its waveform when the phone has no envelopes, when its envelope never reaches 2 %
-strength, when it does not fit, or when its strength is no longer the clip's: the area between the two
-curves is more than a quarter of the clip's own. A lesson, the test tap and the first screen play a
-clip with emphasis as its waveform.
+`VibratorEnvelopeEffectInfo`. A jump takes the phone's shortest duration, which the next point gives
+back, longer stretches are split, and the envelope ends at zero at the clip's length; no point is
+dropped or merged, so a clip with any other point closer than that, with too many points, too long or
+never 2 % strong plays as its waveform, as every clip does on a phone without envelopes. Making a clip
+coarser for such a phone is work for the SDK, not for the app. A lesson, the test tap and the first
+screen play a clip with emphasis as its waveform.
 
 A debug build with `uiTest` and `envelopes` shows the screens of a phone with envelopes.
 
