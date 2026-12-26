@@ -150,7 +150,7 @@ class LayoutTest {
           Rect(
               ring.left + side / 4, ring.top + side * 3 / 10,
               ring.right - side / 4, ring.top + side * 7 / 10 + 1)
-      assertTrue("$state: $tag $box on the ring $ring", middle.contains(box) || box.top >= ring.top + side - 1)
+      assertTrue("$state: $tag $box on the ring $ring", middle.contains(box) || box.top >= ring.bottom - 1)
       assertTrue("$state: the ring is $ring", ring.width() >= (160 * Ui.density).toInt() - 1)
     }
   }
@@ -215,6 +215,9 @@ class LayoutTest {
   fun wordsThatNoRingHoldsGoBelowIt() =
       atSize(320, 568, 2f) {
         Ui.play("clip" to "switch", "mode" to "SCROLL") {
+          // What is off the screen is not there to be read.
+          Ui.swipe("clipName", 0f, -400 * Ui.density)
+          Thread.sleep(1000)
           readout("320x568 at 2.0")
           assertTrue(Ui.bounds(Ui.hidden("dial.value")).top >= Ui.bounds("dial").bottom)
         }
