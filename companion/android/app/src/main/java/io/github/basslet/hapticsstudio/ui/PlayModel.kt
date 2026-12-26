@@ -167,9 +167,12 @@ class PlayModel(
   }
 
   fun open(id: String) {
-    if (id == openId || clips.none { it.id == id }) return
-    leave()
-    select(id)
+    if (clips.none { it.id == id }) return
+    if (id != openId) {
+      leave()
+      select(id)
+    }
+    // Also for the clip that is shown: the desktop may have none open.
     if (project != null) onPick?.invoke(id)
   }
 

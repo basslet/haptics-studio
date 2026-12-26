@@ -39,7 +39,7 @@ class LayoutTest {
       }
       if (!control) for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
     }
-    add(Ui.nodes().first())
+    Ui.nodes().firstOrNull()?.let(::add)
     return out
   }
 
@@ -97,7 +97,7 @@ class LayoutTest {
 
   /** After a scroll only what scrolls is looked at again: the rest was, and rows reach under it. */
   private fun frames(state: String, scrolled: Boolean = false) {
-    val screen = Ui.bounds(Ui.nodes().first())
+    val screen = Ui.bounds(Ui.root())
     val smallest = (48 * Ui.density).toInt() - 1
     val all = still()
     val edges = scrollers().map(Ui::bounds)
@@ -140,8 +140,8 @@ class LayoutTest {
   /** The words of the dial are drawn whole, in the middle of the ring or else below it. */
   private fun readout(state: String) {
     for (tag in listOf("dial.value", "dial.unit")) {
+      Device.until("$state: $tag whole", 10_000) { Ui.whole(Ui.hidden(tag)) == true }
       val words = Ui.hidden(tag)
-      assertTrue("$state: ${words.text} is cut off", Ui.whole(words))
       val ring = Ui.bounds("dial")
       val box = Ui.bounds(words.also { it.refresh() })
       // The ring is as high as wide; the screen may cut its frame off at the bottom.
@@ -205,8 +205,8 @@ class LayoutTest {
       val find = { lines().firstOrNull { it.text.toString().replace(Regex("\\d+"), "") == text.replace(Regex("\\d+"), "") } }
       var tries = 0
       Device.until("$state: \"$text\" whole", 30_000) {
-        val node = find()
-        node != null && (Ui.whole(node) || ++tries == 4)
+        val whole = find()?.let(Ui::whole)
+        whole == true || whole == false && ++tries == 4
       }
       assertTrue("$state: \"$text\" is cut off or broken", tries < 4)
     }

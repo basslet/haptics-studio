@@ -65,5 +65,6 @@ fun Said.words(resources: Resources): String =
     when (this) {
       is Said.Connected -> resources.getString(R.string.said_connected, computer)
       is Said.Note -> resources.getString(note.words)
+      Said.CodeRefused -> resources.getString(R.string.code_wrong_again)
       Said.Disconnected -> resources.getString(R.string.said_disconnected)
     }

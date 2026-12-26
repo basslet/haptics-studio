@@ -36,10 +36,13 @@ class Pairing(
   private var losses = 0
   private var isLost = false
   private var isLostForLong = false
+  /** What was last said about the connection, and whether "no project" was said. */
   private var said: Said? = null
+  private var saidNoProject = false
 
   init {
     model.desk = Desk(isPaired = desktop.paired.value != null)
+    desktop.onCodeRefused = { announce(Said.CodeRefused) }
     desktop.project.onClip = model.player::update
     model.onPick = desktop::pick
     model.onWayIn = { opened -> if (opened) connect.begin() else connect.close() }
@@ -121,7 +124,8 @@ class Pairing(
         is ConnectionState.Refused -> Desk.Note.REFUSED.takeIf { isPaired }
         is ConnectionState.Lost ->
             if (!isLostForLong) null
-            else if (project == null) Desk.Note.UNREACHED else Desk.Note.LOST
+            // Without clips of the project there is none to play.
+            else if (project?.clips.isNullOrEmpty()) Desk.Note.UNREACHED else Desk.Note.LOST
       }
 
   private val hasNoProject
@@ -159,7 +163,7 @@ class Pairing(
         when (state) {
           is ConnectionState.Connected -> Said.Connected(state.computer.name)
           is ConnectionState.Older -> Said.Connected(state.computer.name)
-          is ConnectionState.Disconnected -> Said.Disconnected.takeIf { said != null } ?: return
+          is ConnectionState.Disconnected -> Said.Disconnected.takeIf { said != null }
           // What the line on Play says about a connection that is gone.
           ConnectionState.Idle,
           is ConnectionState.Looking,
@@ -168,15 +172,17 @@ class Pairing(
           is ConnectionState.CodeWrong,
           is ConnectionState.Lost,
           is ConnectionState.Refused,
-          is ConnectionState.Unreachable -> note?.let(Said::Note) ?: return
+          is ConnectionState.Unreachable -> note?.let(Said::Note)
         }
-    if (next != said) {
+    if (next != null && next != said) {
       said = next.takeIf { it != Said.Disconnected }
+      saidNoProject = false
       announce(next)
     }
     // Beside the connection: a desktop without a project.
-    if (note == Desk.Note.NO_PROJECT && said != Said.Note(note)) {
-      said = Said.Note(note)
+    if (desktop.project.project.value != null) saidNoProject = false
+    if (note == Desk.Note.NO_PROJECT && !saidNoProject) {
+      saidNoProject = true
       announce(Said.Note(note))
     }
   }

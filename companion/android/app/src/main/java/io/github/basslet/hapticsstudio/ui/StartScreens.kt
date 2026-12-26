@@ -72,11 +72,15 @@ fun StartScreens(model: PlayModel, welcome: Welcome) {
 private fun FeelScreen(model: PlayModel, welcome: Welcome) {
   val volumeZero by model.player.isVolumeZero.collectAsState()
   LaunchedEffect(model.playing) { if (model.playing == Trigger.PLAY) welcome.press() }
-  BoxWithConstraints(Modifier.fillMaxSize().background(Background).statusBarsPadding().navigationBarsPadding()) {
+  BoxWithConstraints(Modifier.fillMaxSize().background(Background).statusBarsPadding()) {
     val height = maxHeight
     val width = maxWidth
     Column(
-        Modifier.verticalScroll(rememberScrollState()).heightIn(min = height).fillMaxWidth(),
+        // The padding of the bar is inside what scrolls, so the ring runs on behind the bar.
+        Modifier.verticalScroll(rememberScrollState())
+            .heightIn(min = height)
+            .navigationBarsPadding()
+            .fillMaxWidth(),
     ) {
       Column(Modifier.padding(horizontal = 24.dp)) {
         Head(welcome)
@@ -143,7 +147,7 @@ private fun ChooseScreen(model: PlayModel, welcome: Welcome) {
         }
         BigButton(stringResource(R.string.try_demos), "welcome.demos", primary = false) { welcome.done() }
       }) {
-    Illustration()
+    Illustration(aboveMiddle)
     PageTitle(stringResource(R.string.choose_title))
     Paragraph(stringResource(R.string.choose_text))
   }

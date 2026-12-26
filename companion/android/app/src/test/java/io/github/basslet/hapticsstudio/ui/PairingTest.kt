@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import io.github.basslet.hapticsstudio.desktop.ClipLoading
 import io.github.basslet.hapticsstudio.desktop.Computer
 import io.github.basslet.hapticsstudio.desktop.DesktopRig
 import io.github.basslet.hapticsstudio.desktop.STUDIO
@@ -162,12 +163,137 @@ class PairingTest {
     assertEquals(Desk.Note.NO_PROJECT, model.desk.note)
     assertEquals(listOf("a", "b", "c"), ids)
     assertTrue(!model.desk.isEmptyProject)
-    assertTrue(said.toString(), Said.Note(Desk.Note.NO_PROJECT) in said)
     connect("y")
     assertNull(model.desk.note)
     rig.emit("project_close")
     show()
     assertEquals(Desk.Note.NO_PROJECT, model.desk.note)
+  }
+
+  private fun emit(event: String, payload: Any? = null) {
+    rig.emit(event, payload)
+    show()
+  }
+
+  private fun lose() {
+    rig.close()
+    show()
+    table.rig.advance(Timing.LOST_NOTE_MS.toLong())
+  }
+
+  private fun comeBack(project: org.json.JSONObject) {
+    rig.desktop.wake()
+    emit("auth_granted")
+    emit("current_project", project)
+  }
+
+  @Test
+  fun theConnectionAndTheProjectAreEachSaidOnce() {
+    val there = Said.Connected("studio")
+    val none = Said.Note(Desk.Note.NO_PROJECT)
+    val x = DesktopRig.project(listOf("x"), current = "x")
+    connect("x")
+    emit("project_close")
+    show()
+    assertEquals(listOf(there, none), said)
+    emit("current_project", x)
+    assertEquals(listOf(there, none), said)
+    emit("project_close")
+    assertEquals(listOf(there, none, none), said)
+    said.clear()
+    // A short loss says nothing, and so nothing again after it.
+    rig.close()
+    show()
+    comeBack(noProject)
+    assertEquals(emptyList<Said>(), said)
+    lose()
+    assertEquals(listOf<Said>(Said.Note(Desk.Note.UNREACHED)), said)
+    said.clear()
+    comeBack(noProject)
+    assertEquals(listOf(there, none), said)
+  }
+
+  @Test
+  fun aRefusalIsSaidAboveTheClipsAndSpoken() {
+    connect("x")
+    said.clear()
+    rig.isRefused = true
+    rig.close()
+    show()
+    assertEquals(Desk.Note.REFUSED, model.desk.note)
+    assertEquals(listOf<Said>(Said.Note(Desk.Note.REFUSED)), said)
+  }
+
+  @Test
+  fun aCodeAskedAgainIsSpokenAndSoIsEveryRefusedOne() {
+    connect("x")
+    rig.close()
+    rig.desktop.wake()
+    said.clear()
+    emit("auth_required")
+    repeat(2) {
+      rig.desktop.sendCode("0000")
+      emit("auth_request", DesktopRig.reply("authError"))
+    }
+    assertEquals(listOf(Said.Note(Desk.Note.CODE), Said.CodeRefused, Said.CodeRefused), said)
+  }
+
+  @Test
+  fun aPickThatWasNotReportedBackBeforeTheLossIsSentAgain() {
+    connect("x", "y", current = "x")
+    model.step(1)
+    rig.close()
+    show()
+    rig.link.take()
+    comeBack(DesktopRig.project(listOf("x", "y"), current = "x"))
+    assertTrue("set_current_clip y" in rig.links.last().take())
+  }
+
+  @Test
+  fun anOlderDesktopWithoutAProjectSaysThatNoneIsOpen() {
+    connect("x", older = true)
+    emit("current_project", org.json.JSONObject().put("clips", org.json.JSONArray()))
+    assertEquals(Desk.Note.NO_PROJECT, model.desk.note)
+  }
+
+  @Test
+  fun aTapOnTheShownClipOpensItOnTheDesktopThatHasNone() {
+    connect("x", "y", current = "y")
+    emit("current_project", DesktopRig.project(listOf("x", "z"), current = ""))
+    assertEquals("x", model.clip?.id)
+    rig.link.take()
+    model.open("x")
+    assertTrue("set_current_clip x" in rig.link.take())
+  }
+
+  @Test
+  fun aLossWithoutClipsDoesNotSayThatClipsStillPlay() {
+    connect()
+    lose()
+    assertEquals(Desk.Note.UNREACHED, model.desk.note)
+  }
+
+  @Test
+  fun aClipThatCouldNotBeLoadedSaysSo() {
+    connect("x")
+    model.desk = model.desk.copy(states = mapOf("x" to ClipLoading.FAILED))
+    assertEquals("could not be loaded", line())
+    answer("x")
+    model.desk = model.desk.copy(states = mapOf("x" to ClipLoading.FAILED))
+    assertTrue(line(), line().endsWith(", the change could not be loaded"))
+  }
+
+  @Test
+  fun noAgeWhileTheConnectionIsLost() {
+    connect("x")
+    answer("x")
+    rig.update("x", clip = "clipTrimmed")
+    rig.answerSound("x")
+    rig.emit("get_android", DesktopRig.reply("androidPlain", "clipId" to "x"))
+    emit("get_android", DesktopRig.reply("android", "clipId" to "x"))
+    assertTrue(line(4000), "updated" in line(4000))
+    lose()
+    assertTrue(line(4000), "updated" !in line(4000))
   }
 
   @Test

@@ -84,13 +84,11 @@ class PictureTest {
       picture("Connect-None", "desktop" to "nothing", open = arrived("lookAgain", wayIn("continue")))
       picture("Connect-Code") {
         wayIn("continue", "computer.MacBook Pro")()
-        Ui.node("code")
-        Device.shell("input text 4827")
+        Ui.type("code", "4827")
       }
       picture("Connect-Address") {
         wayIn("continue", "type")()
-        Ui.node("address")
-        Device.shell("input text 192.168.1.20")
+        Ui.type("address", "192.168.1.20")
       }
       picture("Connect-Refused", "desktop" to "refused", open = arrived("openSettings", wayIn("continue", "computer.MacBook Pro")))
     }

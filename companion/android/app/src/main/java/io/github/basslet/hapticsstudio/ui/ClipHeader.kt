@@ -106,9 +106,12 @@ private fun LengthText(model: PlayModel) {
       tick++
     }
   }
+  // Spoken as it was when the change arrived or the clip was opened: the words a screen reader
+  // stands on are read again whenever they change.
+  val spokenAtMs = remember(id, model.desk.change) { System.currentTimeMillis() }
   val words = rememberWords()
   val line = tick.let { model.lengthLine(words, hasSound, volumeZero, ageAtMs = now) }
-  val spoken = model.lengthLine(words, hasSound, volumeZero, counting = false, ageAtMs = now, spoken = true)
+  val spoken = model.lengthLine(words, hasSound, volumeZero, counting = false, ageAtMs = spokenAtMs, spoken = true)
   // As wide as the column: a narrower centred text tells a screen reader its letters off by half
   // of the difference.
   Text(

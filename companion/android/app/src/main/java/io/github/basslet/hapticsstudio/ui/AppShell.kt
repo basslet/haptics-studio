@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,13 +71,17 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop) {
     if (model.panel == Panel.PAIR) {
       ConnectScreens(pairing.connect, desktop) { model.panel = null }
     } else {
-      // Under the connection panel nothing is reached but the panel.
+      // Under the connection panel nothing is reached but the panel. The focus group is always
+      // there: added above a control that has the focus, it ends the app at the next key.
+      val panelFocus = remember { FocusRequester() }
       val covered =
-          if (model.panel == Panel.CONNECT) {
-            Modifier.clearAndSetSemantics {}.focusProperties { enter = { FocusRequester.Cancel } }.focusGroup()
-          } else {
-            Modifier
-          }
+          (if (model.panel == Panel.CONNECT) Modifier.clearAndSetSemantics {} else Modifier)
+              .focusProperties {
+                enter = {
+                  if (model.panel == Panel.CONNECT) panelFocus else FocusRequester.Default
+                }
+              }
+              .focusGroup()
       Scaffold(covered, bottomBar = { Tabs(model) }) { inside ->
         Column(Modifier.padding(inside).fillMaxSize()) {
           when (model.tab) {
@@ -86,7 +91,7 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop) {
           }
         }
       }
-      if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop)
+      if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop, panelFocus)
       Panels(model)
     }
     // The list is beside Play now.

@@ -53,6 +53,9 @@ class Desktop(
   val project = DesktopProject(cache, wait, now) { event, fields -> link?.send(event, fields) }
   var onTestPattern: (() -> Unit)? = null
 
+  /** Each refusal of a code, also one that leaves the state as it was. */
+  var onCodeRefused: (() -> Unit)? = null
+
   /** Counts the attempts, retries and project requests, so that an old timer does nothing. */
   private var attempts = 0
   private var retries = 0
@@ -253,6 +256,7 @@ class Desktop(
           // Only an answer to a code means anything.
           else if (mutableState.value is ConnectionState.CodeAsked) {
             mutableState.value = ConnectionState.CodeWrong(computer)
+            onCodeRefused?.invoke()
           }
       // Nothing of a project is taken from a desktop that has not let the phone in.
       else -> if (mutableState.value.isConnected) take(message, computer)

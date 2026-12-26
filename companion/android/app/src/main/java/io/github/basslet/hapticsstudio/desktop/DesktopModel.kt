@@ -90,7 +90,8 @@ class DesktopModel(application: Application, extras: SavedStateHandle) :
           // The last change of a made-up desktop is a few seconds old.
           now = { System.currentTimeMillis() - if (madeUp == null) 0 else 4000 },
           defaultPort =
-              Address.defaultPort(extras.get<Int>(Address.PORT_EXTRA), isDebuggable),
+              // Read as anything: any app can start this one with an extra of any type.
+              Address.defaultPort(extras.get<Any>(Address.PORT_EXTRA) as? Int, isDebuggable),
           memory = pairedComputer(application),
       )
 

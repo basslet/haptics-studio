@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,6 +72,7 @@ import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
 import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
+import io.github.basslet.hapticsstudio.ui.theme.Raised
 import io.github.basslet.hapticsstudio.ui.theme.TextColor
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
@@ -82,7 +84,7 @@ import kotlinx.coroutines.delay
  * of it. It opens downwards from the top, where the computer's name is.
  */
 @Composable
-fun ConnectionPanel(model: PlayModel, desktop: Desktop) {
+fun ConnectionPanel(model: PlayModel, desktop: Desktop, focus: FocusRequester) {
   val close = { model.panel = null }
   BackHandler(onBack = close)
   val shown = remember { MutableTransitionState(!ValueAnimator.areAnimatorsEnabled()) }
@@ -97,13 +99,13 @@ fun ConnectionPanel(model: PlayModel, desktop: Desktop) {
         shown,
         Modifier.align(Alignment.TopCenter),
         enter = slideInVertically { -it }) {
-          Sheet(model, desktop, close)
+          Sheet(model, desktop, focus, close)
         }
   }
 }
 
 @Composable
-private fun Sheet(model: PlayModel, desktop: Desktop, close: () -> Unit) {
+private fun Sheet(model: PlayModel, desktop: Desktop, focus: FocusRequester, close: () -> Unit) {
   val state by desktop.state.collectAsState()
   val paired by desktop.paired.collectAsState()
   val project by desktop.project.project.collectAsState()
@@ -125,7 +127,9 @@ private fun Sheet(model: PlayModel, desktop: Desktop, close: () -> Unit) {
       Arrangement.spacedBy(16.dp),
       Alignment.CenterHorizontally,
   ) {
-    PanelHeader(computer?.name.orEmpty(), done = close)
+    PanelHeader(computer?.name.orEmpty(), focus = focus, done = close)
+    // A keyboard starts in the panel.
+    LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
         Modifier.testTag("status").semantics(mergeDescendants = true) {}.fillMaxWidth(),
         Arrangement.spacedBy(10.dp),
@@ -172,6 +176,8 @@ private fun Modifier.swipeUp(there: () -> Boolean, then: () -> Unit) =
       }
     }
 
+private enum class Way { AGAIN, TRY_AGAIN, ENTER_CODE, OPEN_SETTINGS, ANOTHER, DISCONNECT, NO_CODE_AGAIN }
+
 /** Disconnect is there in every state in which the app would try by itself. */
 @Composable
 private fun Actions(
@@ -181,68 +187,46 @@ private fun Actions(
     computer: Computer?,
     hasProject: Boolean,
 ) {
-  val context = LocalContext.current
-  val again = { computer?.let(desktop::connect) ?: Unit }
+  // A value, so that a state added later does not compile without its way on.
+  val ways =
+      when (state) {
+        is ConnectionState.Connected,
+        is ConnectionState.Older,
+        is ConnectionState.Connecting -> listOf(Way.DISCONNECT, Way.NO_CODE_AGAIN)
+        is ConnectionState.Lost ->
+            listOfNotNull(Way.DISCONNECT, Way.ANOTHER.takeIf { !hasProject }, Way.NO_CODE_AGAIN)
+        ConnectionState.Idle,
+        is ConnectionState.Looking,
+        is ConnectionState.Disconnected ->
+            listOfNotNull(Way.AGAIN.takeIf { computer != null }, Way.ANOTHER)
+        is ConnectionState.Unreachable -> listOf(Way.TRY_AGAIN, Way.ANOTHER, Way.DISCONNECT)
+        is ConnectionState.CodeAsked,
+        is ConnectionState.CodeWrong -> listOf(Way.ENTER_CODE, Way.DISCONNECT)
+        is ConnectionState.Refused -> listOf(Way.OPEN_SETTINGS, Way.DISCONNECT)
+      }
   Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-    // A value, so that a state added later does not compile without its way on.
-    val actions: @Composable () -> Unit =
-        when (state) {
-          is ConnectionState.Connected,
-          is ConnectionState.Older,
-          is ConnectionState.Connecting -> {
-            {
-              Disconnect(desktop)
-              NoCodeAgain()
-            }
-          }
-          is ConnectionState.Lost -> {
-            {
-              Disconnect(desktop)
-              if (!hasProject) Another(model)
-              NoCodeAgain()
-            }
-          }
-          ConnectionState.Idle,
-          is ConnectionState.Looking,
-          is ConnectionState.Disconnected -> {
-            {
-              if (computer != null) BigButton(stringResource(R.string.connect), "again", action = again)
-              Another(model)
-            }
-          }
-          is ConnectionState.Unreachable -> {
-            {
-              BigButton(stringResource(R.string.try_again), "again", action = again)
-              Another(model)
-              Disconnect(desktop)
-            }
-          }
-          is ConnectionState.CodeAsked,
-          is ConnectionState.CodeWrong -> {
-            {
-              BigButton(stringResource(R.string.enter_code), "enterCode") {
-                model.panel = Panel.PAIR
-              }
-              Disconnect(desktop)
-            }
-          }
-          is ConnectionState.Refused -> {
-            {
-              BigButton(stringResource(R.string.open_settings), "openSettings") {
-                openAppSettings(context)
-              }
-              Disconnect(desktop)
-            }
-          }
-        }
-    actions()
+    ways.forEach { Action(it, model, desktop, computer) }
   }
 }
 
 @Composable
-private fun Disconnect(desktop: Desktop) {
-  BigButton(stringResource(R.string.disconnect), "disconnect", primary = false) {
-    desktop.disconnect()
+private fun Action(way: Way, model: PlayModel, desktop: Desktop, computer: Computer?) {
+  val context = LocalContext.current
+  val again = { computer?.let(desktop::connect) ?: Unit }
+  val wayIn = { model.panel = Panel.PAIR }
+  when (way) {
+    Way.AGAIN -> BigButton(stringResource(R.string.connect), "again", action = again)
+    Way.TRY_AGAIN -> BigButton(stringResource(R.string.try_again), "again", action = again)
+    Way.ENTER_CODE -> BigButton(stringResource(R.string.enter_code), "enterCode", action = wayIn)
+    Way.OPEN_SETTINGS ->
+        BigButton(stringResource(R.string.open_settings), "openSettings") { openAppSettings(context) }
+    Way.ANOTHER ->
+        BigButton(stringResource(R.string.connect_other), "other", primary = false, action = wayIn)
+    Way.DISCONNECT ->
+        BigButton(stringResource(R.string.disconnect), "disconnect", primary = false, ground = Raised) {
+          desktop.disconnect()
+        }
+    Way.NO_CODE_AGAIN -> NoCodeAgain()
   }
 }
 
@@ -253,13 +237,6 @@ private fun NoCodeAgain() {
       style = inter(15),
       color = DimText,
       textAlign = TextAlign.Center)
-}
-
-@Composable
-private fun Another(model: PlayModel) {
-  BigButton(stringResource(R.string.connect_other), "other", primary = false) {
-    model.panel = Panel.PAIR
-  }
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -313,10 +290,11 @@ private fun AgeText(atMs: Long) {
     }
   }
   val words = rememberWords()
-  val age = Age.of(((now - atMs) / 1000).coerceAtLeast(0))
-  val spoken = age.spoken(words)
+  fun age(atNowMs: Long) = Age.of(((atNowMs - atMs) / 1000).coerceAtLeast(0))
+  // As on Play: spoken as it was when the change arrived, or the panel was opened.
+  val spoken = remember(atMs) { age(System.currentTimeMillis()) }.spoken(words)
   Text(
-      age.text(words),
+      age(now).text(words),
       Modifier.testTag("age").semantics { contentDescription = spoken },
       style = inter(30, FontWeight.SemiBold).tabular,
       color = Touch)

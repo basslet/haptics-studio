@@ -113,21 +113,34 @@ object Ui {
     return found!!
   }
 
-  /** Whether every letter of the text of [node] is drawn, and no word is broken. */
-  fun whole(node: AccessibilityNodeInfo): Boolean {
+  /** The window's own node, once there is one: between two windows there is none. */
+  fun root(): AccessibilityNodeInfo {
+    var found: AccessibilityNodeInfo? = null
+    Device.until("a window", 10_000) {
+      found = nodes().firstOrNull()
+      found != null
+    }
+    return found!!
+  }
+
+  /**
+   * Whether every letter of the text of [node] is drawn, and no word is broken; `null` where the
+   * tree does not tell, as for a node that is gone: then it is asked for again.
+   */
+  fun whole(node: AccessibilityNodeInfo): Boolean? {
     node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
     Thread.sleep(500)
-    node.refresh()
-    val text = node.text.toString()
+    if (!node.refresh()) return null
+    val text = node.text?.toString() ?: return null
     val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
     val range =
         Bundle().apply {
           putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 0)
           putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, text.length)
         }
-    check(node.refreshWithExtraData(key, range)) { "no places of $text" }
+    if (!node.refreshWithExtraData(key, range)) return null
     @Suppress("DEPRECATION")
-    val letters = node.extras.getParcelableArray(key)!!.map { it as RectF? }
+    val letters = node.extras.getParcelableArray(key)?.map { it as RectF? } ?: return null
     val tallest = letters.maxOf { it?.height() ?: 0f }
     return Regex("\\S+").findAll(text).all { word ->
       val boxes = word.range.map { letters[it] }
@@ -143,6 +156,13 @@ object Ui {
       if (find(tag)?.also { it.refresh() }?.isFocused == true) return
     }
     error("the keyboard does not reach $tag")
+  }
+
+  /** As a screen reader or a paste sets it: typed keys can get lost while a keyboard opens. */
+  fun type(tag: String, text: String) {
+    Device.until("the field to have the keys", 30_000) { node(tag).also { it.refresh() }.isFocused }
+    val value = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+    check(node(tag).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value)) { "$tag takes no text" }
   }
 
   fun screen(): Bitmap = automation.takeScreenshot()

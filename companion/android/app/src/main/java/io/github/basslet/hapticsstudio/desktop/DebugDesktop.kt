@@ -114,11 +114,12 @@ internal class DebugDesktop(
     val waveform =
         (if (plain) file.getJSONObject("withoutEmphasis") else file).getJSONObject("waveform")
     val timings = waveform.getJSONArray("timings")
+    val factor = factor(id)
     var before = 0L
     var scaled = 0L
     for (i in 0 until timings.length()) {
       before += timings.getLong(i)
-      val end = (before * factor(id)).toLong()
+      val end = (before * factor).toLong()
       timings.put(i, end - scaled)
       scaled = end
     }

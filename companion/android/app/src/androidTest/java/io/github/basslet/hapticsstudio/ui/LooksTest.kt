@@ -34,6 +34,48 @@ class LooksTest {
     return lit.last() - lit.first()
   }
 
+  /** Whether the button is white somewhere on its middle line. */
+  private fun isWhite(): Boolean {
+    val frame = Ui.bounds("play")
+    val picture = Ui.screen()
+    return (frame.left until frame.right).any {
+      Color.luminance(picture.getPixel(it, frame.centerY())) > 0.95f
+    }
+  }
+
+  @Test
+  fun theButtonOfAClipWithoutHapticsIsNotWhite() {
+    Ui.play("clip" to "gear") { Device.until("a white button", 10_000) { isWhite() } }
+    Ui.play("clip" to "gear", "noHaptics" to true) {
+      Ui.reads("length", "no haptics yet")
+      assertFalse(isWhite())
+    }
+  }
+
+  @Test
+  fun withoutAnimationsThePanelIsInItsPlaceAtOnce() {
+    var place = 0
+    val top = { Ui.bounds(Ui.node("done").also { it.refresh() }).top }
+    fun open(scale: Int, run: () -> Unit) =
+        setting("global", "animator_duration_scale", "$scale") {
+          Ui.play("desktop" to "paired") {
+            Ui.reads("connect", "MacBook Pro")
+            Ui.activate("connect")
+            run()
+          }
+        }
+    open(0) {
+      place = top()
+      Thread.sleep(1000)
+      assertEquals("still moving", place, top())
+    }
+    // So slow that the first look finds it on its way.
+    open(20) {
+      val first = top()
+      assertTrue("$first is not above $place", first < place)
+    }
+  }
+
   private fun pixels(frame: Rect): IntArray {
     val out = IntArray(frame.width() * frame.height())
     Ui.screen().copy(android.graphics.Bitmap.Config.ARGB_8888, false)

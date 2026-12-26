@@ -141,7 +141,7 @@
     <string name="none_title">No computer found</string>
     <string name="check_open">Is Haptics Studio open on the computer?</string>
     <string name="check_wifi">Are both on the same Wi-Fi? Guest networks often keep devices apart.</string>
-    <string name="check_allowed">Is network access allowed, on the computer and for Nearby devices on the phone?</string>
+    <string name="check_allowed">Did the computer ask to allow network access? It has to be allowed.</string>
     <string name="check_other_phone">Is another phone paired? Then open the Devices panel on the computer.</string>
     <string name="look_again">Look again</string>
     <string name="refused_title">Network access is off</string>

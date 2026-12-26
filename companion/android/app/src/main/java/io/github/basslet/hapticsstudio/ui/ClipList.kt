@@ -66,7 +66,7 @@ fun ClipList(model: PlayModel, modifier: Modifier = Modifier, done: (() -> Unit)
           val count = model.clips.size
           stringResource(R.string.clips_on, pluralStringResource(R.plurals.clips, count, count), computer)
         }
-    if (done != null) PanelHeader(title, onComputer, done)
+    if (done != null) PanelHeader(title, onComputer, done = done)
     else {
       Text(
           title,

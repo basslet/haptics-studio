@@ -71,8 +71,9 @@ fun ConnectScreens(connect: ConnectModel, desktop: Desktop, close: () -> Unit) {
   }
   when (step) {
     Step.Intro -> Intro(connect, close)
-    Step.Searching -> Find(connect, emptyList(), close)
-    is Step.Found -> Find(connect, step.computers, close)
+    // One screen: a computer that appears does not bring it anew.
+    Step.Searching,
+    is Step.Found -> Find(connect, (step as? Step.Found)?.computers.orEmpty(), close)
     Step.Nothing -> NothingFound(connect, close)
     Step.Address -> AddressScreen(connect, connect.problem(state))
     is Step.Code -> CodeScreen(connect, step.computer, step.wrong)
@@ -95,11 +96,12 @@ private fun TypeInstead(connect: ConnectModel) =
 @Composable
 private fun Intro(connect: ConnectModel, close: () -> Unit) {
   Page(
+      pane = R.string.intro_title,
       buttons = {
         BigButton(stringResource(R.string.next_step), "continue") { connect.proceed() }
         BigButton(stringResource(R.string.not_now), "notNow", primary = false, action = close)
       }) {
-    Illustration()
+    Illustration(aboveMiddle)
     PageTitle(stringResource(R.string.intro_title))
     StepRow(1, stringResource(R.string.intro_open))
     StepRow(2, stringResource(R.string.intro_wifi))
@@ -109,7 +111,7 @@ private fun Intro(connect: ConnectModel, close: () -> Unit) {
 
 @Composable
 private fun Find(connect: ConnectModel, computers: List<Computer>, close: () -> Unit) {
-  Page(buttons = { TypeInstead(connect) }) {
+  Page(pane = R.string.found_title, buttons = { TypeInstead(connect) }) {
     Close(close)
     PageTitle(stringResource(R.string.found_title))
     if (computers.isNotEmpty()) {
@@ -150,6 +152,7 @@ private fun Found(computer: Computer, pick: () -> Unit) {
 @Composable
 private fun NothingFound(connect: ConnectModel, close: () -> Unit) {
   Page(
+      pane = R.string.none_title,
       buttons = {
         BigButton(stringResource(R.string.look_again), "lookAgain") { connect.look() }
         TypeInstead(connect)
@@ -167,6 +170,7 @@ private fun NothingFound(connect: ConnectModel, close: () -> Unit) {
 private fun Refused(close: () -> Unit) {
   val context = LocalContext.current
   Page(
+      pane = R.string.refused_title,
       buttons = {
         BigButton(stringResource(R.string.open_settings), "openSettings") { openAppSettings(context) }
         BigButton(stringResource(R.string.back_to_demos), "toDemos", primary = false, action = close)
@@ -180,7 +184,7 @@ private fun Refused(close: () -> Unit) {
 
 @Composable
 private fun Connecting(connect: ConnectModel, computer: Computer) {
-  Page(buttons = { TypeInstead(connect) }) {
+  Page(pane = R.string.connecting_title, buttons = { TypeInstead(connect) }) {
     TopButton(stringResource(R.string.back), "back", back = true) { connect.back() }
     PageTitle(stringResource(R.string.connecting_title))
     Paragraph(stringResource(R.string.reaching, computer.name))
@@ -191,6 +195,7 @@ private fun Connecting(connect: ConnectModel, computer: Computer) {
 @Composable
 private fun Unreachable(connect: ConnectModel, computer: Computer, close: () -> Unit) {
   Page(
+      pane = R.string.no_answer_title,
       buttons = {
         BigButton(stringResource(R.string.try_again), "tryAgain") { connect.connect(computer) }
         TypeInstead(connect)
@@ -206,6 +211,7 @@ private fun Unreachable(connect: ConnectModel, computer: Computer, close: () -> 
 @Composable
 private fun Lost(connect: ConnectModel, computer: Computer, close: () -> Unit) {
   Page(
+      pane = R.string.lost_title,
       buttons = {
         BigButton(stringResource(R.string.back_to_demos), "toDemos", primary = false, action = close)
         TypeInstead(connect)

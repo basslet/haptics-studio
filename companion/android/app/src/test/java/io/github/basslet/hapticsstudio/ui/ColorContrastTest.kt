@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import io.github.basslet.hapticsstudio.ui.theme.Background
+import io.github.basslet.hapticsstudio.ui.theme.BodyText
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
@@ -37,7 +38,7 @@ class ColorContrastTest {
   @Test
   fun textIsReadableOnBothGrounds() {
     for (ground in listOf(Background, Ground, Card, Chip)) {
-      for (text in listOf(TextColor, DimText, Touch, Limit)) assertReadable(text, ground)
+      for (text in listOf(TextColor, BodyText, DimText, Touch, Limit)) assertReadable(text, ground)
     }
   }
 

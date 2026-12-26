@@ -59,7 +59,7 @@ import io.github.basslet.hapticsstudio.ui.theme.tabular
 /** Typing the address: an equal way in. */
 @Composable
 fun AddressScreen(connect: ConnectModel, problem: ConnectModel.Problem?) {
-  Page {
+  Page(pane = R.string.address_title) {
     TopButton(stringResource(R.string.back), "back", back = true) { connect.look() }
     PageTitle(stringResource(R.string.address_title))
     Column {
@@ -82,7 +82,7 @@ fun AddressScreen(connect: ConnectModel, problem: ConnectModel.Problem?) {
     ) {
       connect.connectTyped()
     }
-    if (problem != null) Problem(stringResource(problem.words))
+    if (problem != null) Problem(stringResource(problem.words), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     BigButton(stringResource(R.string.connect), "submit") { connect.connectTyped() }
   }
 }
@@ -102,18 +102,14 @@ private fun Place(system: Int, path: Int) {
 }
 
 @Composable
-private fun Problem(text: String) {
-  NoteLine(
-      text,
-      Icons.Outlined.ErrorOutline,
-      Modifier.testTag("problem").semantics { liveRegion = LiveRegionMode.Polite },
-      limit = true)
+private fun Problem(text: String, modifier: Modifier = Modifier) {
+  NoteLine(text, Icons.Outlined.ErrorOutline, modifier.testTag("problem"), limit = true)
 }
 
 /** The four digits the computer shows. */
 @Composable
 fun CodeScreen(connect: ConnectModel, computer: Computer, wrong: Boolean) {
-  Page {
+  Page(pane = R.string.code_title) {
     TopButton(stringResource(R.string.back), "back", back = true) { connect.back() }
     PageTitle(stringResource(R.string.code_title))
     Paragraph(stringResource(R.string.code_shows, computer.name))
@@ -127,6 +123,7 @@ fun CodeScreen(connect: ConnectModel, computer: Computer, wrong: Boolean) {
     ) {
       connect.submit()
     }
+    // Announced at each refusal, by [Pairing]: a line that stays is not read again.
     if (wrong) Problem(stringResource(R.string.code_wrong_again))
     BigButton(stringResource(R.string.connect), "submit", enabled = connect.code.length == 4) {
       connect.submit()

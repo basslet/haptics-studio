@@ -150,6 +150,18 @@ class ConnectModelTest {
   }
 
   @Test
+  fun backLeavesAnAddressThatGotNoAnswerInOneStep() {
+    open()
+    connect.typeAddress()
+    connect.address = "studio"
+    connect.connectTyped()
+    rig.advance(Timing.CONNECT_MS)
+    assertEquals(Problem.Unanswered, connect.problem())
+    connect.back()
+    assertEquals(Step.Searching, connect.step())
+  }
+
+  @Test
   fun backGoesOneStep() {
     open()
     connect.connect(STUDIO)

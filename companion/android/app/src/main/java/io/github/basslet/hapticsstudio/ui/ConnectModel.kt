@@ -170,7 +170,7 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
 
   /** One step back: to the address if it was typed, else to the computers. */
   fun back() {
-    if (page == Page.ADDRESS && desktop.state.value.isAttempt) stopTrying() else look()
+    if (page == Page.ADDRESS && step() != Step.Address) stopTrying() else look()
   }
 
   /** The way in was left. A paired computer stays wanted. */

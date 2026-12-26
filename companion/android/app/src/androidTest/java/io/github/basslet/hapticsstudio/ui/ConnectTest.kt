@@ -41,13 +41,6 @@ class ConnectTest {
     return state!!
   }
 
-  /** As a screen reader or a paste sets it: typed keys can get lost while a keyboard opens. */
-  private fun type(tag: String, text: String) {
-    until("the field to have the keys") { Ui.node(tag).also { it.refresh() }.isFocused }
-    val value = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
-    check(Ui.node(tag).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value)) { "$tag takes no text" }
-  }
-
   /** Whether Play names the computer and its clips are there. */
   private fun paired() {
     until("the project") { Ui.find("clipName")?.let(Ui::words)?.contains("drawer_open") == true }
@@ -99,11 +92,15 @@ class ConnectTest {
         assertEquals("the network before Continue", ConnectionState.Idle, state(activity))
         Ui.tap("continue")
         Ui.tap("computer.MacBook Pro")
-        type("code", "0000")
+        Ui.type("code", "0000")
         Ui.tap("submit")
         Ui.reads("problem", "That code is not right. Type it again.")
+        // Also the second one is spoken, though the line stays as it is.
+        Ui.type("code", "1111")
+        val refused = announced { Ui.tap("submit") }
+        assertEquals("That code is not right. Type it again.", refused)
         // At once, with no step between.
-        type("code", "4827")
+        Ui.type("code", "4827")
         Ui.tap("submit")
         paired()
         Ui.tap("connect")
@@ -145,7 +142,7 @@ class ConnectTest {
         says("No computer found")
         says("Look again")
         Ui.tap("type")
-        type("address", "http://studio")
+        Ui.type("address", "http://studio")
         Ui.tap("submit")
         Ui.reads("problem", "Type only a name or an address")
         Ui.reads("address", "http://studio")
@@ -207,7 +204,8 @@ class ConnectTest {
 
   @Test
   fun thePanelOverPlayStopsTheClipAndHidesWhatIsUnderIt() =
-      Ui.play("desktop" to "paired") { activity ->
+      // In Loop: a clip that ends by itself would tell nothing.
+      Ui.play("desktop" to "paired", "mode" to "LOOP") { activity ->
         paired()
         val model = Ui.model(activity)
         Ui.activate("play")
@@ -267,9 +265,9 @@ class ConnectTest {
         Ui.tap("connect")
         Ui.tap("continue")
         Ui.tap("computer.MacBook Pro")
-        type("code", "48")
+        Ui.type("code", "48")
         until("a button that waits") { !Ui.node("submit").also { it.refresh() }.isEnabled }
-        type("code", "4827")
+        Ui.type("code", "4827")
         until("a button that takes a press") { Ui.node("submit").also { it.refresh() }.isEnabled }
       }
 
@@ -297,17 +295,25 @@ class ConnectTest {
         val model = Ui.model(activity)
         val line = { Ui.node("length").also { it.refresh() }.text.toString() }
         until("the age") { "updated" in line() }
-        Thread.sleep(1000)
-        var drawn = 0
-        var composed = 0
-        activity.onActivity {
-          drawn = model.ringDraws
-          composed = model.playCompositions
+        var drawn = -1
+        var composed = -1
+        // At rest: a whole second goes by with no drawing.
+        until("a ring at rest") {
+          val before = drawn
+          activity.onActivity {
+            drawn = model.ringDraws
+            composed = model.playCompositions
+          }
+          (before == drawn).also { if (!it) Thread.sleep(1000) }
         }
+        val spoken = { Ui.node("length").also { it.refresh() }.contentDescription.toString() }
+        val first = spoken()
         repeat(2) {
           val before = line()
           until("the age to count") { line() != before }
         }
+        // What a screen reader stands on stays as it is.
+        assertEquals(first, spoken())
         activity.onActivity {
           assertEquals("ring", drawn, model.ringDraws)
           assertEquals("screen", composed, model.playCompositions)
@@ -317,22 +323,35 @@ class ConnectTest {
         val row = Ui.node("row.drawer_open").also { it.refresh() }
         assertEquals("Updated", row.stateDescription?.toString())
         assertFalse(Ui.words(row), "ago" in Ui.words(row))
+        Ui.activate("done")
+        Ui.gone("row.drawer_open")
+        Ui.tap("connect")
+        val age = { Ui.hidden("age").also { it.refresh() } }
+        val said = age().contentDescription.toString()
+        repeat(2) {
+          val before = age().text.toString()
+          until("the age in the panel to count") { age().text.toString() != before }
+        }
+        assertEquals(said, age().contentDescription.toString())
       }
 
   // The app announces with the type that is deprecated, as `DesktopModel` says why.
   @Suppress("DEPRECATION")
+  private fun announced(by: () -> Unit) =
+      InstrumentationRegistry.getInstrumentation()
+          .uiAutomation
+          .executeAndWaitForEvent(
+              { by() }, { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT }, 30_000)
+          .text
+          .joinToString()
+
   @Test
   fun aChangeOfTheConnectionIsAnnounced() =
       Ui.play("desktop" to "paired") {
         paired()
         Ui.tap("connect")
         Ui.node("disconnect")
-        val event =
-            InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
-                { Ui.activate("disconnect") },
-                { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT },
-                10_000)
-        assertEquals("Disconnected", event.text.joinToString())
+        assertEquals("Disconnected", announced { Ui.activate("disconnect") })
       }
 
   @Test
@@ -354,7 +373,7 @@ class ConnectTest {
           Ui.tap("connect")
           Ui.tap("continue")
           Ui.tap("type")
-          type("address", "studio")
+          Ui.type("address", "studio")
           turned { Ui.reads("address", "studio") }
         }
       }

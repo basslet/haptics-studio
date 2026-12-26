@@ -52,11 +52,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.ui.theme.Background
+import io.github.basslet.hapticsstudio.ui.theme.BodyText
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
 import io.github.basslet.hapticsstudio.ui.theme.DisabledText
@@ -74,9 +77,20 @@ import io.github.basslet.hapticsstudio.ui.theme.tabular
  * too large for the screen it scrolls as a whole.
  */
 @Composable
-fun Page(buttons: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    buttons: @Composable ColumnScope.() -> Unit = {},
+    /** Names the screen to a screen reader, which says it when the screen arrives. */
+    pane: Int? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+  val title = pane?.let { stringResource(it) }
   BoxWithConstraints(
-      Modifier.fillMaxSize().background(Background).statusBarsPadding().navigationBarsPadding().imePadding(),
+      Modifier.fillMaxSize()
+          .background(Background)
+          .statusBarsPadding()
+          .navigationBarsPadding()
+          .imePadding()
+          .then(if (title == null) Modifier else Modifier.semantics { paneTitle = title }),
       Alignment.TopCenter,
   ) {
     val height = maxHeight
@@ -102,7 +116,7 @@ fun PageTitle(text: String) {
 
 @Composable
 fun Paragraph(text: String, modifier: Modifier = Modifier) {
-  Text(text, modifier, style = inter(17), color = DimText)
+  Text(text, modifier, style = inter(17), color = BodyText)
 }
 
 @Composable
@@ -111,6 +125,7 @@ fun BigButton(
     tag: String,
     primary: Boolean = true,
     enabled: Boolean = true,
+    ground: Color = Chip,
     action: () -> Unit,
 ) {
   Box(
@@ -118,7 +133,7 @@ fun BigButton(
           .fillMaxWidth()
           .clip(RoundedCornerShape(12.dp))
           .clickable(enabled, role = Role.Button, onClick = action)
-          .background(if (primary && enabled) Touch else Chip)
+          .background(if (primary && enabled) Touch else ground)
           .heightIn(min = 52.dp)
           .padding(horizontal = 16.dp, vertical = 8.dp),
       Alignment.Center,
@@ -187,13 +202,16 @@ fun Dot(live: Boolean) {
 }
 
 /** The clip the laptop of [Illustration] shows. */
+/** Where the mockups have the picture: above the middle, not at the top. */
+val aboveMiddle = Modifier.padding(top = 40.dp, bottom = 32.dp)
+
 private val WAVE =
     listOf(0, 2, 6, 16, 10, 34, 28, 46, 36, 50, 30, 24, 14, 18, 40, 20, 78, 34, 56, 40, 22, 10, 4, 0)
 
 /** A computer with a clip on it, and the phone beside it. Only a picture. */
 @Composable
-fun Illustration() {
-  Box(Modifier.fillMaxWidth(), Alignment.Center) {
+fun Illustration(modifier: Modifier = Modifier) {
+  Box(modifier.fillMaxWidth(), Alignment.Center) {
     Canvas(Modifier.widthIn(max = 310.dp).fillMaxWidth().aspectRatio(300 / 168f)) {
       val unit = size.width / 300
       fun point(x: Float, y: Float) = Offset(x * unit, y * unit)

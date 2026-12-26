@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -199,7 +201,12 @@ fun SimplerButton(model: PlayModel) {
 
 /** The title of a panel and its way out. */
 @Composable
-fun PanelHeader(title: String, subtitle: String? = null, done: () -> Unit) {
+fun PanelHeader(
+    title: String,
+    subtitle: String? = null,
+    focus: FocusRequester? = null,
+    done: () -> Unit,
+) {
   Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
       Text(title, Modifier.semantics { heading() }, style = inter(20, FontWeight.SemiBold), color = TextColor)
@@ -207,6 +214,7 @@ fun PanelHeader(title: String, subtitle: String? = null, done: () -> Unit) {
     }
     Box(
         Modifier.testTag("done")
+            .then(if (focus == null) Modifier else Modifier.focusRequester(focus))
             .clip(RoundedCornerShape(24.dp))
             .clickable(role = Role.Button, onClick = done)
             .heightIn(min = 48.dp)

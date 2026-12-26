@@ -36,5 +36,7 @@ sealed interface Said {
   /** What the line on Play says about a connection that is gone, or about its desktop. */
   data class Note(val note: Desk.Note) : Said
 
+  data object CodeRefused : Said
+
   data object Disconnected : Said
 }
