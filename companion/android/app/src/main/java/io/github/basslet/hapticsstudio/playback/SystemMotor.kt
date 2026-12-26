@@ -58,11 +58,7 @@ private fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
   if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
   val info = vibrator.envelopeEffectInfo
   return EnvelopeLimits(
-      info.maxSize,
-      info.minControlPointDurationMillis,
-      info.maxControlPointDurationMillis,
-      info.maxDurationMillis,
-  )
+      info.minControlPointDurationMillis, info.maxControlPointDurationMillis)
 }
 
 /**

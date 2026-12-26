@@ -10,29 +10,27 @@ package io.github.basslet.hapticsstudio.playback
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.units.Constants
 
-/** What the vibrator takes as one envelope. */
-internal data class EnvelopeLimits(
-    val maxSize: Int,
-    val minPointDurationMs: Long,
-    val maxPointDurationMs: Long,
-    val maxDurationMs: Long,
-)
+/**
+ * What the vibrator takes as a point of an envelope. A longer envelope than it reports, in points or
+ * time, is split by the system.
+ */
+internal data class EnvelopeLimits(val minPointDurationMs: Long, val maxPointDurationMs: Long)
 
 /** A control point of an envelope, with the duration from the previous control point. */
 internal data class ControlPoint(val amplitude: Float, val frequency: Float, val durationMs: Long)
 
-/** An envelope that satisfies the vibrator's limits, ready for the envelope builder. */
+/** An envelope whose points the vibrator takes, ready for the envelope builder. */
 internal class FittedEnvelope(val initialSharpness: Float, val points: List<ControlPoint>)
 
 /**
  * Fits [pwle] to the vibrator's [limits], as long as the clip, [lengthMs], so that haptics and sound
  * repeat together, and ending at zero, without which the system builds nothing. The envelope starts
  * from zero by itself, so a silent point at time 0 only sets the first frequency.
- * `null` for what plays as a waveform instead: an envelope that is never felt or does not fit.
+ * `null` for what plays as a waveform instead: an envelope that is never felt, has a point the
+ * vibrator does not take, or has more than [MAX_STEPS] points.
  */
 internal fun fitEnvelope(pwle: AndroidPwle, lengthMs: Long, limits: EnvelopeLimits): FittedEnvelope? {
   if (pwle.amplitudes.none { it >= Constants.faintestEnvelope }) return null
-  if (lengthMs > limits.maxDurationMs) return null
   val minMs = limits.minPointDurationMs.coerceAtLeast(1L)
   val points = timed(spaced(pwle, minMs) ?: return null, lengthMs, minMs) ?: return null
   val initialSharpness = pwle.frequencies[0]
@@ -106,7 +104,7 @@ private fun split(
     } else {
       out.add(point)
     }
-    if (out.size > limits.maxSize) return null
+    if (out.size > MAX_STEPS) return null
     from = point
   }
   return out

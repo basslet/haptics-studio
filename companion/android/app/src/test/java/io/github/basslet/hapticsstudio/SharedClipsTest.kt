@@ -51,8 +51,8 @@ class SharedClipsTest {
     }
   }
 
-  private val finest = EnvelopeLimits(16, 1, 1000, 10_000)
-  private val coarse = EnvelopeLimits(16, 20, 1000, 10_000)
+  private val finest = EnvelopeLimits(1, 1000)
+  private val coarse = EnvelopeLimits(20, 1000)
 
   /** Each clip that [limits] take as an envelope, by name, with the clip's own envelope. */
   private fun envelopes(limits: EnvelopeLimits): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
@@ -66,6 +66,28 @@ class SharedClipsTest {
           .toMap()
 
   private fun times(durations: List<Long>) = durations.runningReduce(Long::plus)
+
+  private val names = index().map { it.getString("file").removeSuffix(".json") }.toSet()
+
+  /** Three clicks is emphasis alone, so its envelope is never felt. */
+  @Test
+  fun aPhoneWithShortPointsTakesEveryClipThatIsEverFelt() {
+    assertEquals(names - "three_clicks", envelopes(finest).keys)
+  }
+
+  @Test
+  fun aFullStrengthIsReachedAtOnceAndHeld() {
+    val fitted = envelopes(finest)
+    for (name in listOf("strong", "constant")) {
+      val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
+      val at = times(envelope.points.map { it.durationMs })
+      val rise = times(clip.durationsMs.toList())[clip.amplitudes.indexOfFirst { it == 1f }]
+      val full = envelope.points.indices.filter { envelope.points[it].amplitude == 1f }
+      assertTrue("$name rises at ${at[full.first()]} ms", at[full.first()] - rise <= 5)
+      assertEquals(name, (full.first()..full.last()).toList(), full)
+      assertTrue("$name holds to ${at[full.last()]} ms", at[full.last()] >= rise + 1850)
+    }
+  }
 
   /** The first point of a rendered envelope takes no time, which the system refuses. */
   @Test
@@ -89,10 +111,14 @@ class SharedClipsTest {
 
   @Test
   fun aPhoneWithLongPointsTakesOnlyTheClipsWithoutShortOnes() {
+    val short =
+        names.filter { name ->
+          val clip = JSONObject(File(folder, "$name.json").readText())
+          AndroidPwle.fromJson(clip.getJSONObject("envelope")).durationsMs.any { it in 1..19 }
+        }
     val fitted = envelopes(coarse)
-    assertTrue(fitted.keys.toString(), fitted.keys.containsAll(listOf("low", "high", "subtle")))
+    assertEquals(names - short.toSet() - "three_clicks", fitted.keys)
     for ((name, pair) in fitted) {
-      assertTrue(name, pair.first.durationsMs.none { it in 1..19 })
       assertTrue(name, pair.second.points.all { it.durationMs >= 20 })
     }
   }

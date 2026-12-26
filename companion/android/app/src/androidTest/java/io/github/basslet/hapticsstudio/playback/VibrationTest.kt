@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
 import androidx.lifecycle.Lifecycle
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Mode
@@ -229,6 +230,68 @@ class VibrationTest {
     assertTrue(line, line.has("repeat=0"))
   }
 
+  /**
+   * A made-up envelope of [count] points of [pointMs], played by the app's motor; the first point
+   * lasts [firstMs], which tells it from the others.
+   */
+  private fun prepare(count: Int, pointMs: Long, firstMs: Long = pointMs): MotorVoice {
+    val durations = LongArray(count) { if (it == 0) firstMs else pointMs }
+    val envelope =
+        AndroidPwle(
+            FloatArray(count) { if (it == count - 1) 0f else 0.4f + 0.2f * (it % 2) },
+            FloatArray(count) { 0.5f },
+            durations)
+    val motor = SystemMotor(Device.context)
+    assumeTrue(motor.hasFrequency)
+    val wave = AndroidWaveform(intArrayOf(100), longArrayOf(durations.sum()))
+    val voice = Device.onMain { motor.prepare(wave, envelope, durations.sum().toInt())!! }
+    assertTrue("not an envelope", voice.leavesEmphasisOut)
+    return voice
+  }
+
+  /** More points than the system says an envelope holds, which it splits by itself. */
+  private fun longEnvelope(repeats: Boolean, holdMs: Long): String {
+    var line = ""
+    Device.inForeground {
+      val voice = prepare(LONG_POINTS, 40)
+      val before = over().toSet()
+      Device.onMain { voice.play(repeats) }
+      Thread.sleep(holdMs)
+      if (repeats) Device.onMain { voice.stop() }
+      Device.until("the long envelope", 20_000) { (over() - before).isNotEmpty() }
+      line = (over() - before).single()
+    }
+    Log.i(TAG, "long, repeats $repeats: $line")
+    // The system lists what it played, with frequencies in Hz, beside what it was given.
+    assertEquals(line, LONG_POINTS, Regex(" @ [0-9.]+Hz to ").findAll(line).count())
+    return line
+  }
+
+  @Test
+  fun anEnvelopeOfManyPointsIsPlayedWhole() {
+    val line = longEnvelope(repeats = false, LONG_POINTS * 40L)
+    assertTrue(line, line.has("finished"))
+  }
+
+  @Test
+  fun anEnvelopeOfManyPointsIsRepeated() {
+    val line = longEnvelope(repeats = true, LONG_POINTS * 40L * 2)
+    assertTrue(line, line.has("cancelled"))
+    assertTrue(line, line.has("repeat=0"))
+  }
+
+  @Test
+  fun anEnvelopeOfTheMostStepsArrives() {
+    Device.inForeground {
+      val voice = prepare(MAX_STEPS, 20, firstMs = 997)
+      Device.onMain { voice.play(repeats = false) }
+      Thread.sleep(1000)
+      val there = listed("duration=997}")
+      Device.onMain { voice.stop() }
+      assertTrue("the envelope is not listed", there)
+    }
+  }
+
   private val vibrator =
       Device.context.getSystemService(VibratorManager::class.java).defaultVibrator
 
@@ -280,5 +343,6 @@ class VibrationTest {
   private companion object {
     const val TAG = "VibrationTest"
     const val LONGEST_LINE = 100_000
+    const val LONG_POINTS = 40
   }
 }

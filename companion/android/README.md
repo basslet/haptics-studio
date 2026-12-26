@@ -118,7 +118,7 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
 | `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
-| `playback/Envelope.kt` | Fits a clip's envelope to the phone's limits. |
+| `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
 | `desktop/*` | The connection to the desktop: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the one `Desktop`, whose state is one `ConnectionState`; it remembers the paired computer by its name and address. |
 | `model/Models.kt` | Data models for the project, clips, and waveform. |
@@ -145,13 +145,17 @@ beside the length of a clip that has some.
 
 The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
 phone, and never waits for the reply: the clip can be played as a waveform before it is there.
-`playback/Envelope.kt` fits the control points to the limits the phone reports in
-`VibratorEnvelopeEffectInfo`. A jump takes the phone's shortest duration, which the next point gives
-back, longer stretches are split, and the envelope ends at zero at the clip's length; no point is
-dropped or merged, so a clip with any other point closer than that, with too many points, too long or
-never 2 % strong plays as its waveform, as every clip does on a phone without envelopes. Making a clip
-coarser for such a phone is work for the SDK, not for the app. A lesson, the test tap and the first
-screen play a clip with emphasis as its waveform.
+
+`playback/Envelope.kt` fits the control points to the shortest and longest duration of a point that
+the phone reports in `VibratorEnvelopeEffectInfo`. A jump takes the shortest duration, which the next
+points give back, longer points are split, and the envelope ends at zero at the clip's length. No
+point is dropped or merged. A clip plays as its waveform when another point of it is closer than the
+shortest duration, when it needs more points than one call to the system takes (`MAX_STEPS`), or when
+it never reaches 2 % strength. Neither the number of points nor the length the phone reports limits an
+envelope: Android's documentation of the envelope builders says "If a pattern exceeds the maximum
+number of allowed control points, the framework will automatically break down the effect to ensure it
+plays correctly." A coarser clip for phones with a longer shortest duration is work for the SDK, not
+for the app. A lesson, the test tap and the first screen play a clip with emphasis as its waveform.
 
 A debug build with `uiTest` and `envelopes` shows the screens of a phone with envelopes.
 
@@ -175,6 +179,9 @@ registered yet.
 The companion talks to the desktop over Socket.IO (v3-compatible) on `ws://<ip>:9999`, path `/ws`:
 
 The table shows what this app uses; the full description is in [`companion/README.md`](../README.md).
+
+The table shows what this app uses; "Data Over the Wire" in `companion/README.md` describes the
+protocol in full.
 
 | Event | Direction | Payload |
 | --- | --- | --- |

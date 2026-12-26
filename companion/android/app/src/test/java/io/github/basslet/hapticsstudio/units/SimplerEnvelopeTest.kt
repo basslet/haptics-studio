@@ -63,7 +63,7 @@ class SimplerEnvelopeTest {
         Triple(1f, 0f, 100), Triple(0f, 0f, 100))
     val simplified = Simpler.envelope(input, settings(strength = true, range = 0..100))
 
-    val points = fitEnvelope(simplified, 400, EnvelopeLimits(16, 1, 1000, 10_000))!!.points
+    val points = fitEnvelope(simplified, 400, EnvelopeLimits(1, 1000))!!.points
 
     assertEquals(listOf(0f, 1f), points.map { it.amplitude }.distinct())
     points.zipWithNext().forEach { (from, to) ->

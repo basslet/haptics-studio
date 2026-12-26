@@ -15,13 +15,7 @@ import org.junit.Test
 
 class EnvelopeFittingTest {
 
-  private val limits =
-      EnvelopeLimits(
-          maxSize = 10,
-          minPointDurationMs = 10,
-          maxPointDurationMs = 100,
-          maxDurationMs = 1000,
-      )
+  private val limits = EnvelopeLimits(minPointDurationMs = 10, maxPointDurationMs = 100)
 
   private fun FittedEnvelope.durations() = points.map { it.durationMs }
 
@@ -110,7 +104,7 @@ class EnvelopeFittingTest {
                 Triple(1f, 0f, 500),
                 Triple(0f, 0f, 0),
             ),
-            EnvelopeLimits(16, 20, 1000, 10_000))!!
+            EnvelopeLimits(20, 1000))!!
 
     assertEquals(listOf(0.2f, 0.2f, 1f, 1f, 0f), fitted.points.map { it.amplitude })
     assertEquals(listOf(20L, 480L, 20L, 460L, 20L), fitted.durations())
@@ -143,7 +137,7 @@ class EnvelopeFittingTest {
   fun aPeakAsShortAsThePhoneCannotFollowIsNotPlayedAsSilence() {
     val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 5), Triple(0f, 0f, 50))
 
-    assertNull(fit(envelope, EnvelopeLimits(16, 20, 1000, 10_000)))
+    assertNull(fit(envelope, EnvelopeLimits(20, 1000)))
     assertEquals(1f, fit(envelope, limits.copy(minPointDurationMs = 1))!!.points[0].amplitude, 0f)
   }
 
@@ -165,27 +159,30 @@ class EnvelopeFittingTest {
     assertEquals(listOf(100L, 100L, 99L, 50L), fitted.durations())
   }
 
+  /** The system splits a long envelope by itself, so only the size of one call limits it. */
   @Test
-  fun tooManyPointsAreRejected() {
-    val points = (0..11).map { Triple(if (it % 2 == 0) 0f else 1f, 0f, 20L) }.toTypedArray()
-    val envelope = pwle(*points, Triple(0f, 0f, 20))
+  fun moreThanMaxStepsPointsAreRejected() {
+    // The last point is silent: a loud end would take one more.
+    fun points(count: Int) =
+        pwle(*Array(count) { Triple(if (it == count - 1) 0f else 1f, 0f, 10L) })
+    val fine = EnvelopeLimits(1, 1000)
 
-    assertNull(fit(envelope, limits.copy(maxSize = 5)))
-    assertNotNull(fit(envelope, limits.copy(maxSize = 13)))
+    assertEquals(MAX_STEPS, fit(points(MAX_STEPS), fine)!!.points.size)
+    assertNull(fit(points(MAX_STEPS + 1), fine))
   }
 
+  /** The points of a split count. */
   @Test
-  fun tooLongEnvelopeIsRejected() {
-    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 60), Triple(0f, 0f, 60))
+  fun aPointSplitIntoMoreThanMaxStepsPiecesIsRejected() {
+    val envelope = pwle(Triple(1f, 0f, (MAX_STEPS + 1) * 100L), Triple(0f, 0f, 50))
 
-    assertNull(fit(envelope, limits.copy(maxDurationMs = 100)))
-    assertNotNull(fit(envelope, limits.copy(maxDurationMs = 120)))
+    assertNull(fit(envelope, limits))
   }
 
   @Test
   fun splitIntoPiecesShorterThanMinIsRejected() {
     val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 21), Triple(0f, 0f, 20))
-    val tight = EnvelopeLimits(10, 15, 20, 1000)
+    val tight = EnvelopeLimits(15, 20)
 
     assertNull(fit(envelope, tight))
   }

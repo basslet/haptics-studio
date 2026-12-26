@@ -38,7 +38,7 @@ class SystemMotorTest {
       )
 
   private val envelope = pwle(Triple(0f, 0.5f, 0), Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
-  private val limits = EnvelopeLimits(16, 10, 1000, 10_000)
+  private val limits = EnvelopeLimits(10, 1000)
 
   @Test
   fun playsRepeatsWithTheWaveformsIndexAndCancels() {
@@ -83,7 +83,7 @@ class SystemMotorTest {
 
   @Test
   fun aClipThatDoesNotFitOrHasNoEnvelopePlaysItsWaveform() {
-    val motor = motor(vibrator = true, amplitudeControl = true, limits.copy(maxSize = 1))
+    val motor = motor(vibrator = true, amplitudeControl = true, limits.copy(minPointDurationMs = 11))
     for (given in listOf(envelope, null)) {
       val voice = motor.prepare(wave, given, 20)!!
       assertFalse(voice.leavesEmphasisOut)
