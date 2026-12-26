@@ -55,7 +55,7 @@ class ConnectTest {
       Ui.reads("welcome.next", "Skip")
       Ui.reads("play", "Play, Rowing")
       Ui.activate("play")
-      until("a start") { model.playing == Trigger.PLAY }
+      until("a start") { model.playing == Trigger.LESSON }
       Ui.reads("welcome.next", "Continue")
       Ui.tap("welcome.next")
       Ui.node("welcome.connect")
@@ -80,7 +80,7 @@ class ConnectTest {
         val model = Ui.model(activity)
         says("Your volume is off. Turn it up with the side buttons to hear the clip too.")
         Ui.activate("play")
-        until("a start") { model.playing == Trigger.PLAY }
+        until("a start") { model.playing == Trigger.LESSON }
       }
 
   @Test
