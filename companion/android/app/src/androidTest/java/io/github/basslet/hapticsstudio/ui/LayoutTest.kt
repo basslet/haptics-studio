@@ -10,6 +10,7 @@ package io.github.basslet.hapticsstudio.ui
 import android.graphics.Rect
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.basslet.hapticsstudio.playback.Device
 import org.junit.Assert.assertEquals
@@ -240,7 +241,11 @@ class LayoutTest {
   }
 
   /** A screen reader's tap, also on what the keyboard or a scroll has taken out of view. */
-  private fun press(tag: String) = reach(tag) { it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+  private fun press(tag: String) = reach(tag) {
+    // A screen that has just arrived takes no tap for this long, and says nothing about it.
+    Thread.sleep(ViewConfiguration.getDoubleTapTimeout().toLong())
+    it.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+  }
 
   private fun arrives(title: String) = Device.until("the screen $title", 30_000) { Ui.says(title) }
 

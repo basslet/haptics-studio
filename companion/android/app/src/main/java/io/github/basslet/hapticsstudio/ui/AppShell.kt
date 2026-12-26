@@ -95,8 +95,13 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
           }
         }
       }
-      // Counted from when the screen shows, which a slow phone does later than the tap.
-      LaunchedEffect(model.learnPath, model.settingsPath) { model.arrived() }
+      // Counted from when the screen shows, which a slow phone does later than the tap. What the
+      // shell shows first follows no tap.
+      val shown = remember { booleanArrayOf(false) }
+      LaunchedEffect(model.learnPath, model.settingsPath) {
+        if (shown[0]) model.arrived()
+        shown[0] = true
+      }
       if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop, panelFocus)
       Panels(model)
     }
