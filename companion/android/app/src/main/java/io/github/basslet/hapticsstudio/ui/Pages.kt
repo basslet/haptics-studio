@@ -201,10 +201,10 @@ fun Dot(live: Boolean) {
   }
 }
 
-/** The clip the laptop of [Illustration] shows. */
 /** Where the mockups have the picture: above the middle, not at the top. */
 val aboveMiddle = Modifier.padding(top = 40.dp, bottom = 32.dp)
 
+/** The clip the laptop of [Illustration] shows. */
 private val WAVE =
     listOf(0, 2, 6, 16, 10, 34, 28, 46, 36, 50, 30, 24, 14, 18, 40, 20, 78, 34, 56, 40, 22, 10, 4, 0)
 
