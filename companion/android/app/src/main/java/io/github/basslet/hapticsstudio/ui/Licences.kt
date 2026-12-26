@@ -23,7 +23,7 @@ data class Licence(val name: String, val file: String, val libraries: List<Strin
             Licence("Inter", "OFL.txt"),
             library("AndroidX and Jetpack Compose", "androidx", "androidx."),
             library("Kotlin", "kotlin", "org.jetbrains.kotlin:"),
-            library("Kotlin coroutines", "kotlinx-coroutines", "org.jetbrains.kotlinx:"),
+            library("Kotlin coroutines", "kotlinx-coroutines", "org.jetbrains.kotlinx:kotlinx-coroutines"),
             library("JetBrains annotations", "jetbrains-annotations", "org.jetbrains:annotations"),
             library("Socket.IO client", "socket.io-client-java", "io.socket:socket.io-client"),
             library("Engine.IO client", "engine.io-client-java", "io.socket:engine.io-client"),

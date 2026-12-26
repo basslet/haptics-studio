@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,13 +52,18 @@ import io.github.basslet.hapticsstudio.ui.theme.inter
 /** Learn: two lessons that are played, and the way to the desktop app. */
 @Composable
 fun LearnScreen(model: PlayModel) {
-  val back = { model.learnPath = model.learnPath.dropLast(1) }
-  BackHandler(model.learnPath.isNotEmpty() && model.panel == null) { back() }
+  val pop = {
+    model.learnPath = model.learnPath.dropLast(1)
+    model.arrived()
+  }
+  // The back gesture is no tap, so it never waits.
+  BackHandler(model.learnPath.isNotEmpty() && model.panel == null) { pop() }
+  val back = { model.tap(pop) }
   when (val route = model.learnPath.lastOrNull()) {
     null -> Cards(model)
     // Each step starts at its top.
     is LearnRoute.Step -> key(route) { LessonScreen(model, route, back) }
-    LearnRoute.MakeYourOwn -> MakeYourOwn(back)
+    LearnRoute.MakeYourOwn -> MakeYourOwn(model, back)
   }
 }
 
@@ -69,11 +75,11 @@ private fun Cards(model: PlayModel) {
         Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp).testTag("title.learn"))
     for (lesson in Lesson.entries) {
       LessonCard(lesson.title, lesson.subtitle, "learn.${lesson.name.lowercase()}", {
-        model.push(LearnRoute.Step(lesson, 0), on = null)
+        model.push(LearnRoute.Step(lesson, 0))
       }) { Art(model, lesson) }
     }
     LessonCard(R.string.own_title, R.string.own_subtitle, "learn.own", {
-      model.push(LearnRoute.MakeYourOwn, on = null)
+      model.push(LearnRoute.MakeYourOwn)
     }) {
       Illustration(Modifier.width(190.dp).offset(x = 36.dp))
     }
@@ -117,27 +123,28 @@ private fun Art(model: PlayModel, lesson: Lesson) {
     Lesson.BASICS -> LessonBars(model, clip, Modifier.fillMaxWidth().height(84.dp))
     Lesson.TIPS -> {
       val ring = Ring(clip.shape, Mode.ONESHOT)
-      Canvas(Modifier.size(136.dp)) { ring(ring, null, RingStyle.LARGE) }
+      // Larger than its place: the bars end well inside the canvas.
+      Canvas(Modifier.requiredSize(164.dp)) { ring(ring, null, RingStyle.PANEL) }
     }
   }
 }
 
 /** Where the desktop app is. Both buttons leave to the system; the text is whole without them. */
 @Composable
-private fun MakeYourOwn(back: () -> Unit) {
+private fun MakeYourOwn(model: PlayModel, back: () -> Unit) {
   val context = LocalContext.current
   Page(
       pane = R.string.own_title,
       buttons = {
         BigButton(stringResource(R.string.send_link), "own.send", icon = Icons.Outlined.Share) {
-          context.share(Links.DOWNLOAD)
+          model.tap { context.share(Links.DOWNLOAD) }
         }
         BigButton(
             stringResource(R.string.open_download),
             "own.open",
             primary = false,
             icon = Icons.Outlined.NorthEast) {
-              context.browse(Links.DOWNLOAD)
+              model.tap { context.browse(Links.DOWNLOAD) }
             }
       }) {
     TopButton(stringResource(R.string.tab_learn), "back", back = true, action = back)

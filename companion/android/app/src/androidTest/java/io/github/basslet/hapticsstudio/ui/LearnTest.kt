@@ -7,9 +7,16 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.Build
+import android.os.VibratorManager
+import android.view.ViewConfiguration
 import androidx.activity.BackEventCompat
 import io.github.basslet.hapticsstudio.BuildConfig
 import io.github.basslet.hapticsstudio.playback.Device
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -52,6 +59,157 @@ class LearnTest {
         Ui.node("tab.learn")
         Ui.node("learn.tips")
       }
+
+  private val doubleTap = ViewConfiguration.getDoubleTapTimeout().toLong()
+
+  /** Two real touches at one place of [tag], [apart] ms between them, [across] its width. */
+  private fun twice(tag: String, apart: Long, across: Float = 0.5f) {
+    val box = Ui.bounds(tag)
+    Thread.sleep(doubleTap)
+    val x = box.left + box.width() * across
+    Ui.Finger(x, box.exactCenterY()).up()
+    Thread.sleep(apart)
+    Ui.Finger(x, box.exactCenterY()).up()
+    Thread.sleep(1000)
+  }
+
+  @Test
+  fun aDoubleTapOnNextGoesOneStepAndTwoTapsGoTwo() =
+      Ui.play { activity ->
+        step(1)
+        twice("next", apart = 100)
+        says("2 of 5")
+        twice("next", apart = doubleTap + 200)
+        says("4 of 5")
+        Ui.activate("next")
+        says("5 of 5")
+        // Where Done is, the cards of Learn have their tabs.
+        twice("next", apart = 100, across = 0.15f)
+        Ui.node("learn.basics")
+        assertEquals(Tab.LEARN, Ui.model(activity).tab)
+      }
+
+  @Test
+  fun aDoubleTapOnLicencesOpensNoLicenceNobodyChose() =
+      Ui.play {
+        Ui.activate("tab.settings")
+        twice("licences", apart = 100)
+        Ui.node("licence.LICENSE")
+        assertNull(Ui.find("licence.text"))
+      }
+
+  @Test
+  fun theWayBackOfMakeYourOwnIsAsHighAsThatOfAStep() =
+      Ui.play {
+        step(1)
+        val ofAStep = Ui.bounds("back").top
+        Ui.activate("back")
+        Ui.activate("learn.own")
+        Ui.node("own.open")
+        assertEquals(ofAStep, Ui.bounds("back").top)
+      }
+
+  @Test
+  fun theBackKeyOnTheFirstScreenShownAgainLeadsToSettingsAndPlayHasItsClip() =
+      Ui.play("clip" to "gear") { activity ->
+        val model = Ui.model(activity)
+        Ui.activate("tab.settings")
+        Ui.activate("again")
+        Ui.node("welcome.next")
+        Device.shell("input keyevent KEYCODE_BACK")
+        Ui.node("again")
+        Ui.activate("tab.play")
+        assertNull("nothing in Play's place", model.clipOf(Trigger.LESSON))
+        Ui.activate("play")
+        until("a start") { model.playing == Trigger.PLAY }
+        assertEquals("gear", model.lit?.clip?.id)
+      }
+
+  /** Each value under its name, held against what this test asks the system itself. */
+  @Test
+  fun thisPhoneShowsWhatTheSystemSaid() =
+      Ui.play {
+        val vibrator =
+            Device.context.getSystemService(VibratorManager::class.java).defaultVibrator
+        val resonance =
+            if (Build.VERSION.SDK_INT < 34) "Needs Android 14"
+            else
+                vibrator.resonantFrequency.let {
+                  if (it.isNaN()) "Unknown" else "${it.roundToInt()} Hz"
+                }
+        Ui.activate("tab.settings")
+        Ui.activate("thisPhone")
+        Ui.node("tap")
+        fun value(name: String): String? {
+          val lines = Ui.nodes(hidden = true).mapNotNull { it.text?.toString() }
+          return lines.getOrNull(lines.indexOf(name) + 1)
+        }
+        assertEquals("Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT}", value("System"))
+        assertEquals(if (vibrator.hasAmplitudeControl()) "Yes" else "No", value("Strength control"))
+        assertEquals(resonance, value("Resonance"))
+      }
+
+  @Test
+  fun thisPhoneReadsAgainWhenBatterySaverIsSwitched() {
+    val night = Device.shell("cmd uimode night").substringAfter(": ").trim()
+    try {
+      // The saver darkens a light system, and a screen built anew would read again by itself.
+      Device.shell("cmd uimode night yes")
+      // The system saves no battery while it charges.
+      Device.shell("cmd battery unplug")
+      Device.shell("cmd power set-mode 0")
+      Ui.play {
+        Ui.activate("tab.settings")
+        Ui.activate("thisPhone")
+        says("Off")
+        Device.shell("cmd power set-mode 1")
+        says("On")
+      }
+    } finally {
+      Device.shell("cmd power set-mode 0")
+      Device.shell("cmd battery reset")
+      Device.shell("cmd uimode night $night")
+    }
+  }
+
+  @Test
+  fun theButtonsOfAPairStayRoundOnAVeryNarrowScreen() =
+      atSize(270, 900) {
+        Ui.play {
+          step(2)
+          val (strong, subtle) = Ui.bounds("play.strong") to Ui.bounds("play.subtle")
+          for (button in listOf(strong, subtle)) assertEquals("$button", button.width(), button.height())
+          assertTrue("$strong $subtle", strong.right < subtle.left)
+        }
+      }
+
+  /** A caption is in no tree a test reads: a word that broke shows as a second line of letters. */
+  @Test
+  fun aWordOnAButtonShrinksAndDoesNotBreak() =
+      atSize(320, 1100, 2f) {
+        Ui.play {
+          step(3)
+          Thread.sleep(1000)
+          val picture = Ui.screen()
+          for (tag in listOf("play.constant", "play.changing")) {
+            assertEquals(tag, 1, linesOfLetters(picture, Ui.bounds(tag)))
+          }
+        }
+      }
+
+  /** How many rows of dark pixels, apart from each other, lie inside the round [button]. */
+  private fun linesOfLetters(picture: Bitmap, button: Rect): Int {
+    val radius = button.width() * 0.45f
+    val dark =
+        (button.top until button.bottom).map { y ->
+          val dy = y - button.exactCenterY()
+          (button.left until button.right).any { x ->
+            val dx = x - button.exactCenterX()
+            dx * dx + dy * dy < radius * radius && Color.luminance(picture.getPixel(x, y)) < 0.2f
+          }
+        }
+    return dark.indices.count { dark[it] && (it == 0 || !dark[it - 1]) }
+  }
 
   @Test
   fun aLessonPlayAndTheLessonAgainLeaveTheStepWhole() =
@@ -116,9 +274,9 @@ class LearnTest {
   fun aPhoneThatPlaysNoFrequencySaysSoWhereAStepIsAboutIt() =
       Ui.play("noFrequency" to true) {
         step(3)
-        assertTrue(!Ui.says("No frequency on this phone: the two feel alike."))
+        assertTrue(!Ui.says("The app plays no frequency on this phone: the two feel alike."))
         Ui.activate("next")
-        says("No frequency on this phone: the two feel alike.")
+        says("The app plays no frequency on this phone: the two feel alike.")
       }
 
   @Test

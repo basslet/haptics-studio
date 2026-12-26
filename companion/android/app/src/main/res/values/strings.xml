@@ -220,14 +220,14 @@
     <string name="modulation_text">Modulation is change over time. A vibration that builds up and fades feels more natural than one that stays the same.</string>
     <string name="frequency_title">Frequency</string>
     <string name="frequency_text">Frequency is how fast the motor moves. Low, in blue, feels deep and smooth. High, in pink, feels sharp and textured.</string>
-    <string name="frequency_alike">No frequency on this phone: the two feel alike.</string>
+    <string name="frequency_alike">The app plays no frequency on this phone: the two feel alike.</string>
     <string name="emphasis_title">Emphasis</string>
     <string name="emphasis_text">An emphasis point is a short, crisp click, drawn as a dot. These go from soft, like a keyboard key, to sharp, like the button on the side of a phone.</string>
     <string name="tips_title">Design tips</string>
     <string name="tips_subtitle">Four clips</string>
     <string name="button_title">A button</string>
     <string name="button_text">Two parts, like pressing and letting go. The second one is higher, and that says yes.</string>
-    <string name="frequency_heard">No frequency on this phone: the difference is only heard.</string>
+    <string name="frequency_heard">The app plays no frequency on this phone: the difference is only heard.</string>
     <string name="snow_title">A step in snow</string>
     <string name="snow_text">Low frequency makes the ground feel soft. The small emphasis points are the snow giving way under the foot.</string>
     <string name="box_title">An old wooden box</string>
@@ -282,6 +282,8 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="unknown">Unknown</string>
+    <string name="no_frequency_control">No frequency control</string>
+    <string name="strongest_at">Strongest at %1$d Hz</string>
     <string name="needs_android">Needs Android %1$d</string>
     <string name="system_value">Android %1$s, API %2$d</string>
     <string name="hz">%1$d Hz</string>

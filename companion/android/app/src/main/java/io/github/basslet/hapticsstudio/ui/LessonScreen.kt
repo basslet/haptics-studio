@@ -70,22 +70,26 @@ fun LessonScreen(model: PlayModel, route: LearnRoute.Step, back: () -> Unit) {
         if (pair) 220.dp else 200.dp,
         Modifier.verticalScroll(rememberScrollState()).widthIn(max = 560.dp),
         top = {
-          BackRow(stringResource(if (route.index == 0) R.string.tab_learn else R.string.back), here, back)
+          // In line with the card, and as high as the way back of every other screen.
+          Box(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 20.dp)) {
+            val name = if (route.index == 0) R.string.tab_learn else R.string.back
+            BackRow(stringResource(name), here, back)
+          }
         },
         card = { StepCard(model, step) },
         text = {
-          Column(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
+          Column(Modifier.padding(horizontal = 24.dp)) {
             Notes(model, step)
-            PageTitle(stringResource(step.title), Modifier.padding(top = 20.dp))
-            Paragraph(stringResource(step.text), style = LessonText)
+            PageTitle(stringResource(step.title), Modifier.padding(top = 32.dp))
+            Paragraph(stringResource(step.text), Modifier.padding(top = 10.dp), style = LessonText)
           }
         },
         button = {
           Box(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
             val last = route.index == count - 1
             BigButton(stringResource(if (last) R.string.done else R.string.next_word), "next") {
-              if (last) model.learnPath = emptyList()
-              else model.push(LearnRoute.Step(route.lesson, route.index + 1), on = route)
+              if (last) model.done()
+              else model.push(LearnRoute.Step(route.lesson, route.index + 1))
             }
           }
         })
@@ -150,8 +154,9 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
       }
     } else {
       BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
-        // The bars give way, the buttons keep their size.
-        val bars = (maxHeight - PAIR_DIAMETER - PAIR_GAP).coerceIn(SMALLEST_BARS, LARGEST_BARS)
+        // The bars give way to the height, the buttons only to the width.
+        val diameter = minOf(PAIR_DIAMETER, maxWidth / 2 - 4.dp)
+        val bars = (maxHeight - diameter - PAIR_GAP).coerceIn(SMALLEST_BARS, LARGEST_BARS)
         Row(Modifier.fillMaxWidth()) {
         for (clip in clips) {
           Column(
@@ -160,7 +165,7 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
               Alignment.CenterHorizontally,
           ) {
             LessonBars(model, clip, Modifier.widthIn(max = 152.dp).fillMaxWidth().height(bars))
-            LessonButton(model, clip, PAIR_DIAMETER, "play.${clip.id}")
+            LessonButton(model, clip, diameter, "play.${clip.id}")
           }
         }
         }

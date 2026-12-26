@@ -50,8 +50,13 @@ import io.github.basslet.hapticsstudio.ui.theme.inter
 /** Settings: this phone, the paired computer, help and what the app is made of. */
 @Composable
 fun SettingsScreen(model: PlayModel, desktop: Desktop, showStart: () -> Unit) {
-  val back = { model.settingsPath = model.settingsPath.dropLast(1) }
-  BackHandler(model.settingsPath.isNotEmpty() && model.panel == null) { back() }
+  val pop = {
+    model.settingsPath = model.settingsPath.dropLast(1)
+    model.arrived()
+  }
+  // The back gesture is no tap, so it never waits.
+  BackHandler(model.settingsPath.isNotEmpty() && model.panel == null) { pop() }
+  val back = { model.tap(pop) }
   when (val route = model.settingsPath.lastOrNull()) {
     null -> SettingsRows(model, desktop, showStart)
     SettingsRoute.Phone -> ThisPhoneScreen(model, back)
@@ -72,10 +77,12 @@ private fun SettingsRows(model: PlayModel, desktop: Desktop, showStart: () -> Un
     RowGroup(
         stringResource(R.string.help),
         listOf(
-            { LinkRow(stringResource(R.string.first_screen_again), "again", action = showStart) },
+            {
+              LinkRow(stringResource(R.string.first_screen_again), "again") { model.tap(showStart) }
+            },
             {
               LinkRow(stringResource(R.string.report_problem), "report", Icons.Outlined.NorthEast) {
-                context.browse(Links.REPORT)
+                model.tap { context.browse(Links.REPORT) }
               }
             },
         ))
@@ -84,12 +91,12 @@ private fun SettingsRows(model: PlayModel, desktop: Desktop, showStart: () -> Un
         listOf(
             {
               LinkRow(stringResource(R.string.licences), "licences") {
-                model.push(SettingsRoute.Licences, on = null)
+                model.push(SettingsRoute.Licences)
               }
             },
             {
               LinkRow(stringResource(R.string.source_code), "source", Icons.Outlined.NorthEast) {
-                context.browse(Links.SOURCE)
+                model.tap { context.browse(Links.SOURCE) }
               }
             },
             // As the build says it.
@@ -104,7 +111,7 @@ private fun ThisPhoneCard(model: PlayModel) {
       Modifier.testTag("thisPhone")
           .fillMaxWidth()
           .clip(RoundedCornerShape(16.dp))
-          .clickable(role = Role.Button) { model.push(SettingsRoute.Phone, on = null) }
+          .clickable(role = Role.Button) { model.push(SettingsRoute.Phone) }
           .background(Card)
           .heightIn(min = 96.dp)
           .padding(16.dp),
@@ -136,7 +143,7 @@ private fun ComputerRow(model: PlayModel, desktop: Desktop) {
   Row(
       Modifier.testTag("computer")
           .fillMaxWidth()
-          .clickable(role = Role.Button) { model.openConnection() }
+          .clickable(role = Role.Button) { model.tap(model::openConnection) }
           .heightIn(min = 56.dp)
           .padding(16.dp),
       Arrangement.spacedBy(12.dp),

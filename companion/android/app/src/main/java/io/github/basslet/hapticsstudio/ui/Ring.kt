@@ -183,11 +183,16 @@ fun PlayButton(
   val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
   val label = (name ?: caption)?.let { stringResource(R.string.action_of, action, it) } ?: action
+  // A lesson and the test tap are screens that have just arrived, too.
+  fun takes() = on != Trigger.LESSON || model.takesTap
   val activate = {
-    clipId?.let(model::stage)
-    model.send(PlayEvent.Activate, on)
+    if (takes()) {
+      clipId?.let(model::stage)
+      model.send(PlayEvent.Activate, on)
+    }
   }
   val touched by rememberUpdatedState<(Touched) -> Unit> {
+    if (it is Touched.Down && !takes()) return@rememberUpdatedState
     down = down.after(it)
     if (it is Touched.Down) clipId?.let(model::stage)
     // A finger on another button than the one that plays changes nothing by lifting.

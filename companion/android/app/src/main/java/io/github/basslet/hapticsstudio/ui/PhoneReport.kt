@@ -90,6 +90,10 @@ data class PhoneReport(
         )
   }
 
+  /** What the drawing of the output shows and no row says: where it is strongest. */
+  fun graph(words: Words): String? =
+      output?.curve?.maxByOrNull { it.second }?.let { words.string(R.string.strongest_at, it.first) }
+
   /** The frequencies the vibrator plays, or why there are none to say; `null` without one. */
   fun range(words: Words): String? {
     if (!hasVibrator) return null
@@ -118,13 +122,17 @@ data class PhoneReport(
       val ms = of(it)
       if (ms > 0) words.string(R.string.ms, ms.toInt()) else words.string(R.string.unknown)
     }
-    return listOf(
+    val supported =
         Fact(
             R.string.fact_envelopes,
             value {
               if (it.supported) words.plural(R.plurals.points, it.points)
               else words.string(R.string.no)
-            }),
+            })
+    // A vibrator that takes none has no lengths to give.
+    if (envelopes?.supported == false) return listOf(supported)
+    return listOf(
+        supported,
         Fact(R.string.fact_shortest, length { it.shortestMs }),
         Fact(R.string.fact_longest, length { it.longestPointMs }),
         Fact(R.string.fact_envelope, length { it.longestMs }),
@@ -134,7 +142,8 @@ data class PhoneReport(
   private fun output(words: Words, said: (Output) -> String): String =
       when {
         sdk < ENVELOPES_FROM.second -> needs(words, ENVELOPES_FROM)
-        else -> output?.let(said) ?: words.string(R.string.unknown)
+        // The system gives no profile exactly where the vibrator has no frequency control.
+        else -> output?.let(said) ?: words.string(R.string.no_frequency_control)
       }
 
   private fun effectCount(words: Words): String {

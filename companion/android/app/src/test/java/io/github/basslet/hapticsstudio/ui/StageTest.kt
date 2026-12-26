@@ -70,11 +70,13 @@ class StageTest {
     assertNull(model.playing)
   }
 
+  /** Held, not tapped: the first is stopped before the press of the second counts. */
   @Test
   fun theOtherButtonStopsTheFirst() {
     startStep()
     press("strong")
-    press("subtle")
+    model.stage("subtle")
+    model.send(PlayEvent.Press(), Trigger.LESSON)
     assertEquals(
         listOf("motor play strong", "motor stop strong", "motor play subtle"), motorCalls())
   }
@@ -124,17 +126,23 @@ class StageTest {
   }
 
   @Test
-  fun aSecondTapAddsNoScreen() {
+  fun aScreenThatHasJustArrivedTakesNoTapForTheLengthOfADoubleTap() {
     val first = LearnRoute.Step(Lesson.BASICS, 0)
-    model.push(first, on = null)
-    model.push(first, on = null)
+    fun tooSoonThenInTime(tap: () -> Unit, taken: () -> Boolean) {
+      table.rig.advance(model.doubleTapMs - 1)
+      tap()
+      assertEquals("too soon", false, taken())
+      table.rig.advance(1)
+      tap()
+      assertEquals("in time", true, taken())
+    }
+    model.push(first)
     assertEquals(listOf(first), model.learnPath)
-    model.push(amplitude, on = first)
-    model.push(amplitude, on = first)
-    assertEquals(listOf(first, amplitude), model.learnPath)
-    model.push(SettingsRoute.Licences, on = null)
-    model.push(SettingsRoute.Licences, on = null)
-    assertEquals(listOf(SettingsRoute.Licences), model.settingsPath)
+    tooSoonThenInTime({ model.push(amplitude) }) { model.learnPath == listOf(first, amplitude) }
+    tooSoonThenInTime({ model.done() }) { model.learnPath.isEmpty() }
+    tooSoonThenInTime({ model.push(SettingsRoute.Licences) }) {
+      model.settingsPath == listOf(SettingsRoute.Licences)
+    }
   }
 
   /** The first screen plays its demo once, whatever Play is set to and whatever it has open. */
@@ -155,6 +163,18 @@ class StageTest {
         assertEquals(open.firstOrNull()?.id, model.clip?.id)
       }
     }
+  }
+
+  @Test
+  fun aLessonsClipCanStillBeStoppedAfterAClipWasPickedOnTheComputer() {
+    startStep()
+    press("strong")
+    model.show(model.sections, "two", "Game")
+    table.rig.take()
+    model.learnPath = emptyList()
+    assertEquals(listOf("motor stop strong"), motorCalls())
+    assertNull(model.playing)
+    assertNull(model.lit)
   }
 
   @Test

@@ -59,11 +59,34 @@ internal fun PlayModel.leavePlay() {
   if (staged.isEmpty()) leave()
 }
 
-/** A second tap while the next screen arrives adds nothing: [on] is the screen that was tapped. */
-fun PlayModel.push(route: LearnRoute, on: LearnRoute?) {
-  if (learnPath.lastOrNull() == on) learnPath += route
+// The second of a double tap would press what stands at that place on the screen that just arrived.
+
+/** Whether the screen that shows takes a tap. */
+val PlayModel.takesTap: Boolean
+  get() = arrivedAt?.let { now() - it >= doubleTapMs } != false
+
+/** Another screen of Learn or Settings shows. */
+fun PlayModel.arrived() {
+  arrivedAt = now()
 }
 
-fun PlayModel.push(route: SettingsRoute, on: SettingsRoute?) {
-  if (settingsPath.lastOrNull() == on) settingsPath += route
+/** A tap, a screen reader's or a keyboard's activation on Learn or Settings. */
+fun PlayModel.tap(action: () -> Unit) {
+  if (takesTap) action()
+}
+
+fun PlayModel.push(route: LearnRoute) = tap {
+  learnPath += route
+  arrived()
+}
+
+fun PlayModel.push(route: SettingsRoute) = tap {
+  settingsPath += route
+  arrived()
+}
+
+/** Done, at the end of a lesson. */
+fun PlayModel.done() = tap {
+  learnPath = emptyList()
+  arrived()
 }

@@ -12,6 +12,7 @@ import io.github.basslet.hapticsstudio.desktop.Computer
 import io.github.basslet.hapticsstudio.desktop.DesktopRig
 import io.github.basslet.hapticsstudio.desktop.STUDIO
 import io.github.basslet.hapticsstudio.desktop.Timing
+import io.github.basslet.hapticsstudio.playback.clip
 import io.github.basslet.hapticsstudio.units.Mode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -79,6 +80,24 @@ class PairingTest {
     show()
     assertEquals("y", model.clip?.id)
     assertNull(model.playing)
+  }
+
+  /** A project's clip may have the id of a lesson's. */
+  @Test
+  fun anEditOnTheComputerDoesNotTakeTheLessonsPlace() {
+    connect("strong")
+    answer("strong")
+    model.library = listOf(clip("strong", 1500, sound = null), clip("subtle", 1500, sound = null))
+    model.tab = Tab.LEARN
+    model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 1))
+    table.rig.prepared.clear()
+    rig.update("strong", clip = "clipTrimmed")
+    rig.answerSound("strong")
+    rig.emit("get_android", DesktopRig.reply("android", "clipId" to "strong"))
+    rig.emit("get_android", DesktopRig.reply("androidPlain", "clipId" to "strong"))
+    assertEquals(emptyList<String>(), table.rig.prepared.toList())
+    model.tab = Tab.PLAY
+    assertTrue("Play has the edit", table.rig.prepared.any { it.startsWith("motor ") })
   }
 
   @Test

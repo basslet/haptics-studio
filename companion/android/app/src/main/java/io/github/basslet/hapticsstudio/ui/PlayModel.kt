@@ -82,6 +82,10 @@ class PlayModel(
       if (before == Panel.PAIR || value == Panel.PAIR) onWayIn?.invoke(value == Panel.PAIR)
     }
 
+  /** For how long a screen of Learn or Settings takes no tap after it arrived; see `Stage.kt`. */
+  var doubleTapMs = 300L
+  internal var arrivedAt: Long? = null
+
   private var learnPathState by mutableStateOf(emptyList<LearnRoute>())
 
   /** The screens over the cards of Learn. */

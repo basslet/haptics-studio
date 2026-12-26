@@ -12,6 +12,7 @@ package io.github.basslet.hapticsstudio.ui
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -85,7 +86,8 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
       // The mockups show no tabs on a lesson's steps and on Make your own.
       val overLearn = model.tab == Tab.LEARN && model.learnPath.isNotEmpty()
       Scaffold(covered, bottomBar = { if (!overLearn) Tabs(model) }) { inside ->
-        Column(Modifier.padding(inside).fillMaxSize()) {
+        // What the shell has left free of the system's bars, a screen must not leave free again.
+        Column(Modifier.padding(inside).consumeWindowInsets(inside).fillMaxSize()) {
           when (model.tab) {
             Tab.PLAY -> PlayScreen(model, wide)
             Tab.LEARN -> LearnScreen(model)
@@ -93,6 +95,8 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
           }
         }
       }
+      // Counted from when the screen shows, which a slow phone does later than the tap.
+      LaunchedEffect(model.learnPath, model.settingsPath) { model.arrived() }
       if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop, panelFocus)
       Panels(model)
     }
@@ -116,7 +120,8 @@ private fun Tabs(model: PlayModel) {
     for ((tab, name, icon) in tabs) {
       NavigationBarItem(
           selected = model.tab == tab,
-          onClick = { model.tab = tab },
+          // Done leaves a lesson and puts the tabs where it was.
+          onClick = { model.tap { model.tab = tab } },
           icon = { Icon(icon, null) },
           label = {
             CompositionLocalProvider(LocalDensity provides capped) { Text(stringResource(name)) }

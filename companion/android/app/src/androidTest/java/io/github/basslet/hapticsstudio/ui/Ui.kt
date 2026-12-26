@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -189,6 +190,8 @@ object Ui {
    */
   fun activate(tag: String) {
     node(tag)
+    // A screen that has just arrived takes no tap for this long, and a person is not faster.
+    Thread.sleep(ViewConfiguration.getDoubleTapTimeout().toLong())
     Device.until("an action on $tag", 10_000) {
       find(tag)?.takeIf { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }

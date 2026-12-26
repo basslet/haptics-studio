@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.ViewConfiguration
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import io.github.basslet.hapticsstudio.playback.ClipLibrary
@@ -43,7 +44,10 @@ class PlayViewModel(application: Application) : AndroidViewModel(application) {
       ) { ms, then ->
         main.postDelayed(then, ms.toLong())
       }
-          .also { it.library = library.demos + library.lessons }
+          .also {
+            it.library = library.demos + library.lessons
+            it.doubleTapMs = ViewConfiguration.getDoubleTapTimeout().toLong()
+          }
 
   val welcome =
       Welcome(

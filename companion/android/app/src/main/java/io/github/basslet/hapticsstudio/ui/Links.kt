@@ -19,8 +19,8 @@ object Links {
   const val REPORT = "$SOURCE/issues/new"
 }
 
-/** In the browser. A phone without one opens nothing. */
-fun Context.browse(url: String) = start(Intent(Intent.ACTION_VIEW, url.toUri()))
+/** In the browser. A phone without one offers the address to copy or send. */
+fun Context.browse(url: String) = start(Intent(Intent.ACTION_VIEW, url.toUri())) { share(url) }
 
 /** The system's way to send [text] on. */
 fun Context.share(text: String) =
@@ -29,10 +29,11 @@ fun Context.share(text: String) =
             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
             null))
 
-private fun Context.start(intent: Intent) {
+private fun Context.start(intent: Intent, otherwise: () -> Unit = {}) {
   try {
     startActivity(intent)
   } catch (e: ActivityNotFoundException) {
-    // Nothing on this phone takes it; the screen says all that is needed.
+    // Nothing on this phone takes it. Sharing has no other way, and the screen says all it needs to.
+    otherwise()
   }
 }

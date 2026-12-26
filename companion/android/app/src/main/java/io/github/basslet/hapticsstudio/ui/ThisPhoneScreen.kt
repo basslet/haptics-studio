@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -57,7 +58,7 @@ fun ThisPhoneScreen(model: PlayModel, back: () -> Unit) {
     BackRow(stringResource(R.string.tab_settings), stringResource(R.string.this_phone), back)
     if (model.hasHaptics) TestTap(model)
     else NoteLine(stringResource(R.string.device_no_haptics), Icons.Outlined.MobileOff, limit = true)
-    report.range(words)?.let { OutputCard(it, report.output) }
+    report.range(words)?.let { OutputCard(it, report.output, report.graph(words)) }
     RowGroup(stringResource(R.string.phone_group), report.phone(words).map(::row))
     RowGroup(stringResource(R.string.haptics_group), report.haptics(words).map(::row))
     Text(
@@ -129,14 +130,16 @@ private fun TestTap(model: PlayModel) {
 
 /** The frequencies the vibrator plays, and how strong at each. */
 @Composable
-private fun OutputCard(range: String, output: Output?) {
+private fun OutputCard(range: String, output: Output?, graph: String?) {
   Column(
       Modifier.fillMaxWidth().background(Card, RoundedCornerShape(16.dp)).padding(bottom = 8.dp),
   ) {
     ValueRow(stringResource(R.string.fact_output), range)
     if (output != null && output.curve.size > 1) {
       Canvas(
-          Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(72.dp).clearAndSetSemantics {}) {
+          Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(72.dp).clearAndSetSemantics {
+            graph?.let { contentDescription = it }
+          }) {
             val from = output.curve.first().first
             val across = (output.curve.last().first - from).coerceAtLeast(1)
             val most = output.curve.maxOf { it.second }.coerceAtLeast(0.001f)

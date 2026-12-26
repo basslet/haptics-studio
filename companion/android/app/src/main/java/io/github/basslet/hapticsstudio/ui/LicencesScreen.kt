@@ -28,7 +28,7 @@ fun LicencesScreen(model: PlayModel, back: () -> Unit) {
         Licence.all.map { licence ->
           {
             LinkRow(licence.name, "licence.${licence.file}") {
-              model.push(SettingsRoute.Text(licence), on = SettingsRoute.Licences)
+              model.push(SettingsRoute.Text(licence))
             }
           }
         })

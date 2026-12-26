@@ -68,21 +68,30 @@ class PhoneReportTest {
             output = null,
             effects = listOf(EFFECT_UNKNOWN, EFFECT_UNKNOWN, EFFECT_UNKNOWN, EFFECT_UNKNOWN))
     val said = values(none)
-    assertEquals("No", said[R.string.fact_envelopes])
-    for (name in
-        listOf(
-            R.string.fact_resonance,
-            R.string.fact_q,
-            R.string.fact_shortest,
-            R.string.fact_longest,
-            R.string.fact_envelope,
-            R.string.fact_strongest,
-            R.string.fact_effects)) {
+    for (name in listOf(R.string.fact_resonance, R.string.fact_q, R.string.fact_effects)) {
       assertEquals("Unknown", said[name])
     }
-    assertEquals("Unknown", none.range(TextCases))
     val some = full.copy(effects = listOf(EFFECT_YES, 2, EFFECT_UNKNOWN, EFFECT_YES))
     assertEquals("2 of 4 (unknown: 1)", values(some)[R.string.fact_effects])
+  }
+
+  /** There Android's answer is "no", not "unknown". */
+  @Test
+  fun aVibratorWithoutEnvelopesOrFrequencyControlIsSaidToHaveNone() {
+    val without = full.copy(envelopes = Envelopes(false, 0, 0, 0, 0), output = null)
+    val said = values(without)
+    assertEquals("No", said[R.string.fact_envelopes])
+    for (name in listOf(R.string.fact_shortest, R.string.fact_longest, R.string.fact_envelope)) {
+      assertNull(said[name])
+    }
+    assertEquals("No frequency control", said[R.string.fact_strongest])
+    assertEquals("No frequency control", without.range(TextCases))
+    assertNull(without.graph(TextCases))
+  }
+
+  @Test
+  fun theGraphSaysWhereTheOutputIsStrongest() {
+    assertEquals("Strongest at 150 Hz", full.graph(TextCases))
   }
 
   @Test
