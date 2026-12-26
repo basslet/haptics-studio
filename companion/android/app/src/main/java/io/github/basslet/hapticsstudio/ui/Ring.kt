@@ -179,46 +179,30 @@ fun PlayButton(
   val mine = clipId == null || model.stagedId == clipId
   val halted = mine && model.halted == on
   val playing = mine && model.playing == on
-  val put by rememberUpdatedState { clipId?.let(model::stage) }
   // Reduce Motion, which Android calls "remove animations", drops the press.
   val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
   val label = (name ?: caption)?.let { stringResource(R.string.action_of, action, it) } ?: action
-  val touched by
-      rememberUpdatedState<(Touched) -> Unit> {
-        when (it) {
-          is Touched.Down -> down = down ?: it.finger
-          is Touched.Up -> if (down == it.finger) down = null
-          is Touched.Cancel -> if (down == it.finger) down = null
-          is Touched.Move -> Unit
-        }
-        if (it is Touched.Down) put()
-        // A finger on another button than the one that plays changes nothing by lifting.
-        if (clipId == null || model.stagedId == clipId) pressed(model, on, it)
-      }
+  val activate = {
+    clipId?.let(model::stage)
+    model.send(PlayEvent.Activate, on)
+  }
+  val touched by rememberUpdatedState<(Touched) -> Unit> {
+    down = down.after(it)
+    if (it is Touched.Down) clipId?.let(model::stage)
+    // A finger on another button than the one that plays changes nothing by lifting.
+    if (clipId == null || model.stagedId == clipId) pressed(model, on, it)
+  }
   Box(
       Modifier.size(diameter)
           .testTag(tag)
           .keys {
             val press = it in PRESS_KEYS
-            if (press) {
-              put()
-              model.send(PlayEvent.Activate, on)
-            }
+            if (press) activate()
             press
           }
           .fingers({ it <= 0.5f }) { touched }
-          .clearAndSetSemantics {
-            testTag = tag
-            contentDescription = label
-            stateDescription = line
-            role = Role.Button
-            onClick {
-              put()
-              model.send(PlayEvent.Activate, on)
-              true
-            }
-          }
+          .spoken(tag, label, line, activate)
           .scale(if (shrunk) 0.96f else 1f)
           .background(if (empty) Chip else Touch, CircleShape),
       contentAlignment = Alignment.Center,
@@ -226,6 +210,28 @@ fun PlayButton(
     ButtonFace(caption.takeIf { !halted }, halted, empty, diameter)
   }
 }
+
+/** The finger that counts after [touched], where this one did. */
+private fun Int?.after(touched: Touched): Int? =
+    when (touched) {
+      is Touched.Down -> this ?: touched.finger
+      is Touched.Up -> takeUnless { it == touched.finger }
+      is Touched.Cancel -> takeUnless { it == touched.finger }
+      is Touched.Move -> this
+    }
+
+/** What a screen reader says of a button, and what its tap does. */
+private fun Modifier.spoken(tag: String, label: String, line: String, activate: () -> Unit) =
+    clearAndSetSemantics {
+      testTag = tag
+      contentDescription = label
+      stateDescription = line
+      role = Role.Button
+      onClick {
+        activate()
+        true
+      }
+    }
 
 /** The triangle or the square on the button, or a word in their place. */
 @Composable
