@@ -142,7 +142,7 @@
     <string name="check_open">Is Haptics Studio open on the computer?</string>
     <string name="check_wifi">Are both on the same Wi-Fi? Guest networks often keep devices apart.</string>
     <string name="check_allowed">Did the computer ask to allow network access? It has to be allowed.</string>
-    <string name="check_other_phone">Is another phone paired? Then open the Devices panel on the computer.</string>
+    <string name="check_other_phone">Still not listed? The Devices panel on the computer shows the address to type.</string>
     <string name="look_again">Look again</string>
     <string name="refused_title">Network access is off</string>
     <string name="refused_text">Without it the phone cannot reach your computer. Turn on Nearby devices for this app in the phone’s settings.</string>
@@ -157,7 +157,7 @@
     <string name="lost_title">Connection lost</string>
     <string name="trying_to_reach">Trying again to reach %1$s.</string>
     <string name="address_title">Type the address</string>
-    <string name="address_where">Your computer’s network settings show it.</string>
+    <string name="address_where">The Devices panel in Haptics Studio shows it. So do the computer’s network settings:</string>
     <string name="address_mac_name">Mac:</string>
     <string name="address_mac">System Settings, Wi-Fi, Details</string>
     <string name="address_windows_name">Windows:</string>
