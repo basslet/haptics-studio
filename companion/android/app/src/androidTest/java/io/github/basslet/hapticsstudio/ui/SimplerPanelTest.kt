@@ -14,10 +14,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** The panel that simulates a simpler phone. */
 class SimplerPanelTest {
+  @get:Rule val screen = PhoneScreen()
+
   private fun until(what: String, done: () -> Boolean) = Device.until(what, 10_000, done)
 
   // The replacement of isChecked is not there before Android 16.

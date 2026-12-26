@@ -14,10 +14,14 @@ import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** Play with the real shell, the demos, motor and sound: what a finger and a screen reader do. */
 class PlayScreenTest {
+  @get:Rule val screen = PhoneScreen()
+
   private fun until(what: String, done: () -> Boolean) = Device.until(what, 10_000, done)
 
   @Test
@@ -181,6 +185,20 @@ class PlayScreenTest {
       assertNull(Ui.model(it).playing)
     }
   }
+
+  @Test
+  fun aScreenReaderFindsEveryControlNamedAndInTheOrderOfTheScreen() =
+      Ui.play("clip" to "kick") {
+        // The selected mode and tab offer no click.
+        val controls = Ui.nodes().filter { it.isClickable || it.isSelected }
+        for (node in controls) assertTrue(node.viewIdResourceName, Ui.words(node).isNotBlank())
+        val order = controls.mapNotNull { it.viewIdResourceName }
+        assertEquals(
+            listOf("connect", "previous", "clipName", "next", "play") +
+                Mode.entries.map { "mode.${it.name}" } +
+                listOf("simpler", "tab.play", "tab.learn", "tab.settings"),
+            order)
+      }
 
   @Test
   fun aDeviceWithoutHapticsSaysSo() =

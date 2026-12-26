@@ -83,13 +83,7 @@ fun ClipList(model: PlayModel, modifier: Modifier = Modifier, done: (() -> Unit)
 @Composable
 private fun ClipRow(clip: RenderedClip, open: Boolean, pick: () -> Unit) {
   val ring = remember(clip) { Ring(clip.shape, Mode.ONESHOT) }
-  val resources = androidx.compose.ui.platform.LocalContext.current.resources
-  val words =
-      object : Words {
-        override fun string(id: Int, vararg args: Any) = resources.getString(id, *args)
-
-        override fun plural(id: Int, count: Int) = resources.getQuantityString(id, count, count)
-      }
+  val words = rememberWords()
   Row(
       Modifier.testTag("row.${clip.id}")
           .fillMaxWidth()

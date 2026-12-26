@@ -7,14 +7,54 @@
 
 package io.github.basslet.hapticsstudio.ui
 
-import android.annotation.SuppressLint
 import android.graphics.Rect
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.basslet.hapticsstudio.playback.Device
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import org.junit.rules.ExternalResource
+
+/** For the tests of the phone's layout: on an unfolded phone they run at the mockups' size. */
+class PhoneScreen : ExternalResource() {
+  private val wide
+    get() = Device.context.resources.configuration.smallestScreenWidthDp >= 600
+
+  private var set = false
+
+  override fun before() {
+    set = wide
+    if (set) {
+      Device.shell("wm density 320")
+      Device.shell("wm size 780x1688")
+      Thread.sleep(1500)
+    }
+  }
+
+  override fun after() {
+    if (set) {
+      Device.shell("wm size reset")
+      Device.shell("wm density reset")
+    }
+  }
+}
+
+/** Turns the device, as a hand would, and puts it back. */
+fun turned(run: () -> Unit) {
+  try {
+    Device.shell("settings put system accelerometer_rotation 0")
+    Device.shell("settings put system user_rotation 1")
+    Thread.sleep(2000)
+    run()
+  } finally {
+    Device.shell("settings put system user_rotation 0")
+    Device.shell("settings put system accelerometer_rotation 1")
+  }
+}
 
 /** A screen of [width] by [height] dp, at the size text is set to. */
 fun atSize(width: Int, height: Int, fontScale: Float = 1f, run: () -> Unit) {
@@ -99,12 +139,13 @@ class LayoutTest {
     }
   }
 
-  @SuppressLint("InternalInsetResource", "DiscouragedApi")
-  private fun bar(): Int {
-    val resources = Device.context.resources
-    return resources.getDimensionPixelSize(
-        resources.getIdentifier("status_bar_height", "dimen", "android"))
-  }
+  private fun bar() =
+      Device.context
+          .getSystemService(WindowManager::class.java)
+          .maximumWindowMetrics
+          .windowInsets
+          .getInsets(WindowInsets.Type.statusBars())
+          .top
 
   /** After a scroll only what scrolls is looked at again: the rest was, and rows reach under it. */
   private fun frames(state: String, scrolled: Boolean = false) {
@@ -216,46 +257,72 @@ class LayoutTest {
         val model = Ui.model(activity)
         Ui.activate("play")
         Device.until("a start", 10_000) { model.playing != null }
-        try {
-          atSize(841, 701) {
-            Ui.node("row.kick")
-            assertEquals(Trigger.PLAY, model.playing)
-            Device.shell("wm user-rotation lock 1")
-            Thread.sleep(2000)
+        atSize(841, 701) {
+          Ui.node("row.kick")
+          assertEquals(Trigger.PLAY, model.playing)
+          turned {
             Ui.node("row.kick")
             assertEquals(Trigger.PLAY, model.playing)
           }
-          Ui.node("next")
-          assertEquals(Trigger.PLAY, model.playing)
-        } finally {
-          Device.shell("wm user-rotation free")
         }
+        Ui.node("play")
+        assertEquals(Trigger.PLAY, model.playing)
       }
+
+  /**
+   * On an emulator of a foldable, with its own posture. Closing it locks the emulator, which is
+   * leaving the app; where a phone goes on with the app, that is the change of size above.
+   */
+  @Test
+  fun halfFoldingThePhoneKeepsPlaying() {
+    assumeTrue(Device.context.resources.configuration.smallestScreenWidthDp >= 600)
+    // A clip of 30 s that plays on with no finger on the screen.
+    Ui.play("testClips" to true, "clip" to "engine") { activity ->
+      val model = Ui.model(activity)
+      Ui.activate("play")
+      Device.until("a start", 10_000) { model.playing != null }
+      try {
+        for (posture in listOf(HALF_OPENED, OPENED)) {
+          Device.shell("cmd device_state state $posture")
+          Thread.sleep(2000)
+          Ui.node("row.kick")
+          assertEquals(Trigger.PLAY, model.playing)
+        }
+      } finally {
+        Device.shell("cmd device_state state reset")
+      }
+    }
+  }
+
+  private companion object {
+    const val HALF_OPENED = 1
+    const val OPENED = 2
+  }
 
   @Test
   fun unfoldingClosesTheListThatIsBesidePlayThen() =
-      Ui.play { activity ->
-        val model = Ui.model(activity)
-        Ui.tap("clipName")
-        Ui.node("done")
-        atSize(841, 701) {
-          Ui.gone("done")
-          assertNull(model.panel)
+      atSize(390, 844) {
+        Ui.play { activity ->
+          val model = Ui.model(activity)
+          Ui.tap("clipName")
+          Ui.node("done")
+          atSize(841, 701) {
+            Ui.gone("done")
+            assertNull(model.panel)
+          }
         }
       }
 
   @Test
-  fun aPhoneStaysUpright() =
-      Ui.play { activity ->
-        try {
-          Device.shell("wm user-rotation lock 1")
-          Thread.sleep(1500)
-          val screen = Ui.bounds(Ui.nodes().first())
-          assertTrue("$screen", screen.height() > screen.width())
-        } finally {
-          Device.shell("wm user-rotation free")
-        }
+  fun aPhoneStaysUpright() {
+    assumeTrue(Device.context.resources.configuration.smallestScreenWidthDp < 600)
+    Ui.play {
+      turned {
+        val screen = Ui.bounds(Ui.nodes().first())
+        assertTrue("$screen", screen.height() > screen.width())
       }
+    }
+  }
 
   /** A play button that moved between the modes would be missed by a thumb that knows its place. */
   @Test

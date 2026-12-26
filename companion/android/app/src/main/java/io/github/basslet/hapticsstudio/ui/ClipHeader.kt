@@ -83,6 +83,19 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
   }
 }
 
+/** The app's strings, as the words of lengths and ages take them. */
+@Composable
+fun rememberWords(): Words {
+  val resources = LocalContext.current.resources
+  return remember(resources) {
+    object : Words {
+      override fun string(id: Int, vararg args: Any) = resources.getString(id, *args)
+
+      override fun plural(id: Int, count: Int) = resources.getQuantityString(id, count, count)
+    }
+  }
+}
+
 /** The length and what is missing; it counts by itself while the clip plays. */
 @Composable
 fun lengthLine(model: PlayModel): String {
@@ -96,15 +109,7 @@ fun lengthLine(model: PlayModel): String {
       tick++
     }
   }
-  val resources = LocalContext.current.resources
-  val words =
-      remember(resources) {
-        object : Words {
-          override fun string(id: Int, vararg args: Any) = resources.getString(id, *args)
-
-          override fun plural(id: Int, count: Int) = resources.getQuantityString(id, count, count)
-        }
-      }
+  val words = rememberWords()
   return tick.let { model.lengthLine(words, hasSound, volumeZero) }
 }
 

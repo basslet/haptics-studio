@@ -11,10 +11,13 @@ import androidx.lifecycle.Lifecycle
 import io.github.basslet.hapticsstudio.playback.Device
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 /** Every way of leaving Play stops the clip; the system rebuilding the screen does not. */
 class LeavingTest {
+  @get:Rule val screen = PhoneScreen()
+
   private fun playing(run: (PlayModel) -> Unit) =
       Ui.play("clip" to "rain", "mode" to "LOOP") { activity ->
         val model = Ui.model(activity)
