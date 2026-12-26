@@ -7,7 +7,7 @@
 
 # Haptics Studio iOS Companion App
 
-The iOS app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play feels clips in four modes, as designed or like a simpler phone: the built-in demos, or the clips of the project that is open in Haptics Studio on a paired computer. Learn, and Settings apart from the paired computer, are not built yet.
+The iOS app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play feels clips in four modes, as designed or like a simpler phone: the built-in demos, or the clips of the project that is open in Haptics Studio on a paired computer. Learn has two lessons whose steps are played, and says where to get the desktop app. Settings holds This phone, which shows what the system reports about the haptics and has a test tap, the paired computer, the first screen again, the licences and the version. All of it works with no network.
 
 On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect on Play explains what the phone is about to ask, looks for computers or takes a typed address, and asks once for the four digits the computer shows. The computer's name on Play, and Settings, open the connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next start, unless you disconnected it. A paired computer that does not answer is tried again.
 
@@ -41,7 +41,7 @@ The connection is also tested against the desktop's [test desktop](../../main/RE
 ./test_desktop.sh "iPhone 17"
 ```
 
-CI does not run these tests. It also does not run the UI tests, which walk the screens and check every state of Play for who stops the clip and for where things are, and save a picture of each state under the name of its [mockup](../../docs/design/mobile-mockups). `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
+CI does not run these tests. It also does not run the UI tests, which walk the screens and check, for every state of Play, Learn and Settings, who stops the clip and where things are, and save a picture of each state under the name of its [mockup](../../docs/design/mobile-mockups). `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
 
 ```bash
 mkdir -p /tmp/shots
@@ -53,6 +53,8 @@ A debug build takes these launch arguments, so that a picture of a state is the 
 
 A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
 
+A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
+
 CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lines covered. To check that, add `-resultBundlePath build/test.xcresult` to the test command, then run `./check_coverage.py build/test.xcresult`.
 
 ## How It Works
@@ -60,9 +62,10 @@ CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lin
 | File | Purpose |
 | --- | --- |
 | `HapticsStudioApp.swift` | App entry point. Makes the one `PlayModel` with the demos and the one `Desktop`, and keeps every phone but an unfolded one upright. |
-| `Screens/` | `AppShell` holds the tabs, `PlayScreen` Play. `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `RingView` draws the ring, `PressSurface` takes the fingers, `SimplerPhones` keeps the settings of the three simpler phones. |
+| `Screens/` | `AppShell` holds the tabs, `PlayScreen` Play, `LearnScreen` Learn and `SettingsScreen` Settings. `Lessons` has the words and clips of the lessons; `PlayModel+Stage` hands a lesson's or the test tap's clip to the player in place of Play's. `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `RingView` draws the ring, `PressSurface` takes the fingers, `SimplerPhones` keeps the settings of the three simpler phones. |
 | `Units/` | What decides when and what to play or draw: `Shape`, `Ring`, `Dial`, `PlayLogic`, `Simpler`. Pure Swift, described in [`companion/shared`](../shared/README.md). |
 | `Playback/` | `Player` carries out the commands of `PlayLogic` with a `Motor` (`HapticMotor`, Core Haptics) and a `Sound` (`EngineSound`, `AVAudioEngine`). `ClipLibrary` reads the demos and lesson clips from the app bundle. |
+| `Licences/` | The licence texts of the linked libraries, as their packages have them. |
 | `Desktop/` | `Desktop` holds the connection to the desktop app as one state, its project, and every clip with its sound, which it hands to `Player`. It remembers the paired computer by its name and address. |
 | `Core/` | The constants and colours of the design, and lengths and ages in words. |
 | `Localizable.xcstrings` | The String Catalog. |

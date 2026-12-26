@@ -9,6 +9,13 @@ import SwiftUI
 
 /// The white button. The press starts on touch down; a system cancel is a release.
 struct PlayButton: View {
+  /// A button of a lesson that stands beside another.
+  static let pairDiameter: CGFloat = 124
+  /// The room left and right of a caption, as a part of the diameter.
+  static let captionPadding = 0.12
+  /// How far a caption shrinks to stay in one piece.
+  static let captionScale = 0.3
+
   let model: PlayModel
   let voice: PlayModel.Voice
   let diameter: CGFloat
@@ -16,13 +23,21 @@ struct PlayButton: View {
   var name: LocalizedStringResource?
   /// A word on the button in place of the triangle, as it is written.
   var caption: String?
+  /// The clip on stage that this button plays; `nil` where the voice has one clip.
+  var clipID: String?
   /// The fingers on the button, a second one too.
   @State private var fingers: Set<Int> = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  private var empty: Bool { (model.clip?.shape.lengthMs ?? 0) == 0 }
-  private var halted: Bool { model.halted == voice }
-  private var playing: Bool { model.playing == voice }
+  /// From the library, not the stage: a screen below shows its own during a swipe back.
+  private var clip: RenderedClip? {
+    clipID.map { id in model.library.first { $0.id == id } } ?? model.clip(of: voice)
+  }
+  /// Two buttons may share a voice: only the one whose clip is on shows what it does.
+  private var mine: Bool { clipID == nil || clipID == model.stagedID }
+  private var empty: Bool { (clip?.shape.lengthMs ?? 0) == 0 }
+  private var halted: Bool { mine && model.halted == voice }
+  private var playing: Bool { mine && model.playing == voice }
 
   var body: some View {
     let pressed = !reduceMotion && !empty && (!fingers.isEmpty || playing)
@@ -31,10 +46,11 @@ struct PlayButton: View {
       if let caption, !halted {
         Text(verbatim: caption)
           .inter(20, .semibold, .title3)
-          .lineLimit(2)
+          // One word shrinks instead of breaking within.
+          .lineLimit(caption.contains(" ") ? 2 : 1)
           .multilineTextAlignment(.center)
-          .minimumScaleFactor(0.4)
-          .padding(diameter * 0.12)
+          .minimumScaleFactor(Self.captionScale)
+          .padding(diameter * Self.captionPadding)
           .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
       } else {
         Image(systemName: halted ? "stop.fill" : "play.fill")
@@ -51,14 +67,15 @@ struct PlayButton: View {
         switch event {
         case .down(let finger, _):
           fingers.insert(finger)
+          choose()
           model.send(.press(finger: finger), to: voice)
         case .move: break
         case .up(let finger):
           fingers.remove(finger)
-          model.send(.release(finger: finger), to: voice)
+          if mine { model.send(.release(finger: finger), to: voice) }
         case .cancel(let finger):
           fingers.remove(finger)
-          model.send(.cancel(finger: finger), to: voice)
+          if mine { model.send(.cancel(finger: finger), to: voice) }
         }
       }
     }
@@ -66,9 +83,22 @@ struct PlayButton: View {
     .accessibilityElement()
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(label)
-    .accessibilityValue(Text(model.spokenLength))
-    .accessibilityAction { model.send(.activate, to: voice) }
-    .accessibilityIdentifier("play.\(voice)")
+    .accessibilityValue(Text(spokenLength))
+    .accessibilityAction {
+      choose()
+      model.send(.activate, to: voice)
+    }
+    .accessibilityIdentifier(clipID.map { "lesson.\($0)" } ?? "play.\(voice)")
+  }
+
+  private func choose() {
+    if let clipID { model.stage(clipID) }
+  }
+
+  /// Play's line says more than the length, and only of Play's clip.
+  private var spokenLength: LocalizedStringResource {
+    voice == .lesson
+      ? Length.text(lengthMs: clip?.shape.lengthMs ?? 0, elapsedMs: nil) : model.spokenLength
   }
 
   private var label: Text {

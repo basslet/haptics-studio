@@ -30,6 +30,7 @@ nonisolated enum Colors {
 
   static let text = RGB(0xE4E6EB)
   static let dimText = RGB(0xA9ACB2)
+  static let bodyText = RGB(0xC3C6CC)
   /// A label on `touch` or on `selected`.
   static let ink = background
   static let touch = RGB(0xFFFFFF)

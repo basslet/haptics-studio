@@ -10,6 +10,7 @@
 		7F22E0012F966D2900674F9A /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = 7F22E0052F966D2900674F9A /* SocketIO */; };
 		AA1000000000000000000001 /* clips in Resources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000003 /* clips */; };
 		AA1000000000000000000002 /* expected in Resources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000004 /* expected */; };
+		CC1000000000000000000001 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = CC1000000000000000000002 /* LICENSE */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +36,7 @@
 		AA1000000000000000000004 /* expected */ = {isa = PBXFileReference; lastKnownFileType = folder; name = expected; path = ../shared/expected; sourceTree = SOURCE_ROOT; };
 		AA1000000000000000000006 /* HapticsStudioTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HapticsStudioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB1000000000000000000006 /* HapticsStudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HapticsStudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC1000000000000000000002 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../LICENSE; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -89,6 +91,7 @@
 				BB1000000000000000000007 /* HapticsStudioUITests */,
 				AA1000000000000000000003 /* clips */,
 				AA1000000000000000000004 /* expected */,
+				CC1000000000000000000002 /* LICENSE */,
 				7F22DFD52F966D2900674F9A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -231,6 +234,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA1000000000000000000001 /* clips in Resources */,
+				CC1000000000000000000001 /* LICENSE in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

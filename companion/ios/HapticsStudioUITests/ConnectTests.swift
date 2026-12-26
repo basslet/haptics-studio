@@ -16,7 +16,7 @@ final class ConnectTests: AppTestCase {
     launchFresh()
     wait(app.buttons["Skip"])
     save("Start")
-    element("play.play").tap()
+    element("lesson.rowing").tap()
     wait(app.buttons["Continue"], "a press turns Skip into Continue")
     save("Start-Pressed")
     app.buttons["Continue"].tap()
@@ -37,7 +37,7 @@ final class ConnectTests: AppTestCase {
       "Your volume is off. Turn it up with the side buttons to hear the clip too."]
     XCTAssert(note.exists)
     save("Start-VolumeOff")
-    element("play.play").tap()
+    element("lesson.rowing").tap()
     wait(app.buttons["Continue"])
   }
 

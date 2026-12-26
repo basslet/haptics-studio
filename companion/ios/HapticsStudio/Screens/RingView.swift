@@ -81,12 +81,17 @@ struct LiveRing: View {
   let model: PlayModel
   let voice: PlayModel.Voice
   let style: RingStyle
+  /// The clip on stage that this ring draws; `nil` where the voice has one clip.
+  var clipID: String?
 
   var body: some View {
-    let playing = model.lit?.voice == voice && model.frozenMs == nil
-    let ring = model.ring(voice, of: model.shown(voice))
+    // A screen below, seen during a swipe back, keeps its own clip.
+    let mine = clipID == nil || clipID == model.stagedID
+    let playing = mine && model.lit?.voice == voice && model.frozenMs == nil
+    let clip = mine ? model.shown(voice) : model.library.first { $0.id == clipID }
+    let ring = model.ring(voice, of: clip)
     TimelineView(.animation(paused: !playing)) { _ in
-      let lit = model.elapsed(voice).map { ring.lit(elapsedMs: $0) }
+      let lit = mine ? model.elapsed(voice).map { ring.lit(elapsedMs: $0) } : nil
       Canvas { context, size in
         #if DEBUG
           MainActor.assumeIsolated { model.ringsDrawn += 1 }

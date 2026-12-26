@@ -30,4 +30,11 @@ struct WelcomeTests {
     welcome.press()
     #expect(welcome.isFelt && welcome.screen == .feel)
   }
+
+  @Test func aPairedPhoneHasNoChoiceBetweenItsComputerAndTheDemos() {
+    let welcome = Welcome(defaults)
+    welcome.again()
+    welcome.next(isPaired: true)
+    #expect(welcome.screen == nil && Welcome(defaults).screen == nil)
+  }
 }
