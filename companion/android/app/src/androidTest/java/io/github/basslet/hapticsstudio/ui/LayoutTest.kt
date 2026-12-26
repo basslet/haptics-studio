@@ -299,7 +299,8 @@ class LayoutTest {
           press("done")
           Ui.gone("panel")
           press("tab.settings")
-          Ui.node("computer")
+          // Below This phone, where the screen is small or the text large.
+          reach("computer")
           screen("$size settings", words)
           if (minOf(width, height) < 600) {
             press("tab.play")
