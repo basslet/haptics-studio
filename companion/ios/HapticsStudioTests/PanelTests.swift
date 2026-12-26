@@ -67,41 +67,29 @@ struct PanelTests {
     return 0
   }
 
-  /// Every place the panel's end is seen at while it opens, and where it stays.
-  private func opening(_ window: UIWindow, _ model: PlayModel) async throws
-    -> (seen: [CGFloat], final: CGFloat)
-  {
-    model.panel = .connect
-    var seen: [CGFloat] = []
-    let end = ContinuousClock.now + .seconds(1.5)
-    while ContinuousClock.now < end {
-      seen.append(try edge(window, below: 700))
-      try await Task.sleep(for: .milliseconds(5))
-    }
-    let final = try edge(window, below: 700)
-    model.panel = nil
-    try await Hosted.until("the panel closing") { (try? edge(window, below: 700)) == 0 }
-    return (seen.filter { $0 > 0 }, final)
-  }
-
+  /// Slowly, so that a busy machine sees it on its way too.
   @Test(arguments: [true, false])
   func reduceMotionFadesThePanelInPlace(_ reduced: Bool) async throws {
     let phone = Paired()
     phone.connect(["a"])
+    let movingS = 3.0
     let window = try Hosted.window(
       size,
-      AppShell(model: phone.model, pairing: phone.pairing)
+      ConnectionPanel(model: phone.model, desktop: phone.desktop, movingS: movingS)
         .environment(\._accessibilityReduceMotion, reduced))
     defer { window.isHidden = true }
-    _ = try await Hosted.settled(window, "play.play")
-    var moved = false
-    // A busy machine can miss every frame between the first and the last.
-    for _ in 0..<5 where !moved {
-      let (seen, final) = try await opening(window, phone.model)
-      #expect(final > 100)
-      moved = seen.contains { $0 < final - 12 }
+    try await Task.sleep(for: .milliseconds(100))
+    phone.model.panel = .connect
+    var seen: [CGFloat] = []
+    let end = ContinuousClock.now + .seconds(movingS)
+    while ContinuousClock.now < end {
+      seen.append(try edge(window, below: 700))
+      try await Task.sleep(for: .milliseconds(50))
     }
-    #expect(moved != reduced)
+    try await Task.sleep(for: .milliseconds(500))
+    let final = try edge(window, below: 700)
+    #expect(final > 100)
+    #expect(seen.contains { $0 > 0 && $0 < final - 12 } != reduced)
   }
 
   @Test(arguments: ["new_clip", "toggle"])

@@ -12,6 +12,8 @@ import SwiftUI
 struct ConnectionPanel: View {
   let model: PlayModel
   let desktop: Desktop
+  /// How long it takes to open or close, in seconds.
+  var movingS = 0.28
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -27,7 +29,7 @@ struct ConnectionPanel: View {
           .transition(reduceMotion ? .opacity : .move(edge: .top))
       }
     }
-    .animation(.easeOut(duration: 0.28), value: model.panel == .connect)
+    .animation(.easeOut(duration: movingS), value: model.panel == .connect)
   }
 
   private func close() { model.panel = nil }
