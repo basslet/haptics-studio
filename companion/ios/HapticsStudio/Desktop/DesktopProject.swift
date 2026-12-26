@@ -16,7 +16,7 @@ extension Desktop {
   func take(_ message: Message, from computer: Computer) {
     switch message {
     case .project(let project):
-      received(older: project.isOlder, from: computer)
+      received(older: project.isOlder, from: named(computer, project.computerName))
       // How a desktop answers while no project is open; an old project file may lack the id.
       if project.id.isEmpty && project.name.isEmpty && project.clips.isEmpty {
         closeProject()

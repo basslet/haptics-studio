@@ -21,6 +21,7 @@ import DeviceStatusIndicator from './DeviceStatusIndicator';
 import {useMouseEvent} from '../../../../hooks/useMouseEvent';
 import ConnectedDevices from './ConnectedDevices';
 import CloseButton from '../../../common/CloseButton';
+import ComputerAddress from './ComputerAddress';
 
 import ArrowBackIcon from '../../../../images/arrow-left.svg';
 
@@ -161,6 +162,7 @@ function DevicePanel() {
             isOnboardingVisible={isOnboardingVisible}
             onOnboard={onOnboard}
           />
+          <ComputerAddress />
         </div>
       ) : null}
     </>

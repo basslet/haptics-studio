@@ -164,16 +164,17 @@ Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has bee
 - **How phones find the desktop on iOS.** Either Apple grants the broadcast entitlement (see [#65](https://github.com/basslet/haptics-studio/issues/65)), or the desktop also advertises itself over Bonjour, which needs no grant but changes the desktop app. To be decided before the connect screen is final, in [#99](https://github.com/basslet/haptics-studio/issues/99).
 - **The store name.** An unrelated iPhone app called [Haptics Studio](https://apps.apple.com/us/app/haptics-studio/id1624792731) is already in the App Store, so this app may need another name there. To be decided before [#66](https://github.com/basslet/haptics-studio/issues/66).
 
-### Changes the Desktop Needs
+### What the Desktop Does for the Phones
 
-The existing messages cover following the desktop, live edits and picking a clip from the phone. These do not, and are [#110](https://github.com/basslet/haptics-studio/issues/110):
+Following the desktop, live edits and picking a clip from the phone work with the messages the older apps use. For the mobile app the desktop also does this ([#110](https://github.com/basslet/haptics-studio/issues/110), [#118](https://github.com/basslet/haptics-studio/issues/118)):
 
-- A trimmed clip reaches the phone whole, and a trim sends no update, so the phone would play the wrong end and show an old "last change".
-- Clip replies go to every paired phone, not only the one that asked.
-- The desktop stops announcing itself while a phone is connected and its Devices panel is closed, so a second phone finds nothing.
-- The desktop shows its network address nowhere, so people who type it on the phone have to look it up in their computer's network settings.
+- A trimmed clip reaches the phone with its haptics up to the trim and the time of the trim, and a trim is sent like any other edit.
+- A clip reply goes to the phone that asked.
+- The desktop announces itself for as long as it runs, so a second phone finds it too.
+- The Devices panel shows the computer's network address, for people who type it on the phone.
+- The project carries the computer's name, so a phone that was given the address can show it.
 
-The phone tells people to update a desktop that lacks these changes. The desktop already reports its version when asked.
+The phone tells people to update an older desktop, which does not say that it knows these messages.
 
 ## How It Is Built
 

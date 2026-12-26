@@ -404,13 +404,9 @@ export interface IpcInvokeMap {
     request: void;
     response: void;
   };
-  [IpcInvokeChannel.ToggleDevicePanel]: {
-    request: {open: boolean};
-    response: void;
-  };
-  [IpcInvokeChannel.StopAdvertising]: {
+  [IpcInvokeChannel.NetworkAddresses]: {
     request: void;
-    response: void;
+    response: {addresses: string[]};
   };
 
   // Menu

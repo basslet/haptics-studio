@@ -83,6 +83,8 @@ struct LiveDesktopTests {
     desktop.send(code: "1234")
     try await until("all clips") { desktop.clips.count == all.count }
     #expect(desktop.state.isConnected && desktop.project?.name == "Test desktop")
+    // Typed as "localhost"; the desktop says what the computer is called.
+    #expect(desktop.paired?.name != "localhost" && desktop.paired?.host == "localhost")
     let sound = EngineSound()
     for id in all where id != "without-haptics" {
       let clip = try #require(desktop.clips[id])
@@ -181,6 +183,7 @@ struct LiveDesktopTests {
       Issue.record("not older: \(desktop.state)")
       return
     }
+    #expect(desktop.paired?.name == "127.0.0.1", "it says no name")
     #expect(desktop.clips["with-sound"]?.ahap != nil)
     #expect(desktop.clips["without-haptics"]?.shape.lengthMs == 0)
     desktop.pick("short")

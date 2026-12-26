@@ -31,7 +31,7 @@ git grep -nE "(^|[^a-zA-Z.])fetch\(|axios|https\.(get|request)|http\.(get|reques
 What can leave your computer or reach it:
 
 - **Google Fonts.** The About and Acknowledgments windows load the Work Sans font from Google, so Google receives your IP address when you open them (`git grep -n "fonts.googleapis" -- main/assets`). No project or usage data is sent.
-- **The local network announcement.** From the moment it starts, the app announces your computer's hostname and port over UDP so companion apps can find it, pausing while a companion app is connected. The announcement stays on the local network (`git grep -n "hostname" -- main/src/wsServer.ts`).
+- **The local network announcement.** From the moment it starts, the app announces your computer's hostname and port over UDP so companion apps can find it. The announcement stays on the local network (`git grep -n "hostname" -- main/src/wsServer.ts`).
 - **The companion connection.** The app listens on port 9999 on all network interfaces. A paired device can fetch any clip in the open project over that unencrypted connection, including its audio file, its name and the file's path on your computer.
 - **Spell-check dictionaries.** On Windows, Electron's documentation says its spell checker downloads dictionaries from a Google server by default, and this app does not change that default. This comes from the documentation and has not been observed in this app.
 - **Links you click.** They open in your browser.

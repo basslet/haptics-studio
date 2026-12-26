@@ -17,7 +17,9 @@ struct AddressScreen: View {
       TopButton(title: "Back", symbol: "chevron.left") { connect.look() }
       PageTitle(text: "Type the address")
       VStack(alignment: .leading, spacing: 0) {
-        Paragraph(text: Text("Your computer’s network settings show it."))
+        Paragraph(
+          text: Text(
+            "The Devices panel in Haptics Studio shows it. So do the computer’s network settings:"))
         Place(text: "**Mac:** System Settings, Wi-Fi, Details")
         Place(text: "**Windows:** Settings, Network, Wi‑Fi properties")
       }

@@ -45,7 +45,7 @@ node scripts/test_desktop.js --port 19110 --code 1234
 | `--port` | Where phones connect |
 | `--code` | The pairing code, four digits |
 | `--control-port` | Where commands go; without it, the port after `--port` |
-| `--older` | Answer like a desktop without `protocol=2`: no `protocol`, and replies to all paired devices (`clip_update` once to each) |
+| `--older` | Answer like a desktop without `protocol=2`: no `protocol` and no `hostname`, and replies to all paired devices (`clip_update` once to each) |
 
 It prints a line starting with `ready:` once both ports listen. Commands are plain HTTP with a JSON body, for example `curl -d '{"trimAt":0.5}' http://127.0.0.1:19111/trim`. Without `clipId`, a command applies to the current clip.
 

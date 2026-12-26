@@ -46,7 +46,6 @@ function stubs(folder, fail, handlers) {
     sendToUI: (action, payload) => {
       if (action === 'error') fail(payload.message);
     },
-    getDevicePanelOpen: () => false,
     reloadMenuItems: quiet,
   };
   const platform = process.platform === 'win32' ? 'win' : 'mac';
@@ -64,7 +63,7 @@ function stubs(folder, fail, handlers) {
     },
     // Announces nothing
     dgram: {
-      createSocket: () => ({bind: quiet, on: quiet, send: quiet}),
+      createSocket: () => ({bind: quiet, on: quiet, send: quiet, close: quiet}),
     },
     application: module({instance: window, HapticsSdkNapi: napi}),
     logger: module({

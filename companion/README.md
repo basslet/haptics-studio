@@ -62,7 +62,7 @@ The desktop and companion apps communicate over a three-layer protocol:
 
 #### 1\. Discovery (UDP Broadcast)
 
-The desktop app continuously broadcasts its presence on the local network:
+The desktop app broadcasts its presence on the local network every second while it runs, also while devices are connected:
 
 ```
 Desktop ──── UDP broadcast ────► port 9998
@@ -109,6 +109,8 @@ Desktop                              Companion
 
 ```
 
+A code pairs one device. If another one is waiting, the desktop shows a new code at once.
+
 Previously paired devices skip this step and receive an `"auth_granted"` event immediately on connection.
 
 ### Data Over the Wire
@@ -117,7 +119,7 @@ Once connected and authenticated, the desktop pushes project and clip data to th
 
 | Event               | Direction        | Payload                                                                              | Purpose                           |
 | :-----------------: | :--------------: | :----------------------------------------------------------------------------------: | :-------------------------------: |
-| `current_project`   | desktop → device | Clip list (names, IDs, MIME types), groups, current selection                        | Sync project state                |
+| `current_project`   | desktop → device | Clip list (names, IDs, MIME types), groups, current selection, the computer's name   | Sync project state                |
 | `clip_update`       | desktop → device | Full clip: HapticData JSON, waveform SVG, markers, settings                          | Push edits in real time           |
 | `get_clip`          | device ↔ desktop | Request by clip ID → full clip data response                                         | On-demand clip fetch              |
 | `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI or binary buffer                       | Audio for synchronized playback   |
