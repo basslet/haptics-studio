@@ -48,7 +48,8 @@ class SimplerPanelTest {
       Ui.play {
         Ui.activate("simpler")
         assertFalse(Ui.node("phone.MID_RANGE").isEnabled)
-        assertTrue(Ui.says("Mid-range: this is what your phone does."))
+        // The panel slides in, so its words arrive after its first node.
+        until("the note") { Ui.says("Mid-range: this is what your phone does.") }
         assertNull(Ui.find("method.ENVELOPE"))
       }
 

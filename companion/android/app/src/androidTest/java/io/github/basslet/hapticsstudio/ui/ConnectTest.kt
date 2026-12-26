@@ -8,6 +8,7 @@
 package io.github.basslet.hapticsstudio.ui
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -106,15 +107,17 @@ class ConnectTest {
         Ui.reads("status", "Connected")
         Ui.reads("panel", "Objects, 7 clips")
         Ui.reads("panel", "192.168.1.20")
-        Ui.tap("disconnect")
+        // By action, not by place: a finger can miss a panel that is still sliding.
+        Ui.activate("disconnect")
         Ui.reads("status", "Not connected")
-        Ui.tap("done")
+        Ui.activate("done")
         Ui.gone("panel")
         Ui.reads("connect", "Connect")
         Ui.reads("clipName", "Kick")
         // Paired, so the panel, and no code.
         Ui.tap("connect")
-        Ui.tap("again")
+        Ui.node("again")
+        Ui.activate("again")
         Ui.reads("status", "Connected")
       }
 
@@ -208,16 +211,30 @@ class ConnectTest {
         until("Play to be out of reach") { Ui.nodes(fresh = true).none { it.viewIdResourceName == "play" } }
       }
 
+  /** The panel slides in: a finger is put down only once it has arrived. */
+  private fun arrived() {
+    var last = Rect()
+    until("the panel to stand still") {
+      val now = Ui.bounds(Ui.node("panel").also { it.refresh() })
+      Thread.sleep(100)
+      (now == last).also { last = now }
+    }
+  }
+
   @Test
   fun aSwipeUpOrATapBesideItClosesThePanel() =
       Ui.play("desktop" to "paired") {
         paired()
         Ui.tap("connect")
-        Ui.swipe("status", 0f, -200 * Ui.density)
+        arrived()
+        // Not past the top of the screen.
+        Ui.swipe("status", 0f, -100 * Ui.density)
         Ui.gone("panel")
         Ui.tap("connect")
-        val panel = Ui.bounds("panel")
-        Ui.Finger(panel.exactCenterX(), panel.bottom + 80 * Ui.density).up()
+        arrived()
+        // Low on the screen, far below the panel.
+        val screen = Ui.bounds(Ui.nodes().first())
+        Ui.Finger(screen.exactCenterX(), screen.bottom - 80 * Ui.density).up()
         Ui.gone("panel")
       }
 
