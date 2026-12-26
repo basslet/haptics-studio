@@ -116,7 +116,8 @@ struct ConnectScreens: View {
         number: 3,
         text: "Is network access allowed, on the computer and under Local Network on the phone?")
       StepRow(
-        number: 4, text: "Is another phone paired? Then open the Devices panel on the computer.")
+        number: 4,
+        text: "Still not listed? The Devices panel on the computer shows the address to type.")
     } buttons: {
       BigButton(title: "Look again") { connect.look() }
       typeInstead
