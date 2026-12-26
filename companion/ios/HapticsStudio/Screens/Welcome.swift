@@ -30,4 +30,10 @@ import Observation
   }
 
   func done() { screen = nil }
+
+  /// Asked for in Settings; what is kept stays.
+  func again() {
+    isFelt = false
+    screen = .feel
+  }
 }

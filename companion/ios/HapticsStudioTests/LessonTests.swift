@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import Foundation
+import Testing
+
+@testable import HapticsStudio
+
+/// What the lessons, This phone and Settings say comes from the app's files and the system.
+struct LessonTests {
+  private let source = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "..")
+
+  @Test func everyStepPlaysClipsTheAppCarries() throws {
+    let library = try ClipLibrary()
+    let known = Set((library.demos + library.lessons).map(\.id))
+    #expect(Lesson.allCases.map(\.steps.count) == [5, 4])
+    for step in Lesson.allCases.flatMap(\.steps) {
+      #expect((1...2).contains(step.clips.count))
+      #expect(known.isSuperset(of: step.clips), "\(step.clips)")
+    }
+    #expect(known.contains(ThisPhoneScreen.tap))
+    let lessons = Set(Lesson.allCases.flatMap(\.steps).flatMap(\.clips))
+    #expect(lessons.isSuperset(of: library.lessons.map(\.id)), "no lesson clip is left out")
+  }
+
+  @Test func aPhoneWithoutHapticsIsToldSoAndGivesNoLimits() {
+    let report = PhoneReport.read(hasHaptics: false)
+    #expect(!report.hasHaptics && report.intensity == nil && report.sharpness == nil)
+    #expect(PhoneReport.words(nil) == "Unknown")
+    #expect(PhoneReport.words(0...1) == "0 to 1")
+    #expect(!report.model.isEmpty && report.system.contains(" "))
+  }
+
+  @Test func theVersionIsTheBuilds() {
+    let built = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    #expect(built?.isEmpty == false && SettingsScreen.version == built)
+  }
+
+  /// A library added later fails here until its text is among the licences.
+  @Test func everyPackageTheAppLinksHasItsTextAmongTheLicences() throws {
+    struct Resolved: Decodable {
+      struct Pin: Decodable { let identity: String }
+      let pins: [Pin]
+    }
+    let file = source.appending(
+      path: "HapticsStudio.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+    let pins = try JSONDecoder().decode(Resolved.self, from: Data(contentsOf: file)).pins
+    #expect(pins.count > 1)
+    for pin in pins {
+      #expect(Licence.all.contains { $0.file == "\(pin.identity).txt" }, "\(pin.identity)")
+    }
+  }
+
+  @Test func theLicencesAreShownFromTheFilesAsTheyAre() throws {
+    for licence in Licence.all {
+      #expect(try licence.text().count > 100, "\(licence.file)")
+    }
+    let originals = [
+      "LICENSE": "../../LICENSE", "clips/LICENSE.txt": "../shared/clips/LICENSE.txt",
+      "OFL.txt": "HapticsStudio/Fonts/OFL.txt",
+    ]
+    for (shown, original) in originals {
+      let licence = try #require(Licence.all.first { $0.file == shown })
+      let kept = try String(contentsOf: source.appending(path: original), encoding: .utf8)
+      #expect(try licence.text() == kept, "\(shown)")
+    }
+  }
+
+  /// Every file the built app holds, but for the tests Xcode puts beside it.
+  @Test func theBuiltAppNamesNoOtherPhonePlatform() throws {
+    let bundle = Bundle.main.bundleURL
+    let files = try #require(
+      FileManager.default.enumerator(at: bundle, includingPropertiesForKeys: [.isRegularFileKey]))
+    var searched: [String] = []
+    for case let file as URL in files {
+      if ["PlugIns", "Frameworks"].contains(file.lastPathComponent) { files.skipDescendants() }
+      guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        continue
+      }
+      var data = try Data(contentsOf: file)
+      // Compiled strings hold some words in two bytes a letter, which reading them undoes.
+      if ["strings", "stringsdict", "plist"].contains(file.pathExtension),
+        let list = try? PropertyListSerialization.propertyList(from: data, format: nil)
+      {
+        data = Data("\(list)".utf8)
+      }
+      let letters = Data(data.map { (65...90).contains($0) ? $0 + 32 : $0 })
+      #expect(letters.range(of: Data("android".utf8)) == nil, "\(file.lastPathComponent)")
+      searched.append(file.lastPathComponent)
+    }
+    #expect(searched.contains("Localizable.strings") && searched.contains("HapticsStudio"))
+    #expect(searched.contains("kick.json") && searched.contains("starscream.txt"))
+  }
+}

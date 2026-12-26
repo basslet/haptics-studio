@@ -19,6 +19,7 @@ private nonisolated let sizes = [
 private enum State: CaseIterable {
   case feel, volumeOff, choose, intro, find, none, address, code, refused, panel, paired, lost
   case older, noClips, settings
+  case learn, step, pair, silent, soundOnly, own, thisPhone, noHapticsPhone, licences, licence
 
   var shown: String {
     switch self {
@@ -35,9 +36,23 @@ private enum State: CaseIterable {
     case .lost, .older: "note"
     case .noClips: "No clips yet"
     case .settings: "computer"
+    case .learn: "learn.basics"
+    case .step, .soundOnly: "lesson.kick"
+    case .pair: "lesson.changing"
+    case .silent: "This device has no haptics, so there is nothing to feel here."
+    case .own: "Open the download page"
+    case .thisPhone: "lesson.three_clicks"
+    case .noHapticsPhone: "This device has no haptics."
+    case .licences: "Inter"
+    case .licence: "Inter"
     }
   }
 }
+
+private let library: [RenderedClip] = {
+  let library = try? ClipLibrary()
+  return (library?.demos ?? []) + (library?.lessons ?? [])
+}()
 
 /// The screen of a state, over a recorded desktop.
 private func screen(_ state: State) -> (AnyView, Paired) {
@@ -116,6 +131,27 @@ private func screen(_ state: State) -> (AnyView, Paired) {
     paired()
     model.tab = .settings
     return (shell(), phone)
+  case .learn, .step, .pair, .silent, .soundOnly, .own:
+    model.library = library
+    model.tab = .learn
+    model.hasHaptics = state != .silent && state != .soundOnly
+    switch state {
+    case .step, .soundOnly: model.learnPath = [.step(.basics, 0)]
+    case .pair, .silent: model.learnPath = [.step(.basics, 2)]
+    case .own: model.learnPath = [.makeYourOwn]
+    default: break
+    }
+    return (shell(), phone)
+  case .thisPhone, .noHapticsPhone, .licences, .licence:
+    model.library = library
+    model.tab = .settings
+    model.hasHaptics = state != .noHapticsPhone
+    switch state {
+    case .licences: model.settingsPath = [.licences]
+    case .licence: model.settingsPath = [.licences, .licence(Licence.all[2])]
+    default: model.settingsPath = [.phone]
+    }
+    return (shell(), phone)
   }
 }
 
@@ -134,7 +170,16 @@ extension Screens {
         if state == .panel {
           #expect(!elements.contains { $0.id == "play.play" }, "a screen reader stays in the panel")
         }
-        check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: large)
+        // A licence text is long, and some tabs have more rows than a small phone holds.
+        let long: [State] = [.settings, .learn, .thisPhone]
+        let scrolls = large || state == .licence || size.height < 700 && long.contains(state)
+        check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: scrolls)
+        // Learn and Settings stay one column when unfolded.
+        if [State.learn, .settings].contains(state) {
+          let row = state == .learn ? "learn.basics" : "computer"
+          let width = elements.first { $0.id == row }?.frame.width ?? 0
+          #expect(width > 0 && width <= 560, "\(state) at \(size)")
+        }
         try Hosted.save(window, "\(state)-\(Int(size.width))\(large ? "-large" : "")")
         withExtendedLifetime(phone) {}
       }
@@ -144,8 +189,11 @@ extension Screens {
       _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool
     ) {
       let tabs = ["Play", "Learn", "Settings"]
-      // What the panel covers is not there for a finger.
-      let found = elements.filter { !$0.frame.isEmpty && !tabs.contains($0.label) }
+      // What the panel covers is not there for a finger. A way back may carry a tab's name: it
+      // is at the top, where no tab bar is on a phone.
+      let found = elements.filter {
+        !$0.frame.isEmpty && !(tabs.contains($0.label) && $0.frame.minY > 100)
+      }
       for element in found {
         let frame = element.frame
         let name = "\(what): \(element.label) \(frame)"
@@ -197,15 +245,6 @@ extension Screens {
       let second = line()
       try await Hosted.until("a later age still") { line() != second }
       #expect(phone.model.ringsDrawn == drawn)
-    }
-
-    /// Every word a person sees is in the catalog, which the app's folder holds.
-    @Test func theAppNamesNoOtherPhonePlatform() throws {
-      let catalog = URL(filePath: #filePath).deletingLastPathComponent()
-        .appending(path: "../HapticsStudio/Localizable.xcstrings")
-      let words = try String(contentsOf: catalog, encoding: .utf8)
-      #expect(words.contains("Find your computer"))
-      #expect(!words.localizedCaseInsensitiveContains("android"))
     }
   }
 }

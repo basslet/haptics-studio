@@ -17,7 +17,10 @@ struct RootScreen: View {
   var body: some View {
     Group {
       if welcome.screen == nil {
-        AppShell(model: model, pairing: pairing)
+        AppShell(model: model, pairing: pairing) {
+          model.tab = .play
+          welcome.again()
+        }
       } else {
         StartScreens(model: model, welcome: welcome)
       }
@@ -34,6 +37,8 @@ struct RootScreen: View {
 struct AppShell: View {
   @Bindable var model: PlayModel
   let pairing: Pairing
+  /// Brings the first start back.
+  var showStart: () -> Void = {}
 
   var body: some View {
     GeometryReader { window in
@@ -48,10 +53,10 @@ struct AppShell: View {
         PlayScreen(model: model, wide: wide)
           .tabItem { Label("Play", systemImage: "play.circle") }
           .tag(PlayModel.Tab.play)
-        EmptyTab(title: "Learn")
+        LearnScreen(model: model)
           .tabItem { Label("Learn", systemImage: "book") }
           .tag(PlayModel.Tab.learn)
-        SettingsScreen(model: model, desktop: pairing.desktop)
+        SettingsScreen(model: model, desktop: pairing.desktop, showStart: showStart)
           .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
           .tag(PlayModel.Tab.settings)
       }
@@ -72,17 +77,5 @@ struct AppShell: View {
     Binding(
       get: { model.panel == .pair },
       set: { if !$0, model.panel == .pair { model.panel = nil } })
-  }
-}
-
-/// A tab whose part is still to come.
-private struct EmptyTab: View {
-  let title: LocalizedStringKey
-
-  var body: some View {
-    PageTitle(text: title)
-      .padding(24)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background(Colors.background.color)
   }
 }

@@ -26,6 +26,8 @@ private struct FeelScreen: View {
 
   let model: PlayModel
   let welcome: Welcome
+  /// Play's clip before this screen, which may be shown again later.
+  @State private var before: String?
 
   var body: some View {
     ViewThatFits(in: .vertical) {
@@ -34,10 +36,13 @@ private struct FeelScreen: View {
     }
     .background(Colors.background.color.ignoresSafeArea())
     .foregroundStyle(Colors.text.color)
-    .onAppear { model.open(Self.clip) }
+    .onAppear {
+      before = model.openID
+      model.open(Self.clip)
+    }
     .onDisappear {
       model.leave()
-      if let first = model.clips.first?.id { model.open(first) }
+      if let before { model.open(before) }
     }
   }
 

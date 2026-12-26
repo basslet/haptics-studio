@@ -22,8 +22,9 @@ nonisolated struct ClipSection: Equatable, Sendable {
     case clips, simpler, connect, pair
     var id: String { rawValue }
   }
-  /// Which button plays: the ring on Play, or one of the two in the simpler phone's panel.
-  enum Voice: CaseIterable { case play, designed, simpler }
+  /// Which button plays: the ring on Play, one of the two in the simpler phone's panel, or one
+  /// of a lesson or of This phone.
+  enum Voice: CaseIterable { case play, designed, simpler, lesson }
 
   /// The ring of a play that started, also for a moment after it ended.
   struct Lit: Equatable {
@@ -43,8 +44,24 @@ nonisolated struct ClipSection: Equatable, Sendable {
     }
   }
   var tab = Tab.play {
-    didSet { if tab != oldValue { leave() } }
+    didSet {
+      guard tab != oldValue else { return }
+      leave()
+      clearStage()
+    }
   }
+  /// Where Learn and Settings are. Leaving a screen there stops its clip.
+  var learnPath: [LearnRoute] = [] {
+    didSet { if learnPath != oldValue { leave() } }
+  }
+  var settingsPath: [SettingsRoute] = [] {
+    didSet { if settingsPath != oldValue { leave() } }
+  }
+  /// The demos and the lesson clips, for Learn and This phone.
+  @ObservationIgnored var library: [RenderedClip] = []
+  /// The clips of the screen that shows, in place of Play's; `stagedID` is the one that plays.
+  var stage: [RenderedClip] = []
+  var stagedID: String?
   var desk = Desk()
   var panel: Panel? {
     didSet { if panel != oldValue { leave() } }
@@ -108,7 +125,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
     let clips = sections.flatMap(\.clips)
     let id = clips.contains { $0.id == open } ? open : clips.first?.id
     // Before the list changes: stopping needs the clip that plays.
-    if id != openID { leave() }
+    if id != openID { leave(keepingStage: true) }
     self.sections = sections
     if id != openID { select(id) } else { ready() }
   }
@@ -129,13 +146,17 @@ nonisolated struct ClipSection: Equatable, Sendable {
 
   private func select(_ id: String?) {
     openID = id
-    logics = [:]
+    logics = logics.filter { $0.key == .lesson }
     gapMs = nil
     ready()
   }
 
-  /// Hands the open clip and its neighbours to the player, ahead of a press.
-  private func ready() {
+  /// Hands the open clip and its neighbours, or the stage, to the player, ahead of a press.
+  func ready() {
+    if let stagedClip {
+      player.open(stagedClip, neighbours: stage)
+      return
+    }
     let clips = clips
     guard let index = clips.firstIndex(where: { $0.id == openID }) else { return }
     let near = [(index + 1) % clips.count, (index + clips.count - 1) % clips.count]
@@ -166,13 +187,15 @@ nonisolated struct ClipSection: Equatable, Sendable {
 
   /// The clip as it is drawn for a button: as it plays.
   func shape(of clip: RenderedClip, _ voice: Voice) -> Shape {
-    guard voice != .designed, let settings = phones.active else { return clip.shape }
+    guard voice != .designed, voice != .lesson, let settings = phones.active else {
+      return clip.shape
+    }
     return Simpler.apply(settings, to: clip.shape)
   }
 
   /// The clip of a button's ring: the one that started while it is lit, else the open one.
   func shown(_ voice: Voice) -> RenderedClip? {
-    if let lit, lit.voice == voice { lit.clip } else { clip }
+    if let lit, lit.voice == voice { lit.clip } else { clip(of: voice) }
   }
 
   func ring(_ voice: Voice, of clip: RenderedClip?) -> Ring {
@@ -180,8 +203,9 @@ nonisolated struct ClipSection: Equatable, Sendable {
     return Ring(shape: clip.map { shape(of: $0, voice) } ?? empty, mode: mode(of: voice))
   }
 
-  /// The panel's buttons have no ring to drag: in Scroll they play once.
+  /// The panel's buttons have no ring to drag: in Scroll they play once. A lesson always does.
   func mode(of voice: Voice) -> PlayMode {
-    voice != .play && mode == .scroll ? .oneshot : mode
+    if voice == .lesson { return .oneshot }
+    return voice != .play && mode == .scroll ? .oneshot : mode
   }
 }

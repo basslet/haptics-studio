@@ -41,7 +41,7 @@ struct Page<Content: View, Buttons: View>: View {
 }
 
 struct PageTitle: View {
-  let text: LocalizedStringKey
+  let text: LocalizedStringResource
   var size: CGFloat = 32
 
   var body: some View {
@@ -66,29 +66,48 @@ struct Paragraph: View {
 
 struct BigButton: View {
   let title: LocalizedStringKey
+  var symbol: String?
   var primary = true
   let action: () -> Void
-  @Environment(\.isEnabled) private var isEnabled
 
   var body: some View {
     Button(action: action) {
-      Text(title)
-        .inter(17, .semibold, .headline)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(
-          !isEnabled ? Colors.dimText.color : primary ? Colors.ink.color : Colors.text.color
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .background(
-          primary && isEnabled ? Colors.touch.color : Colors.chip.color,
-          in: RoundedRectangle(cornerRadius: 12)
-        )
-        .contentShape(Rectangle())
+      BigLabel(title: title, symbol: symbol, primary: primary)
     }
     .buttonStyle(.plain)
+  }
+}
+
+/// How a `BigButton` looks, also where the system owns the button.
+struct BigLabel: View {
+  let title: LocalizedStringKey
+  var symbol: String?
+  var primary = true
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    HStack(spacing: 10) {
+      // Where the text is large, the words need the width.
+      if let symbol, !typeSize.isAccessibilitySize {
+        Image(systemName: symbol).accessibilityHidden(true)
+      }
+      Text(title)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .inter(17, .semibold, .headline)
+    .foregroundStyle(
+      !isEnabled ? Colors.dimText.color : primary ? Colors.ink.color : Colors.text.color
+    )
+    .padding(.horizontal, 16)
+    .padding(.vertical, 8)
+    .frame(maxWidth: .infinity, minHeight: 52)
+    .background(
+      primary && isEnabled ? Colors.touch.color : Colors.chip.color,
+      in: RoundedRectangle(cornerRadius: 12)
+    )
+    .contentShape(Rectangle())
   }
 }
 
