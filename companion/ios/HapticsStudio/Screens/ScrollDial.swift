@@ -12,12 +12,12 @@ import SwiftUI
 struct ScrollDial: View {
   let model: PlayModel
   let side: CGFloat
+  let colour: Color
   /// Where each finger was last.
   @State private var angles: [Int: Double] = [:]
 
   var body: some View {
     let dial = Dial(gripDeg: model.gripDeg, turned: model.turned)
-    let colour = colour
     ZStack {
       Canvas { context, size in draw(dial, colour, in: context, size: size) }
       readout
@@ -67,7 +67,7 @@ struct ScrollDial: View {
   private var readout: some View {
     VStack(spacing: 4) {
       Text(value)
-        .inter(34, .semibold, .title1)
+        .inter(34, .semibold, .title1, tabular: true)
         .foregroundStyle(Colors.touch.color)
       Text(unit)
         .inter(15, .regular, .subheadline)
@@ -79,8 +79,8 @@ struct ScrollDial: View {
   }
 
   /// The colour of the clip's middle frequency, as it plays.
-  private var colour: Color {
-    let hues = model.ring(.play).bars.compactMap(\.self).filter { $0.height > 0.05 }.map(\.hue)
+  static func colour(of ring: Ring) -> Color {
+    let hues = ring.bars.compactMap(\.self).filter { $0.height > 0.05 }.map(\.hue)
     guard !hues.isEmpty else { return Color(white: 0.365) }
     return Colors.hues[Int((Double(hues.reduce(0, +)) / Double(hues.count)).rounded())].color
   }

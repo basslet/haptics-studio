@@ -46,6 +46,6 @@ final class Orientation: NSObject, UIApplicationDelegate {
     _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {
     let size = window?.screen.bounds.size ?? .zero
-    return min(size.width, size.height) >= 600 ? .all : .portrait
+    return min(size.width, size.height) >= Constants.unfoldedSide ? .all : .portrait
   }
 }

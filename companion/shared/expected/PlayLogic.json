@@ -65,5 +65,6 @@
 {"unit":"PlayLogic","case":"there is no button to activate","mode":"scroll","lengthMs":460,"events":[["activate",0]],"commands":[]},
 {"unit":"PlayLogic","case":"leaving stops the clip and lets the grip go","mode":"scroll","lengthMs":460,"events":[["press",0],["turn",10,30],["leave",20],["turn",100,30],["release",200]],"commands":[["start",10],["stop",20]]},
 {"unit":"PlayLogic","case":"a second finger neither turns nor stops","mode":"scroll","lengthMs":460,"events":[["press",0],["press",5,2],["turn",10,30,2],["turn",20,30],["turn",100,30,2],["release",110,2],["release",200]],"commands":[["start",20],["stop",200]]},
-{"unit":"PlayLogic","case":"an empty clip plays nothing","mode":"scroll","lengthMs":0,"events":[["press",0],["turn",100,90],["release",200]],"commands":[]}
+{"unit":"PlayLogic","case":"an empty clip plays nothing","mode":"scroll","lengthMs":0,"events":[["press",0],["turn",100,90],["release",200]],"commands":[]},
+{"unit":"PlayLogic","case":"the steps stay where they are for a grip between two of them","mode":"scroll","lengthMs":460,"events":[["press",0],["turn",10,14],["turn",20,1],["release",100]],"commands":[["start",20],["stop",100]],"gripDeg":105}
 ]

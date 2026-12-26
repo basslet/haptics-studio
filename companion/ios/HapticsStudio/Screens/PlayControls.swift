@@ -7,31 +7,52 @@
 
 import SwiftUI
 
-/// The four modes, side by side or, where the text is large, in two rows.
+/// The four modes.
 struct ModePicker: View {
   let model: PlayModel
 
   private static let modes: [PlayMode] = [.oneshot, .hold, .loop, .scroll]
 
   var body: some View {
+    Choices(values: Self.modes, selected: model.mode, name: Self.name) { model.mode = $0 }
+  }
+
+  private static func name(_ mode: PlayMode) -> LocalizedStringResource {
+    switch mode {
+    case .oneshot: "One-shot"
+    case .hold: "Hold"
+    case .loop: "Loop"
+    case .scroll: "Scroll"
+    }
+  }
+}
+
+/// One of a few, side by side or, where the text is large, in two rows or one below the other.
+struct Choices<Value: Hashable>: View {
+  let values: [Value]
+  let selected: Value
+  let name: (Value) -> LocalizedStringResource
+  let pick: (Value) -> Void
+
+  var body: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: 0) { ForEach(Self.modes, id: \.self, content: button) }
+      HStack(spacing: 0) { ForEach(values, id: \.self, content: button) }
       VStack(spacing: 0) {
-        HStack(spacing: 0) { ForEach(Self.modes.prefix(2), id: \.self, content: button) }
-        HStack(spacing: 0) { ForEach(Self.modes.suffix(2), id: \.self, content: button) }
+        HStack(spacing: 0) { ForEach(values.prefix(2), id: \.self, content: button) }
+        HStack(spacing: 0) { ForEach(values.dropFirst(2), id: \.self, content: button) }
       }
-      VStack(spacing: 0) { ForEach(Self.modes, id: \.self, content: button) }
+      VStack(spacing: 0) { ForEach(values, id: \.self, content: button) }
     }
     .padding(4)
     .background(Colors.chip.color, in: RoundedRectangle(cornerRadius: 28))
   }
 
-  private func button(_ mode: PlayMode) -> some View {
-    let selected = model.mode == mode
+  private func button(_ value: Value) -> some View {
+    let selected = self.selected == value
     return Button {
-      model.mode = mode
+      pick(value)
     } label: {
-      Text(Self.name(mode))
+      Text(name(value))
         .inter(14, .semibold, .subheadline)
         .foregroundStyle(selected ? Colors.ink.color : Colors.text.color)
         .lineLimit(1)
@@ -42,15 +63,6 @@ struct ModePicker: View {
         .contentShape(Capsule())
     }
     .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-
-  private static func name(_ mode: PlayMode) -> LocalizedStringKey {
-    switch mode {
-    case .oneshot: "One-shot"
-    case .hold: "Hold"
-    case .loop: "Loop"
-    case .scroll: "Scroll"
-    }
   }
 }
 

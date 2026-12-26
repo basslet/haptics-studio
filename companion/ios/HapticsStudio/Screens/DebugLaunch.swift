@@ -22,9 +22,6 @@
           [ClipSection(title: nil, clips: model.clips + testClips(model.clips.first))],
           open: model.openID)
       }
-      if let phone = arguments.string(forKey: "phone") {
-        model.pick(Simpler.Phone(rawValue: phone))
-      }
       if let id = arguments.string(forKey: "clip") { model.open(id) }
       if let mode = arguments.string(forKey: "mode").flatMap(PlayMode.init) { model.mode = mode }
       if arguments.object(forKey: "elapsedMs") != nil {

@@ -14,7 +14,8 @@ struct PlayButton: View {
   let diameter: CGFloat
   /// What a screen reader calls it beside Play or Stop.
   var name: LocalizedStringResource?
-  @State private var down = false
+  /// The fingers on the button, a second one too.
+  @State private var fingers: Set<Int> = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var empty: Bool { (model.clip?.shape.lengthMs ?? 0) == 0 }
@@ -22,13 +23,13 @@ struct PlayButton: View {
   private var playing: Bool { model.playing == voice }
 
   var body: some View {
-    let pressed = !reduceMotion && !empty && (down || playing)
+    let pressed = !reduceMotion && !empty && (!fingers.isEmpty || playing)
     ZStack {
       Circle().fill(empty ? Colors.chip.color : Colors.touch.color)
       Image(systemName: halted ? "stop.fill" : "play.fill")
         .resizable()
         .scaledToFit()
-        .frame(width: diameter * (halted ? 0.22 : 0.28))
+        .frame(width: diameter * (halted ? 0.22 : 0.2))
         .offset(x: halted ? 0 : diameter * 0.03)
         .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
     }
@@ -37,14 +38,14 @@ struct PlayButton: View {
       PressSurface(shape: .circle) { event in
         switch event {
         case .down(let finger, _):
-          down = true
+          fingers.insert(finger)
           model.send(.press(finger: finger), to: voice)
         case .move: break
         case .up(let finger):
-          down = false
+          fingers.remove(finger)
           model.send(.release(finger: finger), to: voice)
         case .cancel(let finger):
-          down = false
+          fingers.remove(finger)
           model.send(.cancel(finger: finger), to: voice)
         }
       }
@@ -53,7 +54,7 @@ struct PlayButton: View {
     .accessibilityElement()
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(label)
-    .accessibilityValue(Text(model.lengthLine))
+    .accessibilityValue(Text(model.spokenLength))
     .accessibilityAction { model.send(.activate, to: voice) }
     .accessibilityIdentifier("play.\(voice)")
   }

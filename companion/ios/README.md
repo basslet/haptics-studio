@@ -42,7 +42,8 @@ The connection is also tested against the desktop's [test desktop](../../main/RE
 CI does not run these tests. It also does not run the UI tests, which check every state of Play for who stops the clip and for where things are, and save a picture of each state under the name of its [mockup](../../docs/design/mobile-mockups). `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
 
 ```bash
-TEST_RUNNER_SHOTS_DIR=<folder> xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudioUI \
+mkdir -p /tmp/shots
+TEST_RUNNER_SHOTS_DIR=/tmp/shots xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudioUI \
   -destination 'platform=iOS Simulator,name=iPhone 17e'
 ```
 

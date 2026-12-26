@@ -16,18 +16,23 @@ struct SimplerPanel: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      PanelHeader(title: "Simulate a simpler phone") { model.panel = nil }
+      PanelHeader(title: Text("Simulate a simpler phone")) { model.panel = nil }
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
-          picker
+          Choices(
+            values: Self.phones, selected: model.phones.selected, name: Self.name,
+            pick: model.pick)
           buttons
           if let selected = model.phones.selected {
             settings(model.phones.settings(selected))
             footer
           } else {
+            // One literal: joined strings are not looked up in the catalog.
             Text(
-              "Pick a phone to feel what is left of your clip on simpler hardware. "
-                + "You can change each of the three, and your settings are kept."
+              """
+              Pick a phone to feel what is left of your clip on simpler hardware. \
+              You can change each of the three, and your settings are kept.
+              """
             )
             .inter(17)
             .fixedSize(horizontal: false, vertical: true)
@@ -40,33 +45,6 @@ struct SimplerPanel: View {
     }
     .padding(12)
     .foregroundStyle(Colors.text.color)
-  }
-
-  private var picker: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 0) { ForEach(Self.phones, id: \.self, content: segment) }
-      VStack(spacing: 0) { ForEach(Self.phones, id: \.self, content: segment) }
-    }
-    .padding(4)
-    .background(Colors.chip.color, in: RoundedRectangle(cornerRadius: 28))
-  }
-
-  private func segment(_ phone: Simpler.Phone?) -> some View {
-    let selected = model.phones.selected == phone
-    return Button {
-      model.pick(phone)
-    } label: {
-      Text(Self.name(phone))
-        .inter(14, .semibold, .subheadline)
-        .foregroundStyle(selected ? Colors.ink.color : Colors.text.color)
-        .lineLimit(1)
-        .fixedSize()
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(selected ? Colors.selected.color : .clear, in: Capsule())
-        .contentShape(Capsule())
-    }
-    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private static func name(_ phone: Simpler.Phone?) -> LocalizedStringResource {

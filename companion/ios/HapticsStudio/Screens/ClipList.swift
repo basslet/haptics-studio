@@ -17,7 +17,7 @@ struct ClipList: View {
   var body: some View {
     VStack(spacing: 0) {
       if let done {
-        PanelHeader(title: LocalizedStringKey(model.source), done: done)
+        PanelHeader(title: Text(verbatim: model.source), done: done)
       } else {
         Text(model.source)
           .inter(20, .semibold, .title3)
@@ -68,7 +68,7 @@ struct ClipList: View {
             .inter(17, .medium)
             .frame(maxWidth: .infinity, alignment: .leading)
           Text(Length.listText(lengthMs: clip.shape.lengthMs))
-            .inter(15, .regular, .subheadline)
+            .inter(15, .regular, .subheadline, tabular: true)
             .foregroundStyle(Colors.dimText.color)
         }
       }

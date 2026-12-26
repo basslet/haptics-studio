@@ -7,6 +7,8 @@
 
 /// The values of the plan that tests on real phones may change.
 nonisolated enum Constants {
+  /// A screen whose shorter side reaches this is an unfolded phone's.
+  static let unfoldedSide = 600.0
   static let barCount = 72
   static let barsPerDot = 3
   /// A full turn of the ring for a shorter clip, outside Loop.

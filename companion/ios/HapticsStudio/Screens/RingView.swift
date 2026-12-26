@@ -24,7 +24,7 @@ nonisolated struct RingStyle: Sendable {
   static let panel = RingStyle(
     inner: 46 / 156, bar: 20 / 156, gap: 5 / 156, line: 2.8 / 156, stub: 3 / 156)
   static let row = RingStyle(
-    inner: 0.23, bar: 0.2, gap: 0.05, line: 1.9 / 44, stub: 3 / 44, group: 2)
+    inner: 0.2, bar: 0.16, gap: 0.035, line: 1.9 / 44, stub: 2 / 44, group: 2)
 }
 
 /// The only custom drawing of the app: the bars and dots of a clip.
@@ -102,7 +102,8 @@ struct RingArea: View {
       let side = max(0, min(area.size.width - 26, area.size.height))
       Group {
         if model.mode == .scroll {
-          ScrollDial(model: model, side: side)
+          // Worked out here, which does not follow the grip: it reads every point of the clip.
+          ScrollDial(model: model, side: side, colour: ScrollDial.colour(of: model.ring(.play)))
         } else {
           ZStack {
             LiveRing(model: model, voice: .play, ring: model.ring(.play), style: .large)

@@ -5,8 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import Foundation
 import Testing
+import UIKit
 
 @testable import HapticsStudio
 
@@ -289,6 +289,99 @@ struct PlayModelTests {
     #expect(table.rig.player.simpler == nil && SimplerPhones(table.defaults).selected == nil)
   }
 
+  @Test func aClipThatDisappearsWhileItPlaysIsStopped() {
+    let table = Table(three())
+    table.model.mode = .loop
+    table.press()
+    _ = table.rig.take()
+    // The list no longer holds the clip that the caller still names.
+    table.model.show([ClipSection(title: nil, clips: [clip("z", ms: 500)])], open: "a")
+    #expect(
+      table.rig.take().filter { $0.contains(" stop ") } == ["motor stop a", "sound stop a.wav"])
+    #expect(table.model.clip?.id == "z" && table.model.playing == nil)
+  }
+
+  @Test(arguments: [500, 30000])
+  func anEditThatTakesTheHapticsAwayLeavesTheButtonAtRest(_ ms: Int) {
+    let table = Table([clip("a", ms: ms)])
+    table.press()
+    table.release()
+    table.model.show([ClipSection(title: nil, clips: [clip("a", ms: 0)])], open: "a")
+    table.press()
+    table.release()
+    #expect(table.model.playing == nil && table.model.elapsed(.play) == nil)
+    #expect(table.model.halted == nil)
+  }
+
+  enum Remade: CaseIterable { case otherClip, otherMode, editedLength }
+
+  @Test(arguments: Remade.allCases)
+  func stepsStayWhereTheGripShowsThem(_ remade: Remade) {
+    let table = Table(three())
+    table.model.mode = .scroll
+    table.press()
+    table.model.turn(15, finger: 1)
+    table.release()
+    switch remade {
+    case .otherClip: table.model.open("b")
+    case .otherMode:
+      table.model.mode = .hold
+      table.press()
+      table.release()
+      table.model.mode = .scroll
+    case .editedLength:
+      table.model.show([ClipSection(title: nil, clips: [clip("a", ms: 900)])], open: "a")
+    }
+    table.rig.advance(5000)
+    _ = table.rig.take()
+    table.press()
+    table.model.turn(14, finger: 1)
+    #expect(table.rig.take() == [] && table.model.gripDeg == 119)
+    table.model.turn(1, finger: 1)
+    #expect(table.rig.take().contains { $0.hasPrefix("motor play") })
+  }
+
+  @Test func aSecondFingerLeavesTheSquare() {
+    let table = Table(three())
+    table.press()
+    table.release()
+    table.press()
+    table.model.send(.press(finger: 2))
+    table.model.send(.release(finger: 2))
+    #expect(table.model.halted == .play)
+    table.release()
+    #expect(table.model.halted == nil)
+  }
+
+  @Test func theButtonSpeaksTheLengthWithoutTheCounter() {
+    let table = Table([clip("a", ms: 30000)])
+    table.press()
+    table.rig.advance(10000)
+    #expect(String(localized: table.model.spokenLength) == "30.0 s")
+  }
+
+  @Test func asDesignedLeavesTheSimplerPhoneOut() {
+    var both = clip("a", ms: 2000)
+    both.withoutEmphasis = clip("plain", ms: 2000).ahap
+    let table = Table([both])
+    func played(_ voice: PlayModel.Voice) -> [String] {
+      _ = table.rig.take()
+      table.press(voice)
+      table.release(voice)
+      let calls = table.rig.take().filter { $0.hasPrefix("motor play") }
+      table.rig.advance(3000)
+      return calls
+    }
+    table.model.pick(.budget)
+    #expect(played(.designed) == ["motor play a"])
+    #expect(played(.simpler) == ["motor play plain"])
+    var settings = Simpler.preset(.budget, for: .ahap)
+    settings.range = FrequencyRange(40, 50)
+    table.model.change(settings)
+    #expect(played(.designed) == ["motor play a"])
+    #expect(played(.simpler) == ["motor play plain"])
+  }
+
   @Test func theRingIsDrawnAsItPlays() {
     let table = Table([clip("a", ms: 2000)])
     var loud = three()[0]
@@ -298,5 +391,41 @@ struct PlayModelTests {
     table.model.pick(.budget)
     #expect(table.model.ring(.play).dots.isEmpty)
     #expect(table.model.ring(.designed).dots.count == 1)
+  }
+}
+
+/// The frequency range's track, 100 points between its two ends.
+struct TrackTests {
+  private final class Heard {
+    var changes: [(range: FrequencyRange, done: Bool)] = []
+  }
+
+  private func track(_ heard: Heard) -> Track.Surface {
+    let track = Track.Surface(frame: CGRect(x: 0, y: 0, width: 128, height: 48))
+    track.inset = 14
+    track.range = FrequencyRange(20, 80)
+    track.change = { heard.changes.append(($0, $1)) }
+    return track
+  }
+
+  @Test func theNearerHandleFollowsAndIsHandedOverAtTheEnd() {
+    let heard = Heard()
+    let track = track(heard)
+    track.drag(.began, from: 34, to: 44)
+    track.drag(.changed, from: 34, to: 54)
+    track.drag(.ended, from: 34, to: 64)
+    #expect(heard.changes.map(\.range) == [30, 40, 50].map { FrequencyRange($0, 80) })
+    #expect(heard.changes.map(\.done) == [false, false, true])
+  }
+
+  @Test func aCancelPutsTheRangeBackAndTheNextDragPicksItsOwnHandle() {
+    let heard = Heard()
+    let track = track(heard)
+    track.drag(.began, from: 34, to: 64)
+    track.drag(.cancelled, from: 34, to: 64)
+    #expect(heard.changes.last?.range == FrequencyRange(20, 80))
+    #expect(heard.changes.last?.done == true)
+    track.drag(.began, from: 94, to: 84)
+    #expect(heard.changes.last?.range == FrequencyRange(20, 70))
   }
 }

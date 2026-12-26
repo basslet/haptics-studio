@@ -31,17 +31,18 @@ extension PlayModel {
     }
     let mode = mode(of: voice)
     let lengthMs = clip.shape.lengthMs
-    var logic = logics[voice] ?? PlayLogic(mode: mode, lengthMs: lengthMs)
+    var logic = logics[voice] ?? PlayLogic(mode: mode, lengthMs: lengthMs, gripDeg: gripDeg)
     // An edit or another mode counts from the first press that finds the button at rest.
     if presses, logic.isIdle, logic.mode != mode || logic.lengthMs != lengthMs {
-      logic = PlayLogic(mode: mode, lengthMs: lengthMs)
+      logic = PlayLogic(mode: mode, lengthMs: lengthMs, gripDeg: gripDeg)
     }
     let command = logic.on(event, atMs: now())
     logics[voice] = logic
     if let command { perform(command, voice) }
     switch event {
     case .press where command == .stop: halted = voice
-    case .release, .cancel, .leave: if halted == voice { halted = nil }
+    // A second finger's release is not the one that holds the clip stopped.
+    case .release, .cancel, .leave: if logic.finger == nil, halted == voice { halted = nil }
     default: break
     }
   }
@@ -49,6 +50,11 @@ extension PlayModel {
   private func perform(_ command: PlayLogic.Command, _ voice: Voice) {
     player.perform(command, repeats: mode(of: voice) == .loop, asDesigned: voice == .designed)
     switch command {
+    // An edit took the haptics away while the logic still played: nothing started.
+    case .start where (clip?.shape.lengthMs ?? 0) == 0:
+      _ = logics[voice]?.on(.ended, atMs: now())
+      playing = nil
+      lit = nil
     case .start:
       starts += 1
       playing = voice

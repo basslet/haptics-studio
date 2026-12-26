@@ -13,7 +13,8 @@ struct ClipHeader: View {
   let model: PlayModel
   /// The list stands beside, so the name opens nothing and needs no arrows.
   let wide: Bool
-  @State private var drag: CGFloat = 0
+  /// How far the name follows a swipe; it goes back by itself, also after a system cancel.
+  @GestureState private var drag: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -30,36 +31,47 @@ struct ClipHeader: View {
   }
 
   private var name: some View {
-    Button {
-      if !wide { model.panel = .clips }
-    } label: {
-      HStack(spacing: 6) {
-        Text(model.clip?.name ?? "")
-          .inter(30, .semibold, .title1)
-          .foregroundStyle(Colors.touch.color)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-        if !wide {
-          Image(systemName: "chevron.down")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Colors.dimText.color)
+    Group {
+      if wide {
+        title
+          .accessibilityElement(children: .combine)
+          .accessibilityAddTraits(.isHeader)
+      } else {
+        Button {
+          model.panel = .clips
+        } label: {
+          title
         }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Choose a clip"))
       }
-      .frame(maxWidth: .infinity, minHeight: 48)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
     .offset(x: reduceMotion ? 0 : drag)
     .highPriorityGesture(swipe)
     .accessibilityIdentifier("clipName")
-    .accessibilityHint(wide ? Text("") : Text("Choose a clip"))
+  }
+
+  private var title: some View {
+    HStack(spacing: 6) {
+      Text(model.clip?.name ?? "")
+        .inter(30, .semibold, .title1)
+        .foregroundStyle(Colors.touch.color)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+      if !wide {
+        Image(systemName: "chevron.down")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Colors.dimText.color)
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: 48)
+    .contentShape(Rectangle())
   }
 
   private var swipe: some Gesture {
     DragGesture(minimumDistance: 10)
-      .onChanged { drag = max(-90, min(90, $0.translation.width)) }
+      .updating($drag) { value, drag, _ in drag = max(-90, min(90, value.translation.width)) }
       .onEnded {
-        drag = 0
         let width = $0.translation.width
         if abs(width) >= Constants.swipeDistance { model.step(width < 0 ? 1 : -1) }
       }
@@ -87,7 +99,7 @@ private struct LengthLine: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: model.playing == .play ? 0.1 : 3600)) { _ in
       Text(model.lengthLine)
-        .inter(15, .regular, .subheadline)
+        .inter(15, .regular, .subheadline, tabular: true)
         .foregroundStyle(Colors.dimText.color)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

@@ -111,7 +111,7 @@ const holdAndLoopCases = [
   loop('an empty clip plays nothing', 0, [press(0), release(500), activate(600)], []),
 ];
 
-// Ticks sit every 30 degrees; a case starts with the grip on one of them.
+// Steps sit every 30 degrees; a case starts with the grip on one unless it gives gripDeg.
 const scrollCases = [
   scroll('a finger alone plays nothing', 460, [press(0), release(100)], []),
   scroll('a hit on reaching a step, not before', 460,
@@ -151,6 +151,11 @@ const scrollCases = [
     [press(0), press(5, 2), turn(10, 30, 2), turn(20, 30), turn(100, 30, 2), release(110, 2), release(200)],
     [start(20), stop(200)]),
   scroll('an empty clip plays nothing', 0, [press(0), turn(100, 90), release(200)], []),
+  {
+    ...scroll('the steps stay where they are for a grip between two of them', 460,
+      [press(0), turn(10, 14), turn(20, 1), release(100)], [start(20), stop(100)]),
+    gripDeg: 105,
+  },
 ];
 
 module.exports = {PlayLogic: [...oneShotCases, ...holdAndLoopCases, ...scrollCases]};

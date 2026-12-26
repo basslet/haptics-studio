@@ -20,7 +20,7 @@ struct AppShell: View {
       let wide =
         min(
           window.size.width + edges.leading + edges.trailing,
-          window.size.height + edges.top + edges.bottom) >= 600
+          window.size.height + edges.top + edges.bottom) >= Constants.unfoldedSide
       TabView(selection: $model.tab) {
         PlayScreen(model: model, wide: wide)
           .tabItem { Label("Play", systemImage: "play.circle") }

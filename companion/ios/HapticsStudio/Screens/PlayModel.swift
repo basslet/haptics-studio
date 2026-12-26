@@ -96,7 +96,9 @@ nonisolated struct ClipSection: Equatable, Sendable {
   /// Other clips, or the same ones after an edit.
   func show(_ sections: [ClipSection], open: String?, project: String? = nil) {
     self.project = project
-    let id = open ?? sections.first?.clips.first?.id
+    let clips = sections.flatMap(\.clips)
+    let id = clips.contains { $0.id == open } ? open : clips.first?.id
+    // Before the list changes: stopping needs the clip that plays.
     if id != openID { leave() }
     self.sections = sections
     if id != openID { select(id) } else { ready() }
@@ -168,10 +170,16 @@ nonisolated struct ClipSection: Equatable, Sendable {
     voice != .play && mode == .scroll ? .oneshot : mode
   }
 
-  /// The length of the open clip, and what is missing of it.
+  /// The length of the open clip, counting while it plays, and what is missing of it.
   var lengthLine: LocalizedStringResource {
+    line(elapsedMs: mode == .scroll || playing != .play ? nil : elapsed(.play))
+  }
+
+  /// Without the counter: a screen reader is told a value once, not as it runs.
+  var spokenLength: LocalizedStringResource { line(elapsedMs: nil) }
+
+  private func line(elapsedMs elapsed: Double?) -> LocalizedStringResource {
     let lengthMs = clip?.shape.lengthMs ?? 0
-    let elapsed = mode == .scroll || playing != .play ? nil : elapsed(.play)
     let length = Length.text(lengthMs: lengthMs, elapsedMs: elapsed)
     guard lengthMs > 0 else { return length }
     if !player.hasSound { return "\(String(localized: length)), no sound" }

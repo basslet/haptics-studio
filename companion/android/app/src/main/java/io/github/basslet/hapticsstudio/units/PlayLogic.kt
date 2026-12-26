@@ -35,7 +35,7 @@ sealed interface PlayEvent {
 enum class Command { START, STOP }
 
 /** When a clip starts and stops. One instance per clip and mode. */
-class PlayLogic(private val mode: Mode, private val lengthMs: Int) {
+class PlayLogic(private val mode: Mode, private val lengthMs: Int, gripDeg: Double = 0.0) {
   private var playing = false
   private var finger: Int? = null
 
@@ -43,7 +43,7 @@ class PlayLogic(private val mode: Mode, private val lengthMs: Int) {
   private var stoppedAtMs: Long? = null
 
   /** The grip's position, added up over every turn; 0 is on a step. */
-  private var degrees = 0.0
+  private var degrees = gripDeg
   private var lastHitMs: Long? = null
 
   /** A step reached too soon after the last hit. */

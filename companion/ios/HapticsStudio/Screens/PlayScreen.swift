@@ -36,7 +36,7 @@ struct PlayScreen: View {
           .presentationDetents([.large])
           .presentationBackground(Colors.card.color)
       case .connect:
-        PanelHeader(title: "Connect") { model.panel = nil }
+        PanelHeader(title: Text("Connect")) { model.panel = nil }
           .padding(12)
           .frame(maxHeight: .infinity, alignment: .top)
           .presentationBackground(Colors.card.color)
@@ -51,12 +51,12 @@ struct PlayScreen: View {
 
 /// The title of a panel and its way out.
 struct PanelHeader: View {
-  let title: LocalizedStringKey
+  let title: Text
   let done: () -> Void
 
   var body: some View {
     HStack {
-      Text(title)
+      title
         .inter(20, .semibold, .title3)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 8)

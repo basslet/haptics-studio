@@ -128,7 +128,7 @@ final class ShellTests: AppTestCase {
     assertStopped("background")
   }
 
-  func testTheScreenRebuiltByTheSystemGoesOn() {
+  func testAnotherAppearanceAndTurningThePhoneDoNotStopTheClip() {
     startLongClip()
     let before = XCUIDevice.shared.appearance
     XCUIDevice.shared.appearance = before == .dark ? .light : .dark
@@ -163,10 +163,30 @@ final class ShellTests: AppTestCase {
     assertStopped("ring")
   }
 
+  func testASwipeOverTheFrequencyRangeScrollsThePanelAndChangesNothing() {
+    // At the largest text the panel scrolls.
+    launch(["clip": "rowing"], simpler: "budget", largest: true)
+    element("simpler").tap()
+    let highest = element("Highest frequency")
+    XCTAssert(highest.waitForExistence(timeout: 10))
+    for _ in 0..<6 where !highest.isHittable { app.scrollViews.firstMatch.swipeUp() }
+    let values = [element("Lowest frequency").value as? String, highest.value as? String]
+    let before = highest.frame.minY
+    // On the track, between the handles.
+    let track = highest.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .withOffset(CGVector(dx: -120, dy: 0))
+    track.press(forDuration: 0.05, thenDragTo: track.withOffset(CGVector(dx: 0, dy: 150)))
+    XCTAssertGreaterThan(highest.frame.minY, before + 40, "the panel scrolls")
+    XCTAssertEqual(
+      [element("Lowest frequency").value as? String, highest.value as? String], values)
+  }
+
   func testTheSimplerPhoneSurvivesARestart() {
     launch(simpler: nil)
     element("simpler").tap()
     app.buttons["Budget"].tap()
+    // An earlier run may have left the phone changed.
+    if app.buttons["Reset"].exists { app.buttons["Reset"].tap() }
     let emphasis = app.switches["Emphasis points"]
     XCTAssertEqual(emphasis.value as? String, "0")
     emphasis.tap()
