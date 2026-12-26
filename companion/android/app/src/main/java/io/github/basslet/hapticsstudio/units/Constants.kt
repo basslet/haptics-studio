@@ -25,4 +25,6 @@ object Constants {
   const val minRangeWidthPercent = 10
   /** "Full or nothing" switches at this strength, 0 to 1. */
   const val fullStrengthFrom = 0.02
+  /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
+  const val faintestEnvelope = 0.02f
 }

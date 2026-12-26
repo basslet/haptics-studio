@@ -505,6 +505,44 @@
   },
   "emphasis": false
  },
+ "envelope": {
+  "clipId": "with-sound",
+  "data": {
+   "control_points": [
+    {
+     "amplitude": 0.20000000298023224,
+     "duration_ms": 0,
+     "frequency": 0.20000000298023224
+    },
+    {
+     "amplitude": 0.6000000238418579,
+     "duration_ms": 250,
+     "frequency": 0.3500000238418579
+    },
+    {
+     "amplitude": 0.8999999761581421,
+     "duration_ms": 250,
+     "frequency": 0.5
+    },
+    {
+     "amplitude": 0.10000000149011612,
+     "duration_ms": 500,
+     "frequency": 0.800000011920929
+    },
+    {
+     "amplitude": 0,
+     "duration_ms": 0,
+     "frequency": 0.800000011920929
+    }
+   ],
+   "transients": [
+    {
+     "amplitude": 1,
+     "time_ms": 250
+    }
+   ]
+  }
+ },
  "clipWithoutHaptics": {
   "clipId": "without-haptics",
   "haptic": null

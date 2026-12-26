@@ -9,8 +9,8 @@
  * What the desktop answers a phone, and what it accepts from one.
  * A phone that connects with `protocol=2` gets the clip's id and `null` for a clip
  * without haptics (or an id the project does not have), haptics cut at the trim with
- * `trimAt` (seconds), and the version of the clip's sound; `get_ahap` and `get_android`
- * leave the emphasis out if it asks with `emphasis: false`. Any other device gets the
+ * `trimAt` (seconds), and the version of the clip's sound; `get_ahap`, `get_android` and
+ * `get_android_pwle` leave the emphasis out if it asks with `emphasis: false`. Any other device gets the
  * replies the older apps know.
  * A clip picked on one phone is announced once to every paired phone, the one that
  * picked it included; the window does not report it back.
@@ -30,6 +30,7 @@ import {
 } from './common/utils';
 import {
   getAmplitudeAndTimingArrays,
+  getPwleControlPoints,
   hapticDataToSplitAhap,
   HapticData,
 } from './hapticsSdk';
@@ -191,6 +192,20 @@ export function androidMessage(
   const {clipId, gain, sampleRate} = request;
   const data = render(clip, request, isNew, haptic =>
     getAmplitudeAndTimingArrays(haptic, gain, sampleRate),
+  );
+  if (isNew) return {clipId, data: data ?? null, ...extras(clip, request, data)};
+  return data && {clipId, data};
+}
+
+/** The reply to `get_android_pwle`; none for an older app and a clip without haptics */
+export function pwleMessage(
+  clip: Clip | undefined,
+  request: PhoneRequest,
+  isNew: boolean,
+): object | undefined {
+  const {clipId, gain} = request;
+  const data = render(clip, request, isNew, haptic =>
+    getPwleControlPoints(haptic, gain),
   );
   if (isNew) return {clipId, data: data ?? null, ...extras(clip, request, data)};
   return data && {clipId, data};

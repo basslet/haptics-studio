@@ -109,6 +109,10 @@ class PlayModel(
   var hasHaptics by mutableStateOf(player.hasHaptics)
     internal set
 
+  /** Whether the phone plays envelopes, which have a frequency. */
+  var hasFrequency by mutableStateOf(player.hasFrequency)
+    internal set
+
   /** Debug builds may say what the volume is, for a picture. */
   var forcedVolumeZero by mutableStateOf<Boolean?>(null)
     internal set

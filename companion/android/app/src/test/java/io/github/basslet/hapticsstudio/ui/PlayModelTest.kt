@@ -53,7 +53,10 @@ internal class Table(
 
   fun line() =
       model.lengthLine(
-          TextCases, model.player.hasSound.value, model.player.isVolumeZero.value)
+          TextCases,
+          model.player.hasSound.value,
+          model.player.isVolumeZero.value,
+          withoutEmphasis = model.player.leavesEmphasisOut.value)
 }
 
 internal fun three() = listOf(clip("a", 2000), clip("b", 500), clip("c", 500))

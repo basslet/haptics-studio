@@ -18,6 +18,7 @@ import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.PlayLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The app's vibrations as `dumpsys vibrator_manager` lists them, with the real motor and sound. */
@@ -195,6 +196,39 @@ class VibrationTest {
     }
   }
 
+  /** High has no point shorter than the emulator takes; Rain, the clip of the other tests, has. */
+  private val high = library.lessons.first { it.id == "high" }
+  private fun envelope(mode: Mode, holdMs: Long): String {
+    assumeTrue(SystemMotor(Device.context).hasFrequency)
+    return play(mode, 1, high) { send ->
+          send(PlayEvent.Press())
+          Thread.sleep(holdMs)
+          send(PlayEvent.Release())
+        }
+        .single()
+  }
+
+  @Test
+  fun anEnvelopeIsPlayedToItsEndWhereThePhoneTakesOne() {
+    val line = envelope(Mode.ONESHOT, 0)
+    assertTrue(line, line.has("pwle"))
+    // As strong as the clip's strongest point: a silent envelope is listed too.
+    val strengths = Regex("(?:amplitude=| to )([0-9.]+) @").findAll(line)
+    val strongest = strengths.maxOf { it.groupValues[1].toFloat() }
+    val points = high.envelope!!.amplitudes
+    assertEquals(line, points.max(), strongest, 0.02f)
+    assertTrue(line, line.has("finished"))
+  }
+
+  @Test
+  fun anEnvelopeIsRepeatedByTheSystemUntilTheRelease() {
+    // Longer than the clip: it is still the one vibration.
+    val line = envelope(Mode.LOOP, high.shape.lengthMs + 1000L)
+    assertTrue(line, line.has("pwle"))
+    assertTrue(line, line.has("cancelled"))
+    assertTrue(line, line.has("repeat=0"))
+  }
+
   private val vibrator =
       Device.context.getSystemService(VibratorManager::class.java).defaultVibrator
 
@@ -233,7 +267,7 @@ class VibrationTest {
   fun aClipOfTenMinutesArrives() {
     Device.inForeground {
       val wave = AndroidWaveform(IntArray(60_000) { 1 + it % 200 }, LongArray(60_000) { 10L })
-      val voice = Device.onMain { SystemMotor(Device.context).prepare(wave, 600_000)!! }
+      val voice = Device.onMain { SystemMotor(Device.context).prepare(wave, null, 600_000)!! }
       Device.onMain { voice.play(repeats = false) }
       Thread.sleep(1000)
       // 10 minutes in MAX_STEPS steps: each is 120 ms.

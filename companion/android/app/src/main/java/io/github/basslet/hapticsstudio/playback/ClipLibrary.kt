@@ -8,6 +8,7 @@
 package io.github.basslet.hapticsstudio.playback
 
 import android.content.res.AssetManager
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Shape
 import org.json.JSONObject
@@ -22,6 +23,7 @@ data class RenderedClip(
     val sound: SoundSource?,
     /** Seconds; the sound ends here. The haptics come cut already. */
     val trimAt: Double? = null,
+    val envelope: AndroidPwle? = null,
 )
 
 /**
@@ -59,5 +61,6 @@ class ClipLibrary(read: (String) -> String) {
           sound =
               if (entry.isNull("sound")) null
               else SoundSource("clips/${entry.getString("sound")}", inAssets = true),
+          envelope = AndroidPwle.fromJson(file.getJSONObject("envelope")),
       )
 }

@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.playback
 
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Mode
@@ -32,6 +33,10 @@ class Rig : Motor, Sound {
   private val timers = mutableListOf<Pair<Long, () -> Unit>>()
 
   override var isAvailable = true
+  override var hasFrequency = false
+
+  /** The envelope of each [prepare], `null` for a clip that has none or is played without. */
+  val envelopes = mutableListOf<AndroidPwle?>()
   override var isVolumeZero = false
   override var onVolumeChange: (() -> Unit)? = null
   override var onInterrupted: (() -> Unit)? = null
@@ -53,12 +58,21 @@ class Rig : Motor, Sound {
 
   val player by lazy { Player(this, this) { ms, then -> timers.add(now + ms to then) } }
 
-  override fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice? {
+  override fun prepare(
+      waveform: AndroidWaveform,
+      envelope: AndroidPwle?,
+      lengthMs: Int,
+  ): MotorVoice? {
     if (!isAvailable) return null
+    envelopes.add(envelope)
+    // This motor takes every envelope it is given, where it has them.
+    val takes = hasFrequency && envelope != null
     val name = String(CharArray(waveform.amplitudes.size) { waveform.amplitudes[it].toChar() })
     prepared.add("motor $name")
     waveforms.add(waveform)
     return object : MotorVoice {
+      override val leavesEmphasisOut = takes
+
       override fun play(repeats: Boolean) {
         calls.add("motor play $name${if (repeats) " repeating" else ""}")
       }
@@ -179,3 +193,11 @@ class Screen(private var mode: Mode, private val clip: RenderedClip, soundMs: In
 
 val START = listOf("motor play kick", "sound play kick.wav")
 val STOP = listOf("motor stop kick", "sound stop kick.wav")
+
+/** An envelope of these points: amplitude, frequency and the milliseconds from the one before. */
+fun pwle(vararg points: Triple<Float, Float, Long>) =
+    AndroidPwle(
+        points.map { it.first }.toFloatArray(),
+        points.map { it.second }.toFloatArray(),
+        points.map { it.third }.toLongArray(),
+    )

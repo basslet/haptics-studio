@@ -7,7 +7,12 @@
 
 package io.github.basslet.hapticsstudio
 
+import io.github.basslet.hapticsstudio.model.AndroidPwle
+import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
+import io.github.basslet.hapticsstudio.playback.FittedEnvelope
+import io.github.basslet.hapticsstudio.playback.fitEnvelope
 import java.io.File
+import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,6 +48,61 @@ class SharedClipsTest {
     for (clip in index()) {
       assertThere(clip.getString("file"))
       if (!clip.isNull("sound")) assertThere(clip.getString("sound"))
+    }
+  }
+
+  private val finest = EnvelopeLimits(16, 1, 1000, 10_000)
+  private val coarse = EnvelopeLimits(16, 20, 1000, 10_000)
+
+  /** Each clip that [limits] take as an envelope, by name, with the clip's own envelope. */
+  private fun envelopes(limits: EnvelopeLimits): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
+      index()
+          .mapNotNull { entry ->
+            val name = entry.getString("file").removeSuffix(".json")
+            val clip = JSONObject(File(folder, "$name.json").readText())
+            val envelope = AndroidPwle.fromJson(clip.getJSONObject("envelope"))
+            fitEnvelope(envelope, clip.getLong("lengthMs"), limits)?.let { name to (envelope to it) }
+          }
+          .toMap()
+
+  private fun times(durations: List<Long>) = durations.runningReduce(Long::plus)
+
+  /** The first point of a rendered envelope takes no time, which the system refuses. */
+  @Test
+  fun aPhoneWithShortPointsHoldsTheStrengthOfTheClips() {
+    val fitted = envelopes(finest)
+    for (name in listOf("strong", "subtle", "constant", "changing", "low", "high", "kick")) {
+      val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
+      val at = times(envelope.points.map { it.durationMs })
+      times(clip.durationsMs.toList()).forEachIndexed { i, ms ->
+        val there =
+            envelope.points.indices.any {
+              abs(at[it] - ms) <= 5 && envelope.points[it].amplitude == clip.amplitudes[i]
+            }
+        // The silent point at the start only sets the first frequency.
+        assertTrue("$name at $ms ms", there || (ms == 0L && clip.amplitudes[i] < 0.02f))
+      }
+      assertTrue(name, envelope.points.all { it.durationMs >= 1 })
+      assertEquals(name, 0f, envelope.points.last().amplitude, 0f)
+    }
+  }
+
+  @Test
+  fun aPhoneWithLongPointsTakesOnlyTheClipsWithoutShortOnes() {
+    val fitted = envelopes(coarse)
+    assertTrue(fitted.keys.toString(), fitted.keys.containsAll(listOf("low", "high", "subtle")))
+    for ((name, pair) in fitted) {
+      assertTrue(name, pair.first.durationsMs.none { it in 1..19 })
+      assertTrue(name, pair.second.points.all { it.durationMs >= 20 })
+    }
+  }
+
+  @Test
+  fun noEnvelopeOfAClipIsSilent() {
+    for (limits in listOf(finest, coarse)) {
+      for ((name, pair) in envelopes(limits)) {
+        assertTrue(name, pair.second.points.any { it.amplitude >= 0.02f })
+      }
     }
   }
 }

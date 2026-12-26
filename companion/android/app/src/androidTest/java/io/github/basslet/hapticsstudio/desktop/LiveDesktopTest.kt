@@ -15,6 +15,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.basslet.hapticsstudio.MainActivity
 import io.github.basslet.hapticsstudio.playback.Device
+import io.github.basslet.hapticsstudio.playback.SystemMotor
 import io.github.basslet.hapticsstudio.playback.SystemSound
 import java.io.File
 import java.net.DatagramPacket
@@ -43,6 +44,7 @@ private fun argument(name: String): Int? =
 class LiveDesktopTest {
   private val main = Handler(Looper.getMainLooper())
   private val phones = mutableListOf<Desktop>()
+  private val hasEnvelopes = SystemMotor(Device.context).hasFrequency
 
   private val port: Int
     get() = argument("desktopPort").also { assumeTrue(it != null) }!!
@@ -57,6 +59,7 @@ class LiveDesktopTest {
               finder = UdpFinder(Device.context, post),
               cache = ClipCache(File(Device.context.cacheDir, name)),
               makeLink = { SocketLink(it, query, post) },
+              wantsEnvelopes = hasEnvelopes,
           )
           .also(phones::add)
     }
@@ -113,6 +116,7 @@ class LiveDesktopTest {
         if (clip.id == "without-haptics") continue
         assertNotNull(clip.id, clip.waveform)
         assertNotNull(clip.id, clip.withoutEmphasis)
+        if (hasEnvelopes) assertNotNull(clip.id, clip.envelope)
         val readable =
             Device.onMain {
               val voice =

@@ -11,13 +11,18 @@ import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemMotorTest {
   private val calls = mutableListOf<String>()
   private val wave = AndroidWaveform(intArrayOf(3, 90), longArrayOf(10, 10))
 
-  private fun motor(vibrator: Boolean, amplitudeControl: Boolean) =
+  private fun motor(
+      vibrator: Boolean,
+      amplitudeControl: Boolean,
+      limits: EnvelopeLimits? = null,
+  ) =
       SystemMotor(
           vibrator,
           amplitudeControl,
@@ -25,11 +30,19 @@ class SystemMotorTest {
             calls.add("${w.amplitudes.toList()} ${w.timings.toList()} repeat $repeat")
           },
           { calls.add("cancel") },
+          limits,
+          { envelope, repeats ->
+            val points = envelope.points.map { "${it.amplitude}@${it.durationMs}" }
+            calls.add("envelope $points repeats $repeats")
+          },
       )
+
+  private val envelope = pwle(Triple(0f, 0.5f, 0), Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
+  private val limits = EnvelopeLimits(16, 10, 1000, 10_000)
 
   @Test
   fun playsRepeatsWithTheWaveformsIndexAndCancels() {
-    val voice = motor(vibrator = true, amplitudeControl = true).prepare(wave, 20)!!
+    val voice = motor(vibrator = true, amplitudeControl = true).prepare(wave, envelope, 20)!!
     voice.play(repeats = false)
     voice.play(repeats = true)
     voice.stop()
@@ -41,12 +54,49 @@ class SystemMotorTest {
   fun noVibratorIsNoError() {
     val motor = motor(vibrator = false, amplitudeControl = false)
     assertFalse(motor.isAvailable)
-    assertNull(motor.prepare(wave, 20))
+    assertNull(motor.prepare(wave, null, 20))
   }
 
   @Test
   fun noAmplitudeControlTurnsTheMotorOnAndOff() {
-    motor(vibrator = true, amplitudeControl = false).prepare(wave, 20)!!.play(repeats = false)
+    motor(vibrator = true, amplitudeControl = false).prepare(wave, null, 20)!!.play(repeats = false)
     assertEquals(listOf("[0, 255] [10, 10] repeat -1"), calls)
+  }
+
+  @Test
+  fun aPhoneWithEnvelopesPlaysTheEnvelopeAndRepeatsIt() {
+    val motor = motor(vibrator = true, amplitudeControl = true, limits)
+    assertTrue(motor.hasFrequency)
+    val voice = motor.prepare(wave, envelope, 20)!!
+    assertTrue(voice.leavesEmphasisOut)
+    voice.play(repeats = false)
+    voice.play(repeats = true)
+    voice.stop()
+    assertEquals(
+        listOf(
+            "envelope [1.0@10, 0.0@10] repeats false",
+            "envelope [1.0@10, 0.0@10] repeats true",
+            "cancel",
+        ),
+        calls)
+  }
+
+  @Test
+  fun aClipThatDoesNotFitOrHasNoEnvelopePlaysItsWaveform() {
+    val motor = motor(vibrator = true, amplitudeControl = true, limits.copy(maxSize = 1))
+    for (given in listOf(envelope, null)) {
+      val voice = motor.prepare(wave, given, 20)!!
+      assertFalse(voice.leavesEmphasisOut)
+      voice.play(repeats = false)
+    }
+    assertEquals(List(2) { "[3, 90] [10, 10] repeat -1" }, calls)
+  }
+
+  @Test
+  fun aPhoneWithoutEnvelopesPlaysTheWaveform() {
+    val motor = motor(vibrator = true, amplitudeControl = true)
+    assertFalse(motor.hasFrequency)
+    motor.prepare(wave, envelope, 20)!!.play(repeats = false)
+    assertEquals(listOf("[3, 90] [10, 10] repeat -1"), calls)
   }
 }

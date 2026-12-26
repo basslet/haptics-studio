@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import io.github.basslet.hapticsstudio.playback.Device
 import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Phone
@@ -51,6 +52,37 @@ class SimplerPanelTest {
         // The panel slides in, so its words arrive after its first node.
         until("the note") { Ui.says("Mid-range: this is what your phone does.") }
         assertNull(Ui.find("method.ENVELOPE"))
+      }
+
+  @Test
+  fun aPhoneWithEnvelopesOffersThemAndMidRangeIsOne() =
+      Ui.play("envelopes" to true) { activity ->
+        Ui.activate("simpler")
+        until("Mid-range") { Ui.node("phone.MID_RANGE").isEnabled }
+        Ui.tap("phone.MID_RANGE")
+        until("Envelope") { Ui.node("method.ENVELOPE").isSelected }
+        assertFalse(Ui.says("Mid-range: this is what your phone does."))
+        switch("strength", checked = false, enabled = true)
+        switch("frequency", checked = false, enabled = true)
+        switch("emphasis", checked = false, enabled = false)
+        assertTrue(Ui.says("25 to 75 %"))
+        assertEquals(Method.ENVELOPE, Ui.model(activity).phones.active?.method)
+      }
+
+  @Test
+  fun draggingAnEndOfTheRangeChangesIt() =
+      Ui.play("envelopes" to true, "phone" to "MID_RANGE") { activity ->
+        Ui.activate("simpler")
+        val model = Ui.model(activity)
+        Ui.node("range").performAction(AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
+        val range = Ui.touch("range")
+        val box = Ui.bounds("range")
+        // The lower end stands a quarter along.
+        range.move(box.left + box.width() * 0.25f, box.exactCenterY())
+        range.move(box.left + box.width() * 0.05f, box.exactCenterY())
+        range.up()
+        until("a lower end") { model.phones.active!!.range.first < 20 }
+        assertEquals(75, model.phones.active!!.range.last)
       }
 
   @Test
