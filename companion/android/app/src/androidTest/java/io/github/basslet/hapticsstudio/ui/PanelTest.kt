@@ -39,9 +39,9 @@ class PanelTest {
       Ui.reads("connect", "MacBook Pro")
       until("the note") { Ui.says("No answer from the computer. Trying again.") }
       Ui.tap("tab.settings")
-      Ui.reads("computer", "No answer from the computer")
+      Ui.reads("computer", "No answer. Is Haptics Studio open on the computer?")
       Ui.activate("computer")
-      Ui.reads("status", "No answer from the computer")
+      Ui.reads("status", "No answer. Is Haptics Studio open on the computer?")
       Ui.node("other")
       Ui.node("disconnect")
     }
@@ -72,7 +72,7 @@ class PanelTest {
             top = Ui.bounds(Ui.node("status").also { it.refresh() }).top
             (before == top).also { if (!it) Thread.sleep(200) }
           }
-          Ui.swipe("status", 0f, -150 * Ui.density)
+          Ui.swipe("disconnect", 0f, -150 * Ui.density)
           until("a scroll") {
             val status = Ui.find("status")?.also { it.refresh() }
             status == null || Ui.bounds(status).top < top

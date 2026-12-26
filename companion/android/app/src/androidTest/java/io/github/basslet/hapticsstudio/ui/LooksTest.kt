@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.Rect
 import android.view.WindowInsets
@@ -46,35 +47,41 @@ class LooksTest {
   @Test
   fun theButtonOfAClipWithoutHapticsIsNotWhite() {
     Ui.play("clip" to "gear") { Device.until("a white button", 10_000) { isWhite() } }
-    Ui.play("clip" to "gear", "noHaptics" to true) {
+    Ui.play("desktop" to "empty") {
       Ui.reads("length", "no haptics yet")
       assertFalse(isWhite())
     }
   }
 
-  @Test
-  fun withoutAnimationsThePanelIsInItsPlaceAtOnce() {
-    var place = 0
-    val top = { Ui.bounds(Ui.node("done").also { it.refresh() }).top }
-    fun open(scale: Int, run: () -> Unit) =
-        setting("global", "animator_duration_scale", "$scale") {
-          Ui.play("desktop" to "paired") {
-            Ui.reads("connect", "MacBook Pro")
-            Ui.activate("connect")
-            run()
-          }
-        }
-    open(0) {
-      place = top()
+  /**
+   * Where the lower edge of the panel is when it is first seen, and a second later. The scale is set
+   * while the app is up: it is only told of a change.
+   */
+  private fun panelEdges(scale: Int): Pair<Int, Int> {
+    var edges = 0 to 0
+    setting("global", "animator_duration_scale", "$scale") {
+      Device.until("the scale $scale", 10_000) { ValueAnimator.areAnimatorsEnabled() == scale > 0 }
+      Ui.activate("connect")
+      val edge = { Ui.bounds(Ui.node("panel").also { it.refresh() }).bottom }
+      val first = edge()
       Thread.sleep(1000)
-      assertEquals("still moving", place, top())
+      edges = first to edge()
+      Ui.activate("done")
+      Ui.gone("panel")
     }
-    // So slow that the first look finds it on its way.
-    open(20) {
-      val first = top()
-      assertTrue("$first is not above $place", first < place)
-    }
+    return edges
   }
+
+  @Test
+  fun thePanelSlidesInAndWithoutAnimationsIsInItsPlaceAtOnce() =
+      Ui.play("desktop" to "paired") {
+        Ui.reads("connect", "MacBook Pro")
+        val (first, later) = panelEdges(0)
+        assertEquals("still moving", later, first)
+        // So slow that the first look finds it on its way.
+        val (onItsWay, _) = panelEdges(20)
+        assertTrue("$onItsWay is not above $first", onItsWay < first)
+      }
 
   private fun pixels(frame: Rect): IntArray {
     val out = IntArray(frame.width() * frame.height())
