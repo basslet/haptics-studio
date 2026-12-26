@@ -119,92 +119,93 @@ private func screen(_ state: State) -> (AnyView, Paired) {
   }
 }
 
-@Suite(.serialized)
-struct ScreenTests {
-  private static let largest = DynamicTypeSize.accessibility5
+extension Screens {
+  struct ScreenTests {
+    private static let largest = DynamicTypeSize.accessibility5
 
-  @Test(arguments: sizes, [false, true])
-  func nothingIsCutOffOrTooSmallToTouch(_ size: CGSize, _ large: Bool) async throws {
-    for state in State.allCases {
-      let (view, phone) = screen(state)
-      let window = try Hosted.window(
-        size, view.dynamicTypeSize(large ? Self.largest : .large).preferredColorScheme(.dark))
-      defer { window.isHidden = true }
-      let elements = try await Hosted.settled(window, state.shown)
-      if state == .panel {
-        #expect(!elements.contains { $0.id == "play.play" }, "a screen reader stays in the panel")
-      }
-      check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: large)
-      try Hosted.save(window, "\(state)-\(Int(size.width))\(large ? "-large" : "")")
-      withExtendedLifetime(phone) {}
-    }
-  }
-
-  private func check(
-    _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool
-  ) {
-    let tabs = ["Play", "Learn", "Settings"]
-    // What the panel covers is not there for a finger.
-    let found = elements.filter { !$0.frame.isEmpty && !tabs.contains($0.label) }
-    for element in found {
-      let frame = element.frame
-      let name = "\(what): \(element.label) \(frame)"
-      #expect(frame.minX >= -0.5 && frame.maxX <= size.width + 0.5, "\(name)")
-      if !scrolls { #expect(frame.maxY <= size.height + 0.5, "\(name)") }
-      // The scrim of the panel is the rest of the screen.
-      // A field's box takes the finger around it; a test of the screens taps beside its text.
-      if element.traits.contains(.button) {
-        #expect(frame.width >= 47.5 && frame.height >= 47.5, "\(name)")
-      }
-    }
-    guard !scrolls else { return }
-    let apart = found.filter { $0.label != "Close" || $0.frame.width < size.width }
-    for (index, one) in apart.enumerated() {
-      for other in apart.dropFirst(index + 1) {
-        if one.frame.insetBy(dx: -1, dy: -1).contains(other.frame)
-          || other.frame.insetBy(dx: -1, dy: -1).contains(one.frame)
-        {
-          continue
+    @Test(arguments: sizes, [false, true])
+    func nothingIsCutOffOrTooSmallToTouch(_ size: CGSize, _ large: Bool) async throws {
+      for state in State.allCases {
+        let (view, phone) = screen(state)
+        let window = try Hosted.window(
+          size, view.dynamicTypeSize(large ? Self.largest : .large).preferredColorScheme(.dark))
+        defer { window.isHidden = true }
+        let elements = try await Hosted.settled(window, state.shown)
+        if state == .panel {
+          #expect(!elements.contains { $0.id == "play.play" }, "a screen reader stays in the panel")
         }
-        let both = one.frame.intersection(other.frame)
-        #expect(
-          both.isNull || both.width < 1 || both.height < 1,
-          "\(what): \(one.label) overlaps \(other.label)")
+        check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: large)
+        try Hosted.save(window, "\(state)-\(Int(size.width))\(large ? "-large" : "")")
+        withExtendedLifetime(phone) {}
       }
     }
-  }
 
-  @Test func theCountingSecondsRedrawNoRing() async throws {
-    let phone = Paired()
-    phone.connect(["a"])
-    phone.desk.update("a", clip: "clipTrimmed")
-    phone.desk.answerHaptics("a", clip: "clipTrimmed")
-    phone.desk.answerSound("a")
-    phone.pairing.apply()
-    // The change as of now, on the clock the screen reads.
-    phone.model.desk.change?.at = Date()
-    let window = try Hosted.window(
-      CGSize(width: 390, height: 844), AppShell(model: phone.model, pairing: phone.pairing))
-    defer { window.isHidden = true }
-    func line() -> String {
-      Hosted.elements(window).first { $0.id == "length" }?.label ?? ""
+    private func check(
+      _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool
+    ) {
+      let tabs = ["Play", "Learn", "Settings"]
+      // What the panel covers is not there for a finger.
+      let found = elements.filter { !$0.frame.isEmpty && !tabs.contains($0.label) }
+      for element in found {
+        let frame = element.frame
+        let name = "\(what): \(element.label) \(frame)"
+        #expect(frame.minX >= -0.5 && frame.maxX <= size.width + 0.5, "\(name)")
+        if !scrolls { #expect(frame.maxY <= size.height + 0.5, "\(name)") }
+        // The scrim of the panel is the rest of the screen.
+        // A field's box takes the finger around it; a test of the screens taps beside its text.
+        if element.traits.contains(.button) {
+          #expect(frame.width >= 47.5 && frame.height >= 47.5, "\(name)")
+        }
+      }
+      guard !scrolls else { return }
+      let apart = found.filter { $0.label != "Close" || $0.frame.width < size.width }
+      for (index, one) in apart.enumerated() {
+        for other in apart.dropFirst(index + 1) {
+          if one.frame.insetBy(dx: -1, dy: -1).contains(other.frame)
+            || other.frame.insetBy(dx: -1, dy: -1).contains(one.frame)
+          {
+            continue
+          }
+          let both = one.frame.intersection(other.frame)
+          #expect(
+            both.isNull || both.width < 1 || both.height < 1,
+            "\(what): \(one.label) overlaps \(other.label)")
+        }
+      }
     }
-    _ = try await Hosted.settled(window, "play.play")
-    let drawn = phone.model.ringsDrawn
-    #expect(drawn > 0)
-    let first = line()
-    try await Hosted.until("a later age") { line() != first && line().contains("updated") }
-    let second = line()
-    try await Hosted.until("a later age still") { line() != second }
-    #expect(phone.model.ringsDrawn == drawn)
-  }
 
-  /// Every word a person sees is in the catalog, which the app's folder holds.
-  @Test func theAppNamesNoOtherPhonePlatform() throws {
-    let catalog = URL(filePath: #filePath).deletingLastPathComponent()
-      .appending(path: "../HapticsStudio/Localizable.xcstrings")
-    let words = try String(contentsOf: catalog, encoding: .utf8)
-    #expect(words.contains("Find your computer"))
-    #expect(!words.localizedCaseInsensitiveContains("android"))
+    @Test func theCountingSecondsRedrawNoRing() async throws {
+      let phone = Paired()
+      phone.connect(["a"])
+      phone.desk.update("a", clip: "clipTrimmed")
+      phone.desk.answerHaptics("a", clip: "clipTrimmed")
+      phone.desk.answerSound("a")
+      phone.pairing.apply()
+      // The change as of now, on the clock the screen reads.
+      phone.model.desk.change?.at = Date()
+      let window = try Hosted.window(
+        CGSize(width: 390, height: 844), AppShell(model: phone.model, pairing: phone.pairing))
+      defer { window.isHidden = true }
+      func line() -> String {
+        Hosted.elements(window).first { $0.id == "length" }?.label ?? ""
+      }
+      _ = try await Hosted.settled(window, "play.play")
+      let drawn = phone.model.ringsDrawn
+      #expect(drawn > 0)
+      let first = line()
+      try await Hosted.until("a later age") { line() != first && line().contains("updated") }
+      let second = line()
+      try await Hosted.until("a later age still") { line() != second }
+      #expect(phone.model.ringsDrawn == drawn)
+    }
+
+    /// Every word a person sees is in the catalog, which the app's folder holds.
+    @Test func theAppNamesNoOtherPhonePlatform() throws {
+      let catalog = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(path: "../HapticsStudio/Localizable.xcstrings")
+      let words = try String(contentsOf: catalog, encoding: .utf8)
+      #expect(words.contains("Find your computer"))
+      #expect(!words.localizedCaseInsensitiveContains("android"))
+    }
   }
 }

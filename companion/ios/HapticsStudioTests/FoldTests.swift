@@ -10,176 +10,180 @@ import Testing
 
 @testable import HapticsStudio
 
-/// The real shell in a window of a given size: no simulator unfolds from the command line.
-struct FoldTests {
-  private func shell(_ model: PlayModel) -> AppShell {
-    let desktop = DesktopRig().desktop
-    return AppShell(
-      model: model, pairing: Pairing(desktop: desktop, model: model, announce: { _ in }))
-  }
-
-  private func window(_ size: CGSize, _ model: PlayModel) throws -> UIWindow {
-    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-    let window = UIWindow(windowScene: scene)
-    window.frame = CGRect(origin: .zero, size: size)
-    window.rootViewController = UIHostingController(rootView: shell(model))
-    window.isHidden = false
-    return window
-  }
-
-  /// Waits until the one surface stands where `fits` wants it and no longer moves. The limit
-  /// is generous, for a slow machine.
-  @discardableResult
-  private func shown(_ window: UIWindow, _ fits: (CGRect) -> Bool = { _ in true }) async throws
-    -> CGRect
-  {
-    var last = CGRect.null
-    var still = 0
-    try await Hosted.until("the play button in \(window.frame.size)") {
-      let found = Hosted.surfaces(in: window)
-      still = found.count == 1 && fits(found[0]) && found[0] == last ? still + 1 : 0
-      last = found.first ?? .null
-      return still == 3
+extension Screens {
+  /// The real shell in a window of a given size: no simulator unfolds from the command line.
+  struct FoldTests {
+    private func shell(_ model: PlayModel) -> AppShell {
+      let desktop = DesktopRig().desktop
+      return AppShell(
+        model: model, pairing: Pairing(desktop: desktop, model: model, announce: { _ in }))
     }
-    return last
-  }
 
-  private func demos() throws -> PlayModel {
-    let table = Table(try ClipLibrary().demos)
-    table.model.open("gear")
-    table.model.mode = .loop
-    return table.model
-  }
-
-  @Test(arguments: [CGSize(width: 951, height: 669), CGSize(width: 841, height: 701)])
-  func unfoldedTheListAndPlayStandInTheirHalves(_ size: CGSize) async throws {
-    let window = try window(size, try demos())
-    defer { window.isHidden = true }
-    let button = try await shown(window) { $0.minX >= size.width / 2 }
-    #expect(button.width >= 48 && button.maxX <= size.width && button.maxY <= size.height)
-    let all = Hosted.elements(window)
-    let rows = all.filter { $0.id.hasPrefix("row.") }
-    #expect(rows.count > 3)
-    for row in rows {
-      #expect(row.frame.minX >= 0 && row.frame.maxX <= size.width / 2, "\(row.label)")
-      #expect(row.frame.height >= 48)
+    private func window(_ size: CGSize, _ model: PlayModel) throws -> UIWindow {
+      let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+      let window = UIWindow(windowScene: scene)
+      window.frame = CGRect(origin: .zero, size: size)
+      window.rootViewController = UIHostingController(rootView: shell(model))
+      window.isHidden = false
+      return window
     }
-    let right = ["connect", "clipName", "length", "play.play", "simpler"]
-    let modes = ["One-shot", "Hold", "Loop", "Scroll"]
-    let column = all.filter { right.contains($0.id) || modes.contains($0.label) }
-    #expect(column.count == right.count + modes.count)
-    for (index, one) in column.enumerated() {
-      // Beside the list and centred in the right half. A tab bar at the side, which a folded
-      // iPhone Duo keeps in this window, moves the line between them off the middle.
-      #expect(rows.allSatisfy { $0.frame.maxX <= one.frame.minX }, "\(one.label)")
-      #expect(one.frame.midX > size.width / 2 && one.frame.maxX <= size.width, "\(one.label)")
-      #expect(one.frame.maxY <= size.height, "\(one.label)")
-      if one.id != "length" { #expect(one.frame.height >= 47.5, "\(one.label)") }
-      for other in column.dropFirst(index + 1) {
-        let both = one.frame.intersection(other.frame)
-        #expect(both.isNull || both.width < 1 || both.height < 1, "\(one.label), \(other.label)")
+
+    /// Waits until the one surface stands where `fits` wants it and no longer moves. The limit
+    /// is generous, for a slow machine.
+    @discardableResult
+    private func shown(_ window: UIWindow, _ fits: (CGRect) -> Bool = { _ in true }) async throws
+      -> CGRect
+    {
+      var last = CGRect.null
+      var still = 0
+      try await Hosted.until("the play button in \(window.frame.size)") {
+        let found = Hosted.surfaces(in: window)
+        still = found.count == 1 && fits(found[0]) && found[0] == last ? still + 1 : 0
+        last = found.first ?? .null
+        return still == 3
       }
+      return last
     }
-    try Hosted.save(window, "Fold-\(Int(size.width))")
-  }
 
-  @Test(arguments: [CGSize(width: 390, height: 844), CGSize(width: 466, height: 678)])
-  func foldedThereIsNoListBesidePlay(_ size: CGSize) async throws {
-    let window = try window(size, try demos())
-    defer { window.isHidden = true }
-    // Not exactly in the middle where the system keeps room for a tab bar at the side.
-    let button = try await shown(window) { abs($0.midX - size.width / 2) <= 50 }
-    #expect(button.width >= 48 && button.maxY <= size.height)
-    let all = Hosted.elements(window)
-    #expect(!all.contains { $0.id.hasPrefix("row.") })
-    #expect(all.first { $0.id == "clipName" }?.traits.contains(.button) == true)
-    try Hosted.save(window, "Folded-\(Int(size.width))")
-  }
-
-  @Test func besideTheListTheNameIsAHeadingAndNoButton() async throws {
-    let window = try window(CGSize(width: 951, height: 669), try demos())
-    defer { window.isHidden = true }
-    try await shown(window) { $0.minX >= 951 / 2 }
-    let name = try #require(Hosted.elements(window).first { $0.id == "clipName" })
-    #expect(name.traits.contains(.header) && !name.traits.contains(.button))
-  }
-
-  @Test func unfoldingClosesTheClipPanel() async throws {
-    let model = try demos()
-    let window = try window(CGSize(width: 466, height: 678), model)
-    defer { window.isHidden = true }
-    try await shown(window)
-    model.panel = .clips
-    try await Hosted.until("the panel") { Hosted.elements(window).contains { $0.id == "row.gear" } }
-    window.frame.size = CGSize(width: 951, height: 669)
-    try await Hosted.until("the panel closing") { model.panel == nil }
-  }
-
-  @Test func aProjectsNameIsShownAsItIsWritten() async throws {
-    let table = Table([clip("a", ms: 100)])
-    table.model.show(table.model.sections, open: "a", project: "Kick *v2*")
-    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-    let window = UIWindow(windowScene: scene)
-    window.rootViewController = UIHostingController(
-      rootView: ClipList(model: table.model, done: {}))
-    window.isHidden = false
-    defer { window.isHidden = true }
-    try await Hosted.until("the title") {
-      Hosted.elements(window).contains { $0.traits.contains(.header) }
+    private func demos() throws -> PlayModel {
+      let table = Table(try ClipLibrary().demos)
+      table.model.open("gear")
+      table.model.mode = .loop
+      return table.model
     }
-    let titles = Hosted.elements(window).filter { $0.traits.contains(.header) }.map(\.label)
-    #expect(titles == ["Kick *v2*"])
-  }
 
-  /// Whether the white of the button reaches its edge, so that it is drawn at its full size.
-  private func reachesItsEdge(_ window: UIWindow, _ button: CGRect) throws -> Bool {
-    let edge = CGPoint(x: Int(button.minX.rounded(.up)) + 1, y: Int(button.midY))
-    return try Hosted.pixel(try Hosted.picture(window), at: edge)[0] > 200
-  }
-
-  @Test(arguments: [true, false])
-  func reduceMotionKeepsThePlayingButtonAtItsSize(_ reduced: Bool) async throws {
-    let table = Table([clip("engine", ms: 30000)])
-    let window = try window(CGSize(width: 390, height: 844), table.model)
-    defer { window.isHidden = true }
-    window.rootViewController = UIHostingController(
-      rootView: shell(table.model).environment(\._accessibilityReduceMotion, reduced))
-    let button = try await shown(window)
-    table.press()
-    table.release()
-    try await Hosted.until("the playing button") {
-      Hosted.elements(window).contains { $0.id == "play.play" && $0.label == "Stop" }
+    @Test(arguments: [CGSize(width: 951, height: 669), CGSize(width: 841, height: 701)])
+    func unfoldedTheListAndPlayStandInTheirHalves(_ size: CGSize) async throws {
+      let window = try window(size, try demos())
+      defer { window.isHidden = true }
+      let button = try await shown(window) { $0.minX >= size.width / 2 }
+      #expect(button.width >= 48 && button.maxX <= size.width && button.maxY <= size.height)
+      let all = Hosted.elements(window)
+      let rows = all.filter { $0.id.hasPrefix("row.") }
+      #expect(rows.count > 3)
+      for row in rows {
+        #expect(row.frame.minX >= 0 && row.frame.maxX <= size.width / 2, "\(row.label)")
+        #expect(row.frame.height >= 48)
+      }
+      let right = ["connect", "clipName", "length", "play.play", "simpler"]
+      let modes = ["One-shot", "Hold", "Loop", "Scroll"]
+      let column = all.filter { right.contains($0.id) || modes.contains($0.label) }
+      #expect(column.count == right.count + modes.count)
+      for (index, one) in column.enumerated() {
+        // Beside the list and centred in the right half. A tab bar at the side, which a folded
+        // iPhone Duo keeps in this window, moves the line between them off the middle.
+        #expect(rows.allSatisfy { $0.frame.maxX <= one.frame.minX }, "\(one.label)")
+        #expect(one.frame.midX > size.width / 2 && one.frame.maxX <= size.width, "\(one.label)")
+        #expect(one.frame.maxY <= size.height, "\(one.label)")
+        if one.id != "length" { #expect(one.frame.height >= 47.5, "\(one.label)") }
+        for other in column.dropFirst(index + 1) {
+          let both = one.frame.intersection(other.frame)
+          #expect(both.isNull || both.width < 1 || both.height < 1, "\(one.label), \(other.label)")
+        }
+      }
+      try Hosted.save(window, "Fold-\(Int(size.width))")
     }
-    #expect(try reachesItsEdge(window, button) == reduced)
-  }
 
-  @Test func unfoldedWithTheLargestText() async throws {
-    let window = try window(CGSize(width: 951, height: 669), try demos())
-    defer { window.isHidden = true }
-    window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
-    let button = try await shown(window) { $0.minX >= 951 / 2 }
-    #expect(button.maxX <= 951 && button.width >= 48)
-    try Hosted.save(window, "Fold-LargeText")
-  }
+    @Test(arguments: [CGSize(width: 390, height: 844), CGSize(width: 466, height: 678)])
+    func foldedThereIsNoListBesidePlay(_ size: CGSize) async throws {
+      let window = try window(size, try demos())
+      defer { window.isHidden = true }
+      // Not exactly in the middle where the system keeps room for a tab bar at the side.
+      let button = try await shown(window) { abs($0.midX - size.width / 2) <= 50 }
+      #expect(button.width >= 48 && button.maxY <= size.height)
+      let all = Hosted.elements(window)
+      #expect(!all.contains { $0.id.hasPrefix("row.") })
+      #expect(all.first { $0.id == "clipName" }?.traits.contains(.button) == true)
+      try Hosted.save(window, "Folded-\(Int(size.width))")
+    }
 
-  @Test func foldingAndUnfoldingDoNotStopTheClip() async throws {
-    let table = Table([clip("engine", ms: 30000)])
-    let window = try window(CGSize(width: 466, height: 678), table.model)
-    defer { window.isHidden = true }
-    try await shown(window)
-    table.press()
-    table.release()
-    _ = table.rig.take()
-    window.frame.size = CGSize(width: 951, height: 669)
-    try await shown(window) { $0.minX >= 951 / 2 }
-    #expect(table.model.playing == .play)
-    window.frame.size = CGSize(width: 466, height: 678)
-    try await shown(window) { $0.maxX <= 466 }
-    #expect(table.model.playing == .play)
-    // The screen built anew over the same model, as the system may do.
-    window.rootViewController = UIHostingController(rootView: shell(table.model))
-    try await shown(window)
-    #expect(table.model.playing == .play)
-    #expect(table.rig.take() == [])
+    @Test func besideTheListTheNameIsAHeadingAndNoButton() async throws {
+      let window = try window(CGSize(width: 951, height: 669), try demos())
+      defer { window.isHidden = true }
+      try await shown(window) { $0.minX >= 951 / 2 }
+      let name = try #require(Hosted.elements(window).first { $0.id == "clipName" })
+      #expect(name.traits.contains(.header) && !name.traits.contains(.button))
+    }
+
+    @Test func unfoldingClosesTheClipPanel() async throws {
+      let model = try demos()
+      let window = try window(CGSize(width: 466, height: 678), model)
+      defer { window.isHidden = true }
+      try await shown(window)
+      model.panel = .clips
+      try await Hosted.until("the panel") {
+        Hosted.elements(window).contains { $0.id == "row.gear" }
+      }
+      window.frame.size = CGSize(width: 951, height: 669)
+      try await Hosted.until("the panel closing") { model.panel == nil }
+    }
+
+    @Test func aProjectsNameIsShownAsItIsWritten() async throws {
+      let table = Table([clip("a", ms: 100)])
+      table.model.show(table.model.sections, open: "a", project: "Kick *v2*")
+      let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+      let window = UIWindow(windowScene: scene)
+      window.rootViewController = UIHostingController(
+        rootView: ClipList(model: table.model, done: {}))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      try await Hosted.until("the title") {
+        Hosted.elements(window).contains { $0.traits.contains(.header) }
+      }
+      let titles = Hosted.elements(window).filter { $0.traits.contains(.header) }.map(\.label)
+      #expect(titles == ["Kick *v2*"])
+    }
+
+    /// Whether the white of the button reaches its edge, so that it is drawn at its full size.
+    private func reachesItsEdge(_ window: UIWindow, _ button: CGRect) throws -> Bool {
+      let edge = CGPoint(x: Int(button.minX.rounded(.up)) + 1, y: Int(button.midY))
+      return try Hosted.pixel(try Hosted.picture(window), at: edge)[0] > 200
+    }
+
+    @Test(arguments: [true, false])
+    func reduceMotionKeepsThePlayingButtonAtItsSize(_ reduced: Bool) async throws {
+      let table = Table([clip("engine", ms: 30000)])
+      let window = try window(CGSize(width: 390, height: 844), table.model)
+      defer { window.isHidden = true }
+      window.rootViewController = UIHostingController(
+        rootView: shell(table.model).environment(\._accessibilityReduceMotion, reduced))
+      let button = try await shown(window)
+      table.press()
+      table.release()
+      try await Hosted.until("the playing button") {
+        Hosted.elements(window).contains { $0.id == "play.play" && $0.label == "Stop" }
+      }
+      #expect(try reachesItsEdge(window, button) == reduced)
+    }
+
+    @Test func unfoldedWithTheLargestText() async throws {
+      let window = try window(CGSize(width: 951, height: 669), try demos())
+      defer { window.isHidden = true }
+      window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+      let button = try await shown(window) { $0.minX >= 951 / 2 }
+      #expect(button.maxX <= 951 && button.width >= 48)
+      try Hosted.save(window, "Fold-LargeText")
+    }
+
+    @Test func foldingAndUnfoldingDoNotStopTheClip() async throws {
+      let table = Table([clip("engine", ms: 30000)])
+      let window = try window(CGSize(width: 466, height: 678), table.model)
+      defer { window.isHidden = true }
+      try await shown(window)
+      table.press()
+      table.release()
+      _ = table.rig.take()
+      window.frame.size = CGSize(width: 951, height: 669)
+      try await shown(window) { $0.minX >= 951 / 2 }
+      #expect(table.model.playing == .play)
+      window.frame.size = CGSize(width: 466, height: 678)
+      try await shown(window) { $0.maxX <= 466 }
+      #expect(table.model.playing == .play)
+      // The screen built anew over the same model, as the system may do.
+      window.rootViewController = UIHostingController(rootView: shell(table.model))
+      try await shown(window)
+      #expect(table.model.playing == .play)
+      #expect(table.rig.take() == [])
+    }
   }
 }

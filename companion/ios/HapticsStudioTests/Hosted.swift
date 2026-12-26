@@ -10,6 +10,10 @@ import Testing
 
 @testable import HapticsStudio
 
+/// The suites that open windows, one test at a time: at the same time they hold up each other, and
+/// every other test, on the main thread until their time is up.
+@Suite(.serialized) enum Screens {}
+
 /// Screens in a window of the test host, read as a screen reader reads them.
 enum Hosted {
   struct Element {
