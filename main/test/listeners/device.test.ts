@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import _ from 'lodash';
+import os from 'os';
 
 import {ipcRenderer} from '../mocks/electron';
 import Project from '../../src/common/project';
@@ -59,6 +60,20 @@ describe('device listeners', () => {
       );
     });
   });
+  describe('network addresses', () => {
+    it('should return the addresses of the network as it is', async () => {
+      const spy = jest.spyOn(os, 'networkInterfaces').mockReturnValue({
+        en0: [{family: 'IPv4', address: '192.168.1.20', internal: false}],
+      } as never);
+      response = await ipcRenderer.invoke('network_addresses');
+      expect(response.payload).toEqual({addresses: ['192.168.1.20']});
+
+      spy.mockReturnValue({});
+      response = await ipcRenderer.invoke('network_addresses');
+      expect(response).toMatchObject({status: 'ok', payload: {addresses: []}});
+    });
+  });
+
   describe('toggle device panel', () => {
     const testAction = 'toggle_device_panel';
 
@@ -105,7 +120,7 @@ describe('device listeners', () => {
         });
 
         it('should not stop udp advertising', () => {
-          expect(WSServer.instance.stopUdpAdvertising).toHaveBeenCalledTimes(1);
+          expect(WSServer.instance.stopUdpAdvertising).toHaveBeenCalledTimes(0);
         });
       });
     });

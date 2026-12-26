@@ -45,6 +45,8 @@ nonisolated enum Message: Sendable {
     var clips: [Entry]
     var groups: [Group]
     var isOlder: Bool
+    /// What the computer calls itself; empty when the desktop does not say.
+    var computerName: String
   }
 
   case authRequired
@@ -192,7 +194,8 @@ nonisolated enum Message: Sendable {
         id: text(fields["id"]) ?? "", name: text(fields["name"]) ?? "",
         currentClipID: text(fields["currentClipId"]) ?? "",
         clips: groups.flatMap(\.clips).compactMap { entries[$0] }, groups: groups,
-        isOlder: (number(fields["protocol"]) ?? 0) < 2))
+        isOlder: (number(fields["protocol"]) ?? 0) < 2,
+        computerName: text(fields["hostname"]) ?? ""))
   }
 
   /// Every clip in one group, once; a clip no group names stands alone at the end.

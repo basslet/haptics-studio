@@ -246,6 +246,14 @@ describe('Websocket Server, phones', () => {
       expect(await pushed).toMatchObject({protocol: 2, currentClipId: 'plain'});
     });
 
+    it('names the computer as the announcement does', async () => {
+      const hostname = os.hostname();
+      expect(await ask(other, 'current_project')).toMatchObject({hostname});
+      const pushed = next(asker, 'current_project');
+      WSServer.instance.sendCurrentProject();
+      expect(await pushed).toMatchObject({hostname, name: 'phones'});
+    });
+
     it('sends what the desktop sends by itself to all', async () => {
       for (const [event, send] of [
         ['current_project', () => WSServer.instance.sendCurrentProject()],

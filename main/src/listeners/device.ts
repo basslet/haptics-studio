@@ -5,7 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import os from 'os';
 import {IpcInvokeChannel} from '../../../shared';
+import Constants from '../common/constants';
+import {phoneAddresses} from '../common/network';
 import {createIPCHandler} from './ipcHandlerUtils';
 import MainApplication from '../application';
 import WSServer from '../wsServer';
@@ -35,31 +38,26 @@ function requestDevicesStatus(): void {
   });
 }
 
-function toggleDevicePanel(): void {
-  createIPCHandler<{open: boolean}>(
-    IpcInvokeChannel.ToggleDevicePanel,
-    args => {
-      const {open = false} = args;
-      MainApplication.instance.setDevicePanelOpen(open);
-      if (open) {
-        WSServer.instance.startUdpAdvertising();
-      } else {
-        // When the device panel is closed, stop udp advertisement only if connected devices > 0
-        const connectedDevicesCount = Object.keys(
-          WSServer.instance.getDevicesInfo(),
-        ).length;
-        if (connectedDevicesCount > 0) {
-          WSServer.instance.stopUdpAdvertising();
-        }
-      }
-    },
+function requestNetworkAddresses(): void {
+  createIPCHandler<void, {addresses: string[]}>(
+    IpcInvokeChannel.NetworkAddresses,
+    () => ({
+      payload: {
+        addresses: phoneAddresses(os.networkInterfaces(), Constants.WS.PORT),
+      },
+    }),
   );
 }
 
-function stopAdvertising(): void {
-  createIPCHandler<void>(IpcInvokeChannel.StopAdvertising, () => {
-    WSServer.instance.stopUdpAdvertising();
-  });
+function toggleDevicePanel(): void {
+  createIPCHandler<{open: boolean}>(
+    IpcInvokeChannel.ToggleDevicePanel,
+    ({open}) => {
+      if (open) {
+        WSServer.instance.startUdpAdvertising();
+      }
+    },
+  );
 }
 
 /**
@@ -69,6 +67,6 @@ export default function (): void {
   disconnectDevice();
   requestAuthorizationCode();
   requestDevicesStatus();
+  requestNetworkAddresses();
   toggleDevicePanel();
-  stopAdvertising();
 }

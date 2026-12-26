@@ -80,6 +80,8 @@ export default class WSServer {
   /**
    * Starts the UDP advertising that allows Studio to be discvered by HMD
    * Starts the Webscoket server
+   * The advertising goes on until `stop`, also while devices are connected, so
+   * that another one can find the desktop.
    */
   public start(): void {
     this.isStopping = false;
@@ -93,12 +95,10 @@ export default class WSServer {
    * Resolves once the server has fully closed.
    */
   public async stop(): Promise<void> {
-    // Set before disconnecting clients: each client's disconnect handler calls
-    // startUdpAdvertising(), which would otherwise re-create the advertising
-    // interval we are tearing down here.
+    // The socket may report `listening` later, which must not start it again
     this.isStopping = true;
     clearTimeout(this.authCodeTimeout);
-    clearInterval(this.advertisingInterval);
+    this.stopUdpAdvertising();
     this.disconnectAllClients();
     await this.closeWSServer();
   }
@@ -371,11 +371,6 @@ export default class WSServer {
           `Client connected with socket id ${client.id} and deviceId ${deviceId}`,
         );
 
-        // when a device connects, stop the advertising only if the device panel is closed
-        if (!pingSocket || !MainApplication.instance.getDevicePanelOpen()) {
-          this.stopUdpAdvertising();
-        }
-
         if (isEmpty(deviceId)) {
           Logger.warn('Missing device identifier in socket connection');
           client.disconnect();
@@ -400,7 +395,6 @@ export default class WSServer {
           // remove the client from the room
           client?.leave(this.roomId);
           client?.removeAllListeners();
-          this.startUdpAdvertising();
           // A later connection of the same device keeps its entry
           if (this.ioClients[deviceId]?.client === client) {
             delete this.ioClients[deviceId];

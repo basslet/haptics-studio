@@ -9,7 +9,7 @@
 
 The iOS app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play feels clips in four modes, as designed or like a simpler phone: the built-in demos, or the clips of the project that is open in Haptics Studio on a paired computer. Learn has two lessons whose steps are played, and says where to get the desktop app. Settings holds This phone, which shows what the system reports about the haptics and has a test tap, the paired computer, the first screen again, the licences and the version. All of it works with no network.
 
-On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect on Play explains what the phone is about to ask, looks for computers or takes a typed address, and asks once for the four digits the computer shows. The computer's name on Play, and Settings, open the connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next start, unless you disconnected it. A paired computer that does not answer is tried again.
+On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect on Play explains what the phone is about to ask, looks for computers or takes a typed address (the computer is then called by the name it says, not by the address), and asks once for the four digits the computer shows. The computer's name on Play, and Settings, open the connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next start, unless you disconnected it. A paired computer that does not answer is tried again.
 
 This project is intended as **sample code** demonstrating how to build a companion app for Haptics Studio.
 

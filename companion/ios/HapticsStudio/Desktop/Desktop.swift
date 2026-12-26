@@ -129,7 +129,10 @@ import Observation
   }
 
   func connect(address: String) throws(AddressError) {
-    connect(to: try Address.parse(address))
+    let typed = try Address.parse(address)
+    // The paired computer may go by the desktop's name, not by what is typed.
+    let known = paired.flatMap { $0.host == typed.host && $0.port == typed.port ? $0 : nil }
+    connect(to: known ?? typed)
   }
 
   func send(code: String) {
@@ -217,7 +220,8 @@ import Observation
     drop()
     let link = makeLink(computer)
     self.link = link
-    link.onEvent = { [weak self] in self?.handle($0, from: computer) }
+    // The state's computer, as its name can change while the link is open.
+    link.onEvent = { [weak self] in self?.handle($0, from: self?.state.computer ?? computer) }
     let attempt = attempts
     wait(Timing.connectMs) { [weak self] in
       guard let self, attempt == attempts else { return }
@@ -300,6 +304,18 @@ import Observation
       guard let self, attempt == attempts, tries > 1 else { return }
       askProject(tries: tries - 1)
     }
+  }
+
+  /// A computer called only by its typed address takes the name the desktop says.
+  func named(_ computer: Computer, _ name: String) -> Computer {
+    guard !name.isEmpty, computer.name == computer.host else { return computer }
+    var known = computer
+    known.name = name
+    if paired == computer {
+      paired = known
+      memory.computer = known
+    }
+    return known
   }
 
   /// The project is here: stop asking for it, and say whether the desktop is older.

@@ -16,6 +16,7 @@
  * picked it included; the window does not report it back.
  */
 import fs from 'fs';
+import os from 'os';
 import _, {omit} from 'lodash';
 import {Socket} from 'socket.io';
 
@@ -210,6 +211,8 @@ export function projectMessage(): object {
     currentClipId: Project.instance.getCurrentClip()?.clipId || '',
     lastUpdate: _.max(_.compact(clips.map(c => c.lastUpdate))),
     protocol: PROTOCOL,
+    // As the announcement names it, for a phone that was given the address
+    hostname: os.hostname(),
   };
 }
 

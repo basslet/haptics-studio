@@ -8,40 +8,17 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import {ChildProcess, spawn} from 'child_process';
-import {createServer, Server} from 'net';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {io, Socket} from 'socket.io-client';
+import {freePort, listen} from './ports';
 
 const script = path.join(__dirname, '..', '..', 'scripts', 'test_desktop.js');
 const CODE = '4321';
 const PREFIX = 'haptics-test-desktop-';
 
 jest.setTimeout(60000);
-
-const listen = (port = 0): Promise<Server> =>
-  new Promise((resolve, reject) => {
-    const server = createServer();
-    server.on('error', reject);
-    server.listen(port, () => resolve(server));
-  });
-
-// Below the ports a system gives to outgoing connections: one of those can be
-// taken again before the server that is started next listens on it.
-let nextPort = 20000 + Math.floor(Math.random() * 10000);
-
-const freePort = async (): Promise<number> => {
-  const port = nextPort++;
-  try {
-    const server = await listen(port);
-    await new Promise(resolve => server.close(resolve));
-    return port;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
-    return freePort();
-  }
-};
 
 const tmpFolders = () =>
   fs.readdirSync(os.tmpdir()).filter(name => name.startsWith(PREFIX));
@@ -138,6 +115,7 @@ describe('test desktop', () => {
 
     const project = await ask(first, 'current_project');
     expect(project.protocol).toBe(2);
+    expect(project.hostname).toBe(os.hostname());
     expect(project.groups).toHaveLength(2);
     const ids = project.clips.map((c: {clipId: string}) => c.clipId);
     expect(ids).toEqual([
@@ -283,6 +261,7 @@ describe('test desktop', () => {
       expect(mine).toHaveLength(1);
       expect(theirs).toEqual(mine);
       expect(mine[0]).not.toHaveProperty('protocol');
+      expect(mine[0]).not.toHaveProperty('hostname');
       expect(mine[0]).not.toHaveProperty('trimAt');
     }
     expect(await ask(first, 'get_clip', {clipId: 'without-haptics'})).toEqual(

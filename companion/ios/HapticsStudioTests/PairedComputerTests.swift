@@ -114,3 +114,60 @@ struct PairedComputerTests {
     #expect(rig.desktop.paired == other && phone(defaults).desktop.paired == other)
   }
 }
+
+/// A computer whose address was typed is called by it until the desktop says its name.
+struct TypedComputerTests {
+  private let typed = Computer(name: "192.168.1.20", host: "192.168.1.20", port: 9999)
+
+  /// Connected to `computer`, whose project says it is called `hostname`.
+  private func connected(
+    to computer: Computer, hostname: Any?, keeping defaults: UserDefaults = fresh()
+  ) -> DesktopRig {
+    let rig = phone(defaults)
+    rig.desktop.connect(to: computer)
+    rig.emit("auth_granted")
+    var project = DesktopRig.project(["a"])
+    project["hostname"] = hostname
+    rig.emit("current_project", project)
+    return rig
+  }
+
+  @Test func itTakesTheNameTheDesktopSaysAndRemembersIt() {
+    let defaults = fresh()
+    let rig = connected(to: typed, hostname: "studio.local", keeping: defaults)
+    let named = Computer(name: "studio.local", host: typed.host, port: typed.port)
+    #expect(rig.desktop.state == .connected(named) && rig.desktop.paired == named)
+    #expect(phone(defaults).desktop.paired == named)
+  }
+
+  @Test func itIsStillTriedAgainWhenTheConnectionDrops() {
+    let rig = connected(to: typed, hostname: "studio.local")
+    rig.close()
+    let named = Computer(name: "studio.local", host: typed.host, port: typed.port)
+    #expect(rig.desktop.state == .lost(named))
+    rig.advance(Timing.firstRetryMs)
+    #expect(rig.links.count == 2 && rig.link.isOpen)
+  }
+
+  @Test func typingItsAddressAgainMeansThePairedComputer() throws {
+    let rig = connected(to: typed, hostname: "studio.local")
+    rig.desktop.disconnect()
+    try rig.desktop.connect(address: typed.host)
+    #expect(rig.desktop.state.computer?.name == "studio.local")
+    rig.close()
+    #expect(rig.desktop.state == .lost(rig.desktop.paired!), "as the paired one is")
+  }
+
+  @Test func aNameAlreadyKnownStays() {
+    let found = Computer(name: "Studio", host: "192.168.1.20", port: 9999)
+    #expect(connected(to: found, hostname: "other.local").desktop.paired == found)
+  }
+
+  @Test func withoutAUsableNameTheAddressStays() {
+    let long = String(repeating: "a", count: Limits.text + 1)
+    for hostname: Any? in [nil, "", long, 7] {
+      let rig = connected(to: typed, hostname: hostname)
+      #expect(rig.desktop.state == .connected(typed) && rig.desktop.paired == typed)
+    }
+  }
+}

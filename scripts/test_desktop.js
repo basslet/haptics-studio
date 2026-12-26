@@ -59,7 +59,7 @@ const isTaken = port =>
 function actOlder(server) {
   const send = server.sendToRoom.bind(server);
   server.sendToRoom = (event, payload, room) => {
-    const {protocol, ...rest} = payload ?? {};
+    const {protocol, hostname, ...rest} = payload ?? {};
     send(event, event === 'current_project' ? rest : payload, room);
   };
   const reply = server.reply.bind(server);
