@@ -32,6 +32,7 @@ internal class DebugDesktop(
 
   /** A lost computer stays lost. */
   private var isGone = false
+  private var requests = 0
 
   override fun start() {
     if (state != "nothing") onFound?.invoke(computer)
@@ -152,7 +153,18 @@ internal class DebugDesktop(
       onEvent = null
     }
 
+    /** Gone once the phone has asked for nothing for a while: then it holds all clips. */
+    private fun dropWhenLoaded() {
+      val last = ++requests
+      post(QUIET_MS) {
+        if (last != requests) return@post
+        isGone = true
+        onEvent?.invoke(LinkEvent.Closed)
+      }
+    }
+
     override fun send(event: String, fields: JSONObject?) {
+      if (state == "lost") dropWhenLoaded()
       val id = fields?.optString("clipId").orEmpty()
       when (event) {
         "auth_request" ->
@@ -162,15 +174,7 @@ internal class DebugDesktop(
             } else {
               tell("auth_request", JSONObject().put("status", "error"))
             }
-        "current_project" -> {
-          tell("current_project", project())
-          if (state == "lost") {
-            post(LOADED_MS) {
-              isGone = true
-              onEvent?.invoke(LinkEvent.Closed)
-            }
-          }
-        }
+        "current_project" -> tell("current_project", project())
         "get_clip" -> tell("get_clip", clip(id))
         "get_android" -> tell("get_android", rendering(id, fields?.opt("emphasis") == false))
         "get_audio" -> sound(id)
@@ -195,6 +199,6 @@ internal class DebugDesktop(
 
   private companion object {
     const val CODE = "4827"
-    const val LOADED_MS = 2000
+    const val QUIET_MS = 2000
   }
 }

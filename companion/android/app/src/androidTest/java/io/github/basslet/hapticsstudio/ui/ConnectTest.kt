@@ -82,9 +82,12 @@ class ConnectTest {
   @Test
   fun aSilentPhoneIsAskedToTurnUpTheVolumeAndCanStillPress() =
       Ui.play("welcomed" to false, "volumeOff" to true) { activity ->
+        // Taken before the clip plays: asking the activity waits until it is idle, which a ring
+        // that moves is not.
+        val model = Ui.model(activity)
         says("Your volume is off. Turn it up with the side buttons to hear the clip too.")
         Ui.activate("play")
-        until("a start") { Ui.model(activity).playing == Trigger.PLAY }
+        until("a start") { model.playing == Trigger.PLAY }
       }
 
   @Test
@@ -251,8 +254,9 @@ class ConnectTest {
         paired()
         says("Connection lost. Clips still play.")
         Ui.reads("connect", "Not connected")
+        val model = Ui.model(activity)
         Ui.activate("play")
-        until("a start") { Ui.model(activity).playing == Trigger.PLAY }
+        until("a start") { model.playing == Trigger.PLAY }
         Ui.tap("connect")
         Ui.reads("status", "Connection lost. Trying again.")
       }
