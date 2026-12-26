@@ -46,6 +46,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -166,12 +169,17 @@ fun PlayButton(
     name: String? = null,
     /** A word on the button in place of the triangle. */
     caption: String? = null,
+    /** The clip of this button, where the screen has more than one: it is put on before a press. */
+    clipId: String? = null,
 ) {
   // The finger that counts; a second one that lifts changes nothing.
   var down by remember { mutableStateOf<Int?>(null) }
-  val empty = (model.clip?.shape?.lengthMs ?: 0) == 0
-  val halted = model.halted == on
-  val playing = model.playing == on
+  // The clips of lessons are never empty.
+  val empty = clipId == null && (model.clip?.shape?.lengthMs ?: 0) == 0
+  val mine = clipId == null || model.stagedId == clipId
+  val halted = mine && model.halted == on
+  val playing = mine && model.playing == on
+  val put by rememberUpdatedState { clipId?.let(model::stage) }
   // Reduce Motion, which Android calls "remove animations", drops the press.
   val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
@@ -184,14 +192,19 @@ fun PlayButton(
           is Touched.Cancel -> if (down == it.finger) down = null
           is Touched.Move -> Unit
         }
-        pressed(model, on, it)
+        if (it is Touched.Down) put()
+        // A finger on another button than the one that plays changes nothing by lifting.
+        if (clipId == null || model.stagedId == clipId) pressed(model, on, it)
       }
   Box(
       Modifier.size(diameter)
           .testTag(tag)
           .keys {
             val press = it in PRESS_KEYS
-            if (press) model.send(PlayEvent.Activate, on)
+            if (press) {
+              put()
+              model.send(PlayEvent.Activate, on)
+            }
             press
           }
           .fingers({ it <= 0.5f }) { touched }
@@ -201,6 +214,7 @@ fun PlayButton(
             stateDescription = line
             role = Role.Button
             onClick {
+              put()
               model.send(PlayEvent.Activate, on)
               true
             }
@@ -220,8 +234,8 @@ private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diamet
   if (caption != null) {
     Text(
         caption,
-        Modifier.padding(horizontal = diameter * 0.12f),
-        style = inter(20, FontWeight.SemiBold),
+        Modifier.padding(horizontal = diameter * CAPTION_PADDING),
+        style = captionStyle(caption, diameter),
         color = color,
         textAlign = TextAlign.Center)
   } else {
@@ -231,4 +245,23 @@ private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diamet
         Modifier.fillMaxSize(if (halted) 0.4f else 0.52f),
         color)
   }
+}
+
+private const val CAPTION_PADDING = 0.1f
+
+/** As large as the person's text is, but never so large that a word breaks: then it shrinks. */
+@Composable
+private fun captionStyle(caption: String, diameter: Dp): TextStyle {
+  val measurer = rememberTextMeasurer()
+  val room = with(LocalDensity.current) { (diameter * (1 - 2 * CAPTION_PADDING)).toPx() }
+  val words = caption.split(' ')
+  // Large text does not grow in a straight line, so each size is measured.
+  return (20 downTo 8)
+      .asSequence()
+      .map { inter(it, FontWeight.SemiBold) }
+      .let { styles ->
+        styles.firstOrNull { style ->
+          words.all { measurer.measure(it, style, softWrap = false).size.width <= room * 0.95f }
+        } ?: styles.last()
+      }
 }

@@ -16,6 +16,7 @@ import android.os.VibrationEffect.Composition
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.annotation.RequiresApi
+import androidx.core.util.size
 
 private val EFFECTS =
     intArrayOf(
@@ -26,17 +27,16 @@ private val EFFECTS =
     )
 
 private val PRIMITIVES =
-    buildList {
-          add(Composition.PRIMITIVE_CLICK)
-          add(Composition.PRIMITIVE_QUICK_RISE)
-          add(Composition.PRIMITIVE_SLOW_RISE)
-          add(Composition.PRIMITIVE_QUICK_FALL)
-          add(Composition.PRIMITIVE_TICK)
-          add(Composition.PRIMITIVE_THUD)
-          add(Composition.PRIMITIVE_SPIN)
-          add(Composition.PRIMITIVE_LOW_TICK)
-        }
-        .toIntArray()
+    intArrayOf(
+        Composition.PRIMITIVE_CLICK,
+        Composition.PRIMITIVE_THUD,
+        Composition.PRIMITIVE_SPIN,
+        Composition.PRIMITIVE_QUICK_RISE,
+        Composition.PRIMITIVE_SLOW_RISE,
+        Composition.PRIMITIVE_QUICK_FALL,
+        Composition.PRIMITIVE_TICK,
+        Composition.PRIMITIVE_LOW_TICK,
+    )
 
 val modelNameOfThisPhone: String
   get() = modelName(Build.MANUFACTURER, Build.MODEL)
@@ -53,8 +53,8 @@ fun readReport(context: Context, hasVibrator: Boolean): PhoneReport {
       hasVibrator = hasVibrator,
       hasStrengthControl = vibrator.hasAmplitudeControl(),
       hasHapticSound = AudioManager.isHapticPlaybackSupported(),
-      resonanceHz = if (sdk >= 34) vibrator.resonantFrequency else null,
-      qFactor = if (sdk >= 34) vibrator.qFactor else null,
+      resonanceHz = if (Build.VERSION.SDK_INT >= 34) vibrator.resonantFrequency else null,
+      qFactor = if (Build.VERSION.SDK_INT >= 34) vibrator.qFactor else null,
       envelopes = if (Build.VERSION.SDK_INT >= 36) envelopes(vibrator) else null,
       output = if (Build.VERSION.SDK_INT >= 36) output(vibrator) else null,
       effects = vibrator.areEffectsSupported(*EFFECTS).toList(),
@@ -84,6 +84,6 @@ private fun output(vibrator: Vibrator): Output? {
       profile.minFrequencyHz,
       profile.maxFrequencyHz,
       profile.maxOutputAccelerationGs,
-      (0 until at.size()).map { at.keyAt(it) to at.valueAt(it) },
+      (0 until at.size).map { at.keyAt(it) to at.valueAt(it) },
   )
 }

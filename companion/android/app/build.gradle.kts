@@ -100,6 +100,8 @@ android {
 
   buildFeatures {
     compose = true
+    // The version on Settings is the build's.
+    buildConfig = true
   }
 
   packaging {

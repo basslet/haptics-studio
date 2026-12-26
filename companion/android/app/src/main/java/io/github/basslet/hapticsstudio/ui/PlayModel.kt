@@ -156,6 +156,9 @@ class PlayModel(
   var hasFrequency by mutableStateOf(player.hasFrequency)
     internal set
 
+  /** Debug builds may say what This phone shows, for a picture. */
+  internal var madeUpReport: PhoneReport? = null
+
   /** Debug builds may say what the volume is, for a picture. */
   var forcedVolumeZero by mutableStateOf<Boolean?>(null)
     internal set

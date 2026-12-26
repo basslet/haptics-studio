@@ -122,7 +122,7 @@ data class PhoneReport(
         Fact(
             R.string.fact_envelopes,
             value {
-              if (it.supported) words.string(R.string.points, it.points)
+              if (it.supported) words.plural(R.plurals.points, it.points)
               else words.string(R.string.no)
             }),
         Fact(R.string.fact_shortest, length { it.shortestMs }),

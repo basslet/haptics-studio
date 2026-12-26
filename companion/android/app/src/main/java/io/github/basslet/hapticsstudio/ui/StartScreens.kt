@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +63,8 @@ import io.github.basslet.hapticsstudio.ui.theme.inter
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun StartScreens(model: PlayModel, welcome: Welcome) {
+  // Asked for in Settings: back leads there again. At the first start it leaves the app.
+  BackHandler(welcome.isAgain) { welcome.done() }
   Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
     if (welcome.screen == Welcome.Screen.FEEL) FeelScreen(model, welcome)
     else ChooseScreen(model, welcome)
@@ -71,7 +74,7 @@ fun StartScreens(model: PlayModel, welcome: Welcome) {
 @Composable
 private fun FeelScreen(model: PlayModel, welcome: Welcome) {
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  LaunchedEffect(model.playing) { if (model.playing == Trigger.PLAY) welcome.press() }
+  LaunchedEffect(model.playing) { if (model.playing == Trigger.LESSON) welcome.press() }
   BoxWithConstraints(Modifier.fillMaxSize().background(Background).statusBarsPadding()) {
     val height = maxHeight
     val width = maxWidth
@@ -87,7 +90,7 @@ private fun FeelScreen(model: PlayModel, welcome: Welcome) {
         Text(
             stringResource(R.string.feel_title),
             Modifier.padding(top = 12.dp).semantics { heading() },
-            style = inter(40, FontWeight.SemiBold),
+            style = inter(40, FontWeight.SemiBold, 44.0, -0.8),
             color = Touch)
         if (model.forcedVolumeZero ?: volumeZero) {
           NoteLine(
@@ -132,8 +135,10 @@ private fun Head(welcome: Welcome) {
 private fun Feel(model: PlayModel, diameter: Dp) {
   // Behind the words, which its bars reach up to.
   Box(Modifier.zIndex(-1f).fillMaxWidth().padding(vertical = 40.dp), Alignment.Center) {
-    LiveRing(model, Trigger.PLAY, RingStyle.START, Modifier.size(diameter).requiredSize(diameter * 2.5f))
-    PlayButton(model, Trigger.PLAY, diameter, "play", lengthLine(model), caption = model.clip?.name)
+    LiveRing(model, Trigger.LESSON, RingStyle.START, Modifier.size(diameter).requiredSize(diameter * 2.5f))
+    model.clipOf(Trigger.LESSON)?.let {
+      PlayButton(model, Trigger.LESSON, diameter, "play", clipLine(it), caption = it.name, clipId = it.id)
+    }
   }
 }
 
@@ -148,7 +153,7 @@ private fun ChooseScreen(model: PlayModel, welcome: Welcome) {
         BigButton(stringResource(R.string.try_demos), "welcome.demos", primary = false) { welcome.done() }
       }) {
     Illustration(aboveMiddle)
-    PageTitle(stringResource(R.string.choose_title))
+    PageTitle(stringResource(R.string.choose_title), size = 36, line = 40)
     Paragraph(stringResource(R.string.choose_text))
   }
 }

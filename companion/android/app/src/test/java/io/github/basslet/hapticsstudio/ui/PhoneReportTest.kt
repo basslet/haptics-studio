@@ -82,7 +82,7 @@ class PhoneReportTest {
     }
     assertEquals("Unknown", none.range(TextCases))
     val some = full.copy(effects = listOf(EFFECT_YES, 2, EFFECT_UNKNOWN, EFFECT_YES))
-    assertEquals("2 of 4, 1 unknown", values(some)[R.string.fact_effects])
+    assertEquals("2 of 4 (unknown: 1)", values(some)[R.string.fact_effects])
   }
 
   @Test

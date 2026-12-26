@@ -239,6 +239,7 @@
     <string name="own_text">Haptics Studio is a free, open-source app for Mac and Windows. Start from a sound or draw a clip by hand, and feel every change on this phone. Its tutorials go on where these lessons end.</string>
     <string name="send_link">Send the link to your computer</string>
     <string name="open_download">Open the download page</string>
+    <string name="next_word">Next</string>
     <string name="step_of">%1$d of %2$d</string>
     <string name="no_haptics_silent">This device has no haptics, so there is nothing to feel here.</string>
 
@@ -286,9 +287,12 @@
     <string name="hz">%1$d Hz</string>
     <string name="hz_range">%1$d to %2$d Hz</string>
     <string name="ms">%1$d ms</string>
-    <string name="points">Yes, %1$d points</string>
+    <plurals name="points">
+        <item quantity="one">Yes, %1$d point</item>
+        <item quantity="other">Yes, %1$d points</item>
+    </plurals>
     <string name="acceleration">%1$s g</string>
     <string name="count_of">%1$d of %2$d</string>
-    <string name="count_of_unknown">%1$d of %2$d, %3$d unknown</string>
+    <string name="count_of_unknown">%1$d of %2$d (unknown: %3$d)</string>
     <string name="not_revealed">Android does not tell apps which motor is inside. Unknown means the phone gives no value.</string>
 </resources>
