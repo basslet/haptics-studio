@@ -86,7 +86,7 @@ In: `gripDeg`, `turned` (whether the ring was ever turned). Out: `grip`, `steps`
 
 ## PlayLogic
 
-In: `mode`, `lengthMs`, `events`. Out: `commands`.
+In: `mode`, `lengthMs`, `gripDeg` (where the grip stands when the logic is made; 0 when absent), `events`. Out: `commands`.
 
 Events are `[name, atMs]`: `press`, `release`, `cancel`, `activate` (screen reader), `leave`, `ended`. A third number on `press`, `release` and `cancel` is the finger, 1 when absent. A turn is `["turn", atMs, degrees, finger]`: how far the grip moved since the last event, clockwise positive.
 
@@ -96,7 +96,7 @@ Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the be
 - **An empty clip** (`lengthMs` 0) issues nothing.
 - **One-shot.** `press` starts. When the clip is playing and `lengthMs >= 1000`, `press` stops instead; a `release` less than 400 ms after that press starts again, a later one does nothing. No other `release` does anything.
 - **Hold and Loop.** `press` starts; `release` stops a playing clip.
-- **Scroll.** `press` starts nothing; `release` stops a playing clip. The grip's position starts on a step, adds up every turn that counts and stays across presses. A step is every 30 degrees. A turn hits when it reaches or passes a step: forward in `(before, after]`, backward in `[after, before)`. A hit starts the clip, once however many steps the turn passed. A step reached under 50 ms after the last hit stays due: the first counted `turn` at least 50 ms after that hit plays it, once. `release` and `leave` drop a due step.
+- **Scroll.** `press` starts nothing; `release` stops a playing clip. The grip's position starts at `gripDeg`, adds up every turn that counts and stays across presses. A step is at every multiple of 30 degrees. A turn hits when it reaches or passes a step: forward in `(before, after]`, backward in `[after, before)`. A hit starts the clip, once however many steps the turn passed. A step reached under 50 ms after the last hit stays due: the first counted `turn` at least 50 ms after that hit plays it, once. `release` and `leave` drop a due step.
 - **activate** stops a playing clip and starts a stopped one. It does nothing in Scroll and while a finger is down.
 - **leave** stops a playing clip and lets go of the finger, so that its `release` does nothing.
 

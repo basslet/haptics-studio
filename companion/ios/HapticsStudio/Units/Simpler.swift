@@ -47,7 +47,7 @@ nonisolated struct Waveform: Codable, Equatable, Sendable {
 
 /// Takes from a clip what a simpler phone would not play.
 nonisolated enum Simpler {
-  enum Phone: String, Sendable {
+  enum Phone: String, CaseIterable, Sendable {
     case midRange = "mid-range"
     case budget, old
   }

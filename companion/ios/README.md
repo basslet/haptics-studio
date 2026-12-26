@@ -7,7 +7,7 @@
 
 # Haptics Studio iOS Companion App
 
-Sample iOS companion app that pairs with the Haptics Studio desktop application. It auditions haptic clips authored on the desktop on a real iOS device.
+The iOS app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play feels the demo clips in four modes, as designed or like a simpler phone; the screens that connect it to the desktop, and Learn and Settings, are not built yet.
 
 This project is intended as **sample code** demonstrating how to build a companion app for Haptics Studio.
 
@@ -28,7 +28,7 @@ This project is intended as **sample code** demonstrating how to build a compani
 ```bash
 xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudio \
   -destination 'platform=iOS Simulator,name=iPhone 17'
-swift format lint --strict --recursive HapticsStudio HapticsStudioTests
+swift format lint --strict --recursive HapticsStudio HapticsStudioTests HapticsStudioUITests
 ```
 
 The build treats warnings as errors. The app carries the clips of [`companion/shared`](../shared/README.md), the tests its expected results.
@@ -39,7 +39,17 @@ The connection is also tested against the desktop's [test desktop](../../main/RE
 ./test_desktop.sh "iPhone 17"
 ```
 
-CI does not run these tests. A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
+CI does not run these tests. It also does not run the UI tests, which check every state of Play for who stops the clip and for where things are, and save a picture of each state under the name of its [mockup](../../docs/design/mobile-mockups). `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
+
+```bash
+mkdir -p /tmp/shots
+TEST_RUNNER_SHOTS_DIR=/tmp/shots xcodebuild test -project HapticsStudio.xcodeproj -scheme HapticsStudioUI \
+  -destination 'platform=iOS Simulator,name=iPhone 17e'
+```
+
+A debug build takes these launch arguments, so that a picture of a state is the same every time: `-uiTest YES` (haptics and volume as on a phone, `-noHaptics YES` and `-volumeOff YES` for the lack of them), `-testClips YES` (clips of 0 ms, 50 ms and 30 s), `-clip <id>`, `-mode <mode>`, `-elapsedMs <n>` (the clock stands still), `-halt YES`, `-gripDeg <n>`, `-gapMs <n>`, `-simplerPhone <mid-range|budget|old|off>`.
+
+A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
 
 CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lines covered. To check that, add `-resultBundlePath build/test.xcresult` to the test command, then run `./check_coverage.py build/test.xcresult`.
 
@@ -47,21 +57,17 @@ CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lin
 
 | File | Purpose |
 | --- | --- |
-| `HapticsStudioApp.swift` | App entry point. Hosts the `DiscoveryView` and starts the UDP listener on port 9998. |
-| `UDPListener.swift` | Listens for UDP broadcasts from the desktop app to discover available hosts on the local network. |
-| `ProjectViewModel.swift` | Connects to the desktop app over Socket.IO (port 9999, path `/ws`), handles authentication, fetches the current project, and plays clips on demand. |
-| `ClipPlayer.swift` | Wraps `CHHapticEngine` and `AVAudioPlayer` to play `.ahap` patterns alongside their `.wav` audio. |
-| `CacheHelper.swift` | Caches clip audio downloaded from the desktop app in the app's Caches directory. |
+| `HapticsStudioApp.swift` | App entry point. Makes the one `PlayModel` with the demos, and keeps every phone but an unfolded one upright. |
+| `Screens/` | `AppShell` holds the tabs, `PlayScreen` Play. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `RingView` draws the ring, `PressSurface` takes the fingers, `SimplerPhones` keeps the settings of the three simpler phones. |
 | `Units/` | What decides when and what to play or draw: `Shape`, `Ring`, `Dial`, `PlayLogic`, `Simpler`. Pure Swift, described in [`companion/shared`](../shared/README.md). |
 | `Playback/` | `Player` carries out the commands of `PlayLogic` with a `Motor` (`HapticMotor`, Core Haptics) and a `Sound` (`EngineSound`, `AVAudioEngine`). `ClipLibrary` reads the demos and lesson clips from the app bundle. |
-| `Desktop/` | `Desktop` holds the connection to the desktop app as one state, its project, and every clip with its sound, which it hands to `Player`. No screen uses it yet: the sample screens above have their own network code. |
+| `Desktop/` | `Desktop` holds the connection to the desktop app as one state, its project, and every clip with its sound, which it hands to `Player`. No screen uses it yet. |
 | `Core/` | The constants and colours of the design, and lengths and ages in words. |
 | `Localizable.xcstrings` | The String Catalog. |
-| `Views/DiscoveryView.swift` | Root navigation. Lists discovered desktop hosts and falls back to manual IP entry. |
-| `Views/ClipsView.swift` | Displays the project clips received from the desktop and triggers playback. |
+| `Fonts/` | Inter, and its licence. |
 
 ## Network Permissions
 
-The first launch will prompt for **local network** access (`NSLocalNetworkUsageDescription`). This is required to discover the desktop app on the LAN. Receiving the desktop's broadcast on an iPhone also needs an entitlement that Apple grants on request, which the project does not have.
+Finding and reaching the desktop app needs **local network** access (`NSLocalNetworkUsageDescription`), which no screen asks for yet. Receiving the desktop's broadcast on an iPhone also needs an entitlement that Apple grants on request, which the project does not have.
 
 The desktop speaks plain HTTP. `Info.plist` allows that for local connections only (`NSAllowsLocalNetworking`): a name without dots, a `.local` name or an IP address.

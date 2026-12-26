@@ -33,7 +33,9 @@ final class Rig: Motor, Sound {
   var unreadable: Set<String> = []
   var soundStarts = true
 
-  lazy var player = Player(motor: self, sound: self) { [unowned self] ms, then in
+  lazy var player = Player(motor: self, sound: self) { [unowned self] ms, then in after(ms, then) }
+
+  func after(_ ms: Int, _ then: @escaping @MainActor () -> Void) {
     timers.append((now + Double(ms), then))
   }
 
