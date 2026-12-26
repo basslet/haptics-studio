@@ -85,6 +85,7 @@ class PlayModel(
   /** For how long a screen of Learn or Settings takes no tap after it arrived; see `Stage.kt`. */
   var doubleTapMs = 300L
   internal var arrivedAt: Long? = null
+  internal var touchedAt: Long? = null
 
   private var learnPathState by mutableStateOf(emptyList<LearnRoute>())
 

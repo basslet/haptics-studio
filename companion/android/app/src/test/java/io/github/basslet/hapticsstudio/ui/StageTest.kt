@@ -145,6 +145,18 @@ class StageTest {
     }
   }
 
+  @Test
+  fun aTapCountsFromWhenTheFingerTouchedHoweverLateItIsWorkedOff() {
+    model.push(LearnRoute.Step(Lesson.BASICS, 0))
+    model.touchedAt = table.rig.now + model.doubleTapMs - 1
+    table.rig.advance(5000)
+    model.push(amplitude)
+    assertEquals("touched too soon", 1, model.learnPath.size)
+    model.touchedAt = table.rig.now
+    model.push(amplitude)
+    assertEquals(2, model.learnPath.size)
+  }
+
   /** The first screen plays its demo once, whatever Play is set to and whatever it has open. */
   @Test
   fun theFirstScreenPlaysItsDemo() {

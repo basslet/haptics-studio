@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibratorManager
 import android.view.ViewConfiguration
 import androidx.activity.BackEventCompat
@@ -62,14 +63,20 @@ class LearnTest {
 
   private val doubleTap = ViewConfiguration.getDoubleTapTimeout().toLong()
 
-  /** Two real touches at one place of [tag], [apart] ms between them, [across] its width. */
+  /**
+   * Two real touches at one place of [tag], [apart] ms between them, [across] its width. The second
+   * says when it touched, so that a slow machine does not make the two further apart.
+   */
   private fun twice(tag: String, apart: Long, across: Float = 0.5f) {
     val box = Ui.bounds(tag)
     Thread.sleep(doubleTap)
     val x = box.left + box.width() * across
-    Ui.Finger(x, box.exactCenterY()).up()
+    val first = Ui.Finger(x, box.exactCenterY())
+    val lifted = SystemClock.uptimeMillis()
+    first.up()
     Thread.sleep(apart)
-    Ui.Finger(x, box.exactCenterY()).up()
+    val again = if (apart < doubleTap) lifted + apart else SystemClock.uptimeMillis()
+    Ui.Finger(x, box.exactCenterY(), again).up()
     Thread.sleep(1000)
   }
 
@@ -79,7 +86,7 @@ class LearnTest {
         step(1)
         twice("next", apart = 100)
         says("2 of 5")
-        twice("next", apart = doubleTap + 200)
+        twice("next", apart = doubleTap + 1000)
         says("4 of 5")
         Ui.activate("next")
         says("5 of 5")

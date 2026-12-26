@@ -211,14 +211,14 @@ object Ui {
 
   fun bounds(tag: String) = bounds(node(tag))
 
-  /** One finger on the screen. */
-  class Finger(x: Float, y: Float) {
-    private val down = SystemClock.uptimeMillis()
+  /** One finger on the screen, which touched [at] on the clock of the system. */
+  class Finger(x: Float, y: Float, at: Long = SystemClock.uptimeMillis()) {
+    private val down = at
     private var x = x
     private var y = y
 
     init {
-      send(MotionEvent.ACTION_DOWN)
+      send(MotionEvent.ACTION_DOWN, down)
     }
 
     fun move(toX: Float, toY: Float) {
@@ -260,8 +260,8 @@ object Ui {
       }
     }
 
-    private fun send(action: Int) {
-      val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+    private fun send(action: Int, time: Long = SystemClock.uptimeMillis()) {
+      val event = MotionEvent.obtain(down, time, action, x, y, 0)
       event.source = InputDevice.SOURCE_TOUCHSCREEN
       inject(event)
     }

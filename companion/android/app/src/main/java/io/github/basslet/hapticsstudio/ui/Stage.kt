@@ -7,6 +7,11 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import io.github.basslet.hapticsstudio.playback.RenderedClip
 
 // The clips of the first screen, of a lesson step and of the test tap: they play through the same
@@ -61,9 +66,23 @@ internal fun PlayModel.leavePlay() {
 
 // The second of a double tap would press what stands at that place on the screen that just arrived.
 
-/** Whether the screen that shows takes a tap. */
+/**
+ * Whether the screen that shows takes a tap, counted from when the finger touched: a slow phone
+ * works a tap off long after that. A screen reader and a keyboard touch nothing.
+ */
 val PlayModel.takesTap: Boolean
-  get() = arrivedAt?.let { now() - it >= doubleTapMs } != false
+  get() = arrivedAt?.let { (touchedAt ?: now()) - it >= doubleTapMs } != false
+
+/** Says when the finger that taps touched, for as long as it is down. */
+fun Modifier.touchTimes(model: PlayModel) =
+    pointerInput(model) {
+      awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        model.touchedAt = down.uptimeMillis
+        while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+        model.touchedAt = null
+      }
+    }
 
 /** Another screen of Learn or Settings shows. */
 fun PlayModel.arrived() {

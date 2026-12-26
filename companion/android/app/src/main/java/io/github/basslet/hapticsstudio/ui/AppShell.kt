@@ -85,7 +85,7 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
               .focusGroup()
       // The mockups show no tabs on a lesson's steps and on Make your own.
       val overLearn = model.tab == Tab.LEARN && model.learnPath.isNotEmpty()
-      Scaffold(covered, bottomBar = { if (!overLearn) Tabs(model) }) { inside ->
+      Scaffold(covered.touchTimes(model), bottomBar = { if (!overLearn) Tabs(model) }) { inside ->
         // What the shell has left free of the system's bars, a screen must not leave free again.
         Column(Modifier.padding(inside).consumeWindowInsets(inside).fillMaxSize()) {
           when (model.tab) {
@@ -94,13 +94,6 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
             Tab.SETTINGS -> SettingsScreen(model, desktop, showStart)
           }
         }
-      }
-      // Counted from when the screen shows, which a slow phone does later than the tap. What the
-      // shell shows first follows no tap.
-      val shown = remember { booleanArrayOf(false) }
-      LaunchedEffect(model.learnPath, model.settingsPath) {
-        if (shown[0]) model.arrived()
-        shown[0] = true
       }
       if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop, panelFocus)
       Panels(model)
