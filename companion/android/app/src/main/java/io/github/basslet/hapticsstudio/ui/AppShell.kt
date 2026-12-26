@@ -30,8 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -39,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import io.github.basslet.hapticsstudio.R
 import io.github.basslet.hapticsstudio.WIDE_FROM_DP
 import io.github.basslet.hapticsstudio.ui.theme.Card
@@ -95,6 +99,20 @@ private fun Tabs(model: PlayModel) {
   }
 }
 
+/** The system gives a sheet's window the icons of its own light or dark mode. */
+@Composable
+private fun LightIcons() {
+  val view = LocalView.current
+  SideEffect {
+    val sheet = generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()
+    val window = sheet?.window ?: return@SideEffect
+    WindowCompat.getInsetsController(window, view).apply {
+      isAppearanceLightStatusBars = false
+      isAppearanceLightNavigationBars = false
+    }
+  }
+}
+
 /** A tab whose part is still to come. */
 @Composable
 private fun EmptyTab(title: Int, tag: String) {
@@ -117,7 +135,8 @@ private fun Panels(model: PlayModel) {
       // At its full height it ends below the status bar.
       modifier = Modifier.statusBarsPadding(),
   ) {
-    // A window of its own, which needs to be told again.
+    // A window of its own, which needs to be told again, also that the app is dark in light mode.
+    LightIcons()
     val tagged = Modifier.semantics { testTagsAsResourceId = true }
     val close = { model.panel = null }
     when (panel) {

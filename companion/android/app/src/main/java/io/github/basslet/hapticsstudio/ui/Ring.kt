@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -119,7 +120,7 @@ fun DrawScope.ring(ring: Ring, lit: List<Boolean>?, style: RingStyle) {
 /** The ring of one button. Only its drawing is redone with every frame while its clip plays. */
 @Composable
 fun LiveRing(model: PlayModel, on: Trigger, style: RingStyle, modifier: Modifier = Modifier) {
-  val clip = model.clip
+  val clip = model.shownClip(on)
   val settings = model.phones.active
   val mode = model.modeOf(on)
   val ring = remember(clip, settings, mode) { model.ring(on) }
@@ -143,6 +144,9 @@ private fun pressed(model: PlayModel, on: Trigger, touched: Touched) {
   }
 }
 
+/** The keys that press what has the focus. */
+private val PRESS_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
+
 /** The white button. The press starts on touch down; a system cancel is a release. */
 @Composable
 fun PlayButton(
@@ -153,22 +157,33 @@ fun PlayButton(
     line: String,
     name: String? = null,
 ) {
-  var down by remember { mutableStateOf(false) }
+  // The finger that counts; a second one that lifts changes nothing.
+  var down by remember { mutableStateOf<Int?>(null) }
   val empty = (model.clip?.shape?.lengthMs ?: 0) == 0
   val halted = model.halted == on
   val playing = model.playing == on
   // Reduce Motion, which Android calls "remove animations", drops the press.
-  val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down || playing)
+  val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
   val label = name?.let { stringResource(R.string.action_of, action, it) } ?: action
   val touched by
       rememberUpdatedState<(Touched) -> Unit> {
-        if (it !is Touched.Move) down = it is Touched.Down
+        when (it) {
+          is Touched.Down -> down = down ?: it.finger
+          is Touched.Up -> if (down == it.finger) down = null
+          is Touched.Cancel -> if (down == it.finger) down = null
+          is Touched.Move -> Unit
+        }
         pressed(model, on, it)
       }
   Box(
       Modifier.size(diameter)
           .testTag(tag)
+          .keys {
+            val press = it in PRESS_KEYS
+            if (press) model.send(PlayEvent.Activate, on)
+            press
+          }
           .fingers({ it <= 0.5f }) { touched }
           .clearAndSetSemantics {
             testTag = tag

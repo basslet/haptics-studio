@@ -16,6 +16,7 @@ import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.Settings
 import io.github.basslet.hapticsstudio.units.Simpler
+import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -38,7 +39,7 @@ class SimplerPhones(
 
   private val changed =
       mutableStateMapOf<Phone, Settings>().apply {
-        for (phone in Phone.entries) read(key(phone))?.let { put(phone, decode(it)) }
+        for (phone in Phone.entries) read(key(phone))?.let(::decode)?.let { put(phone, it) }
       }
 
   val active: Settings?
@@ -77,16 +78,20 @@ class SimplerPhones(
           .put("high", settings.range.last)
           .toString()
 
-  private fun decode(text: String): Settings {
-    val json = JSONObject(text)
-    return Settings(
-        Method.entries.find { it.name == json.optString("method") },
-        json.getBoolean("fixedStrength"),
-        json.getBoolean("fixedFrequency"),
-        json.getBoolean("emphasis"),
-        json.getInt("low")..json.getInt("high"),
-    )
-  }
+  /** `null`, which means the start values, for what an earlier or later version kept otherwise. */
+  private fun decode(text: String): Settings? =
+      try {
+        val json = JSONObject(text)
+        Settings(
+            Method.entries.find { it.name == json.optString("method") },
+            json.getBoolean("fixedStrength"),
+            json.getBoolean("fixedFrequency"),
+            json.getBoolean("emphasis"),
+            json.getInt("low")..json.getInt("high"),
+        )
+      } catch (_: JSONException) {
+        null
+      }
 
   private companion object {
     const val SELECTED = "simplerPhone"

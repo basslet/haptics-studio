@@ -38,8 +38,13 @@ object PlayCases {
       }
 
   fun play(case: JSONObject) {
-    fields(case, "mode lengthMs events commands")
-    val logic = PlayLogic(DrawCases.mode(case.getString("mode")), case.getInt("lengthMs"))
+    fields(case, "mode lengthMs events commands", optional = "gripDeg")
+    val logic =
+        PlayLogic(
+            DrawCases.mode(case.getString("mode")),
+            case.getInt("lengthMs"),
+            case.optDouble("gripDeg", 0.0),
+        )
     val events = case.getJSONArray("events")
     val commands =
         (0 until events.length()).mapNotNull { i ->

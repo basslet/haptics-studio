@@ -8,11 +8,13 @@
 package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import io.github.basslet.hapticsstudio.ui.theme.Background
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
+import io.github.basslet.hapticsstudio.ui.theme.DisabledText
 import io.github.basslet.hapticsstudio.ui.theme.Ground
 import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
 import io.github.basslet.hapticsstudio.ui.theme.Limit
@@ -43,5 +45,10 @@ class ColorContrastTest {
   fun theLabelsOnWhatIsSelectedAndOnWhatIsTouchedAreReadable() {
     assertReadable(LabelOnSelected, SelectedMode)
     assertReadable(LabelOnSelected, Touch)
+  }
+
+  @Test
+  fun aChoiceThatCannotBeMadeIsReadableToo() {
+    for (ground in listOf(Card, Chip)) assertReadable(DisabledText.compositeOver(ground), ground)
   }
 }

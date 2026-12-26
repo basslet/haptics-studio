@@ -34,10 +34,7 @@ class SystemSoundTest {
   private val audio = Device.context.getSystemService(AudioManager::class.java)
   private val kick = SoundSource("clips/kick.wav", inAssets = true)
 
-  @After
-  fun close() {
-    sound.close()
-  }
+  @After fun close() = sound.close()
 
   /** A 16 bit WAV file of silence. */
   private fun wav(name: String, seconds: Int, rate: Int = 8000, channels: Int = 1): SoundSource {

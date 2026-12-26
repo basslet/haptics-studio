@@ -112,7 +112,7 @@ private fun Small(text: String, modifier: Modifier = Modifier) {
 /** As designed and, when one is on, like the simpler phone. */
 @Composable
 private fun Buttons(model: PlayModel, selected: Phone?) {
-  val line = lengthLine(model)
+  val line = lengthLine(model, counting = false)
   Row(Modifier.fillMaxWidth().background(Chip, RoundedCornerShape(16.dp)).padding(vertical = 8.dp)) {
     val sides = mutableListOf(Trigger.DESIGNED to R.string.as_designed)
     if (selected != null) sides.add(Trigger.SIMPLER to PHONE_NAMES.getValue(selected))

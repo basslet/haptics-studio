@@ -96,13 +96,13 @@ fun rememberWords(): Words {
   }
 }
 
-/** The length and what is missing; it counts by itself while the clip plays. */
+/** The length and what is missing; [counting], it counts by itself while the clip plays. */
 @Composable
-fun lengthLine(model: PlayModel): String {
+fun lengthLine(model: PlayModel, counting: Boolean = true): String {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
   var tick by remember { mutableIntStateOf(0) }
-  val counts = model.lit?.on == Trigger.PLAY && model.playing == Trigger.PLAY && model.frozenMs == null
+  val counts = counting && model.lit?.on == Trigger.PLAY && model.playing == Trigger.PLAY && model.frozenMs == null
   LaunchedEffect(counts) {
     while (counts) {
       delay(100)
@@ -110,7 +110,7 @@ fun lengthLine(model: PlayModel): String {
     }
   }
   val words = rememberWords()
-  return tick.let { model.lengthLine(words, hasSound, volumeZero) }
+  return tick.let { model.lengthLine(words, hasSound, volumeZero, counting) }
 }
 
 @Composable
@@ -140,7 +140,10 @@ private fun Name(model: PlayModel, wide: Boolean) {
   }
 }
 
-/** A sideways drag: [moved] while it goes, [step] by one clip once it went far enough. */
+/**
+ * A sideways drag: [moved] while it goes, [step] by one clip once it went far enough. A drag that
+ * starts upwards or downwards belongs to the page.
+ */
 private fun Modifier.swipe(moved: (Float) -> Unit, step: (Int) -> Unit) =
     pointerInput(Unit) {
       awaitEachGesture {
@@ -150,7 +153,11 @@ private fun Modifier.swipe(moved: (Float) -> Unit, step: (Int) -> Unit) =
         while (true) {
           val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
           far = change.position.x - down.position.x
-          dragged = dragged || abs(far) > viewConfiguration.touchSlop
+          if (!dragged) {
+            val up = abs(change.position.y - down.position.y)
+            if (up > viewConfiguration.touchSlop && up > abs(far)) break
+            dragged = abs(far) > viewConfiguration.touchSlop
+          }
           if (!change.pressed) {
             // A consumed release is the system's cancel.
             if (dragged && !change.isConsumed && abs(far) >= Constants.swipeDistance.dp.toPx()) {

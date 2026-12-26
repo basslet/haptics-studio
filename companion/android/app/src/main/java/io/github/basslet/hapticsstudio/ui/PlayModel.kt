@@ -33,7 +33,7 @@ enum class Trigger { PLAY, DESIGNED, SIMPLER }
 data class ClipSection(val title: String?, val clips: List<RenderedClip>)
 
 /** The ring of a play that started, also for a moment after it ended. */
-data class Lit(val on: Trigger, val startedAt: Long)
+data class Lit(val on: Trigger, val startedAt: Long, val clip: RenderedClip)
 
 /**
  * What the screens show and do. The rules are in the units and in [Player]; this passes on what was
@@ -115,6 +115,9 @@ class PlayModel(
   internal val logics = mutableMapOf<Trigger, PlayLogic>()
   internal var lastHitAt: Long? = null
 
+  /** The clip of the last start, as it was then. */
+  internal var started: RenderedClip? = null
+
   /** Counts the starts, so that the end of an earlier one does not darken the ring. */
   internal var starts = 0
 
@@ -126,7 +129,7 @@ class PlayModel(
 
   init {
     player.simpler = phones.active
-    player.onStarted = { playing?.let { lit = Lit(it, now()) } }
+    player.onStarted = { playing?.let { on -> started?.let { lit = Lit(on, now(), it) } } }
     player.onEnded = ::ended
     player.onCut = ::leave
     ready()
@@ -134,7 +137,9 @@ class PlayModel(
 
   /** Other clips, or the same ones after an edit. */
   fun show(sections: List<ClipSection>, open: String?) {
-    val id = open ?: sections.firstOrNull()?.clips?.firstOrNull()?.id
+    val there = sections.flatMap { it.clips }
+    // A clip that is gone from the list is none.
+    val id = there.find { it.id == open }?.id ?: there.firstOrNull()?.id
     if (id != openId) leave()
     this.sections = sections
     if (id != openId) select(id) else ready()
@@ -200,16 +205,25 @@ class PlayModel(
 
   fun ring(on: Trigger): Ring {
     val empty = Shape(0, emptyList(), emptyList(), emptyList())
-    return Ring(clip?.let { shape(it, on) } ?: empty, modeOf(on))
+    return Ring(shownClip(on)?.let { shape(it, on) } ?: empty, modeOf(on))
   }
+
+  /** While its ring is lit, a play shows the clip it started with, also after an edit. */
+  fun shownClip(on: Trigger): RenderedClip? = lit?.takeIf { it.on == on }?.clip ?: clip
 
   /** The panel's buttons have no ring to drag: in Scroll they play once. */
   fun modeOf(on: Trigger) = if (on != Trigger.PLAY && mode == Mode.SCROLL) Mode.ONESHOT else mode
 
-  /** The length of the open clip, and what is missing of it. */
-  fun lengthLine(words: Words, hasSound: Boolean, volumeZero: Boolean): String {
-    val lengthMs = clip?.shape?.lengthMs ?: 0
-    val elapsed = if (mode == Mode.SCROLL || playing != Trigger.PLAY) null else elapsed(Trigger.PLAY)
+  /**
+   * The length of the open clip, and what is missing of it; while it plays, the time within it, if
+   * the line is [counting].
+   */
+  fun lengthLine(words: Words, hasSound: Boolean, volumeZero: Boolean, counting: Boolean = true): String {
+    val lengthMs = shownClip(Trigger.PLAY)?.shape?.lengthMs ?: 0
+    val counts = counting && mode != Mode.SCROLL && playing == Trigger.PLAY
+    var elapsed = if (counts) elapsed(Trigger.PLAY) else null
+    // A loop counts each turn anew.
+    if (mode == Mode.LOOP && lengthMs > 0) elapsed = elapsed?.rem(lengthMs)
     val length = Length.of(lengthMs, elapsed).text(words)
     return when {
       lengthMs == 0 -> length
@@ -221,7 +235,7 @@ class PlayModel(
 
   /** How long the last bars stay lit after [lit]'s play has ended. */
   internal fun litLeftMs(): Long {
-    val lengthMs = clip?.shape?.lengthMs ?: 0
-    return lengthMs + Constants.minLitMs - (lit?.let { now() - it.startedAt } ?: 0L)
+    val shown = lit ?: return 0
+    return shown.clip.shape.lengthMs + Constants.minLitMs - (now() - shown.startedAt)
   }
 }

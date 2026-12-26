@@ -45,7 +45,7 @@
     <string name="phone_budget">Budget</string>
     <string name="phone_old">Old</string>
     <string name="mid_range_note">Mid-range: this is what your phone does.</string>
-    <string name="simpler_help">Pick a phone to feel what is left of your clip on simpler hardware. You can change each of the three, and your settings are kept.</string>
+    <string name="simpler_help">Pick a phone to feel what is left of your clip on simpler hardware. You can change its settings, and they are kept.</string>
     <string name="as_designed">As designed</string>
     <string name="method">Vibration method</string>
     <string name="method_waveform">Waveform</string>

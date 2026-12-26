@@ -33,13 +33,13 @@ class PictureTest {
     atSize(390, 844) {
       picture("Play-OneShot", "clip" to "mallet", "elapsedMs" to 900)
       picture("Play-Hold", "clip" to "gear", "mode" to "HOLD")
-      picture("Play-Loop", "clip" to "gear", "mode" to "LOOP")
+      picture("Play-Loop", "clip" to "kick", "mode" to "LOOP")
       picture("Play-Scroll", "clip" to "switch", "mode" to "SCROLL")
       picture("Play-Scrolling", "clip" to "switch", "mode" to "SCROLL", "gripDeg" to 330, "gapMs" to 120)
       picture("Play-Clips", "clip" to "kick", open = sheet("clipName"))
       picture("Play-Simpler", "clip" to "mallet", "phone" to "BUDGET")
       picture("Play-NoHaptics", "clip" to "gear", "noHaptics" to true)
-      picture("Play-VolumeOff", "clip" to "gear", "volumeOff" to true)
+      picture("Play-VolumeOff", "clip" to "snow_step", "volumeOff" to true)
       for ((name, clip) in listOf("Short" to "toggle", "Long" to "engine")) {
         picture(name, "testClips" to true, "clip" to clip)
       }
@@ -48,7 +48,12 @@ class PictureTest {
       picture("Long-Playing", "testClips" to true, "clip" to "engine", "elapsedMs" to 12400)
       picture("Long-Stop", "testClips" to true, "clip" to "engine", "elapsedMs" to 12400, "halt" to true)
       picture("Simpler", "clip" to "rowing", open = sheet("simpler"))
-      picture("Simpler-2", "clip" to "rowing", "phone" to "BUDGET", open = sheet("simpler"))
+      picture("Simpler-2", "clip" to "rowing", "phone" to "BUDGET") {
+        sheet("simpler")()
+        // As in the mockup: changed, so that Reset is there.
+        Ui.activate("method.ONOFF")
+        Ui.node("reset")
+      }
       picture("Simpler-Android", "clip" to "rowing", "phone" to "OLD", open = sheet("simpler"))
     }
   }

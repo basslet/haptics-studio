@@ -17,60 +17,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import org.junit.rules.ExternalResource
-
-/** For the tests of the phone's layout: on an unfolded phone they run at the mockups' size. */
-class PhoneScreen : ExternalResource() {
-  private val wide
-    get() = Device.context.resources.configuration.smallestScreenWidthDp >= 600
-
-  private var set = false
-
-  override fun before() {
-    set = wide
-    if (set) {
-      Device.shell("wm density 320")
-      Device.shell("wm size 780x1688")
-      Thread.sleep(1500)
-    }
-  }
-
-  override fun after() {
-    if (set) {
-      Device.shell("wm size reset")
-      Device.shell("wm density reset")
-    }
-  }
-}
-
-/** Turns the device, as a hand would, and puts it back. */
-fun turned(run: () -> Unit) {
-  try {
-    Device.shell("settings put system accelerometer_rotation 0")
-    Device.shell("settings put system user_rotation 1")
-    Thread.sleep(2000)
-    run()
-  } finally {
-    Device.shell("settings put system user_rotation 0")
-    Device.shell("settings put system accelerometer_rotation 1")
-  }
-}
-
-/** A screen of [width] by [height] dp, at the size text is set to. */
-fun atSize(width: Int, height: Int, fontScale: Float = 1f, run: () -> Unit) {
-  try {
-    Device.shell("wm density 320")
-    Device.shell("wm size ${2 * width}x${2 * height}")
-    Device.shell("settings put system font_scale $fontScale")
-    Thread.sleep(1500)
-    run()
-  } finally {
-    Device.shell("settings delete system font_scale")
-    Device.shell("wm size reset")
-    Device.shell("wm density reset")
-    Thread.sleep(1500)
-  }
-}
 
 /** The frames on the screen: inside it, apart from each other, and large enough to touch. */
 class LayoutTest {
@@ -105,7 +51,9 @@ class LayoutTest {
 
   private fun scrollers() = Ui.nodes(fresh = true).filter { it.isScrollable || it.can(on) || it.can(back) }
 
-  private fun forward() = Ui.nodes(fresh = true).firstOrNull { it.can(on) }
+  /** The dial offers the same action, which turns it. */
+  private fun forward() =
+      Ui.nodes(fresh = true).firstOrNull { it.can(on) && it.viewIdResourceName != "dial" }
 
   /** The frames once nothing moves: a panel slides in. */
   private fun still(): List<Item> {
@@ -189,6 +137,24 @@ class LayoutTest {
     }
   }
 
+  /** The words of the dial are drawn whole, in the middle of the ring or else below it. */
+  private fun readout(state: String) {
+    for (tag in listOf("dial.value", "dial.unit")) {
+      val words = Ui.hidden(tag)
+      assertTrue("$state: ${words.text} is cut off", Ui.whole(words))
+      val ring = Ui.bounds("dial")
+      val box = Ui.bounds(words.also { it.refresh() })
+      // The ring is as high as wide; the screen may cut its frame off at the bottom.
+      val side = ring.width()
+      val middle =
+          Rect(
+              ring.left + side / 4, ring.top + side * 3 / 10,
+              ring.right - side / 4, ring.top + side * 7 / 10 + 1)
+      assertTrue("$state: $tag $box on the ring $ring", middle.contains(box) || box.top >= ring.top + side - 1)
+      assertTrue("$state: the ring is $ring", ring.width() >= (160 * Ui.density).toInt() - 1)
+    }
+  }
+
   /** [fits] says that Play does not scroll. */
   private fun everyState(width: Int, height: Int, fontScale: Float = 1f, fits: Boolean = true) =
       atSize(width, height, fontScale) {
@@ -200,13 +166,24 @@ class LayoutTest {
               val play = Ui.bounds("play")
               assertTrue("$size scrolls", scrollers().none { Ui.bounds(it).contains(play) })
             }
+            if (mode == "SCROLL") readout("$size before a turn")
             check("$size $mode")
+          }
+        }
+        for (noHaptics in listOf(false, true)) {
+          val turned = arrayOf("mode" to "SCROLL", "gripDeg" to 330, "gapMs" to 120)
+          Ui.play("clip" to "rain", "noHaptics" to noHaptics, *turned) {
+            readout("$size turned, note $noHaptics")
           }
         }
         Ui.play("phone" to "BUDGET") {
           Ui.activate("simpler")
           Ui.node("phone.OFF")
           check("$size simpler phone")
+          // A changed setting brings Reset.
+          Ui.activate("method.ONOFF")
+          Ui.node("reset")
+          check("$size changed simpler phone")
         }
         if (minOf(width, height) < 600) {
           Ui.play {
@@ -232,6 +209,29 @@ class LayoutTest {
   @Test fun largestTextOnASmallPhone() = everyState(375, 667, 2f, fits = false)
 
   @Test fun largestTextUnfolded() = everyState(841, 701, 2f, fits = false)
+
+  /** Too narrow for the words in any ring: they stand below it, whole, and Play scrolls. */
+  @Test
+  fun wordsThatNoRingHoldsGoBelowIt() =
+      atSize(320, 568, 2f) {
+        Ui.play("clip" to "switch", "mode" to "SCROLL") {
+          readout("320x568 at 2.0")
+          assertTrue(Ui.bounds(Ui.hidden("dial.value")).top >= Ui.bounds("dial").bottom)
+        }
+      }
+
+  @Test
+  fun aDragThatStartsUpwardsScrollsThePageAndKeepsTheClip() =
+      atSize(375, 667, 2f) {
+        Ui.play("clip" to "rain") { activity ->
+          val top = Ui.bounds("clipName").top
+          Ui.swipe("clipName", -50 * Ui.density, -150 * Ui.density)
+          Thread.sleep(1000)
+          assertEquals("rain", Ui.model(activity).clip?.id)
+          val now = Ui.bounds(Ui.node("clipName").also { it.refresh() }).top
+          assertTrue("the page stayed at $now of $top", now < top)
+        }
+      }
 
   @Test
   fun unfoldedTheListStandsBesidePlay() =

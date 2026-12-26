@@ -24,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The model of Play over a recorded motor and sound, and a clock the test moves. */
-private class Table(
+internal class Table(
     clips: List<RenderedClip>,
     volumeZero: Boolean = false,
     unreadable: Set<String> = emptySet(),
@@ -56,7 +56,7 @@ private class Table(
           TextCases, model.player.hasSound.value, model.player.isVolumeZero.value)
 }
 
-private fun three() = listOf(clip("a", 2000), clip("b", 500), clip("c", 500))
+internal fun three() = listOf(clip("a", 2000), clip("b", 500), clip("c", 500))
 
 private val STOPPED = listOf("motor stop a", "sound stop a.wav")
 

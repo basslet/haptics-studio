@@ -45,7 +45,7 @@ internal fun PlayModel.launch(extras: Bundle) {
 /** A state for a picture: nothing runs, and the clock of the ring stands still. */
 private fun PlayModel.stopAt(elapsedMs: Long, halt: Boolean) {
   frozenMs = elapsedMs
-  lit = if (halt) null else Lit(Trigger.PLAY, now() - elapsedMs)
+  lit = if (halt) null else clip?.let { Lit(Trigger.PLAY, now() - elapsedMs, it) }
   playing = Trigger.PLAY.takeIf { !halt }
   halted = Trigger.PLAY.takeIf { halt }
 }

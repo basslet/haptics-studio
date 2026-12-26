@@ -8,7 +8,9 @@
 package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -25,10 +28,20 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -41,18 +54,39 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.R
-import io.github.basslet.hapticsstudio.units.Mode
-import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Chip
+import io.github.basslet.hapticsstudio.ui.theme.DisabledText
 import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
 import io.github.basslet.hapticsstudio.ui.theme.Limit
 import io.github.basslet.hapticsstudio.ui.theme.SelectedMode
 import io.github.basslet.hapticsstudio.ui.theme.TextColor
 import io.github.basslet.hapticsstudio.ui.theme.inter
+import io.github.basslet.hapticsstudio.units.Mode
+import io.github.basslet.hapticsstudio.units.Phone
 
 /** From this text size on, icons make room for the words. */
 @Composable fun largeText() = LocalDensity.current.fontScale >= 1.5f
+
+/**
+ * What a keyboard reaches and presses: a ring shows where the focus is, and [press] takes the keys
+ * it wants, once each time they go down.
+ */
+@Composable
+fun Modifier.keys(press: (Key) -> Boolean): Modifier {
+  var focused by remember { mutableStateOf(false) }
+  val taken = remember { mutableSetOf<Key>() }
+  return onFocusChanged { focused = it.isFocused }
+      .onKeyEvent {
+        when {
+          it.type == KeyEventType.KeyUp -> taken.remove(it.key)
+          it.nativeKeyEvent.repeatCount > 0 -> it.key in taken
+          else -> press(it.key).also { wanted -> if (wanted) taken.add(it.key) }
+        }
+      }
+      .focusable()
+      .then(if (focused) Modifier.border(3.dp, SelectedMode, CircleShape) else Modifier)
+}
 
 /** One of a few, side by side or, where the text is large, in two rows or in one column. */
 @Composable
@@ -85,7 +119,7 @@ fun <T> Segments(
                     when {
                       on -> LabelOnSelected
                       enabled(option) -> TextColor
-                      else -> TextColor.copy(alpha = 0.5f)
+                      else -> DisabledText
                     },
                 softWrap = false)
           }

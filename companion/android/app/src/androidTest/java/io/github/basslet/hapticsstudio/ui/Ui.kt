@@ -10,7 +10,9 @@ package io.github.basslet.hapticsstudio.ui
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
@@ -66,11 +68,11 @@ object Ui {
    * Every node on the screen, in the order a screen reader takes them. [fresh] asks the app for
    * each again, which takes long: what is cached may be from before a panel stopped sliding.
    */
-  fun nodes(fresh: Boolean = false): List<AccessibilityNodeInfo> {
+  fun nodes(fresh: Boolean = false, hidden: Boolean = false): List<AccessibilityNodeInfo> {
     val out = mutableListOf<AccessibilityNodeInfo>()
     fun add(node: AccessibilityNodeInfo) {
       if (fresh) node.refresh()
-      if (node.isVisibleToUser) out.add(node)
+      if (hidden || node.isVisibleToUser) out.add(node)
       for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
     }
     automation.rootInActiveWindow?.let(::add)
@@ -90,6 +92,50 @@ object Ui {
     }
     return found!!
   }
+
+  /** A node that a screen reader skips, too. */
+  fun hidden(tag: String): AccessibilityNodeInfo {
+    var found: AccessibilityNodeInfo? = null
+    Device.until("the node $tag", 10_000) {
+      found = nodes(hidden = true).firstOrNull { it.viewIdResourceName == tag }
+      found != null
+    }
+    return found!!
+  }
+
+  /** Whether every letter of the text of [node] is drawn, and no word is broken. */
+  fun whole(node: AccessibilityNodeInfo): Boolean {
+    node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
+    Thread.sleep(500)
+    node.refresh()
+    val text = node.text.toString()
+    val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
+    val range =
+        Bundle().apply {
+          putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 0)
+          putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, text.length)
+        }
+    check(node.refreshWithExtraData(key, range)) { "no places of $text" }
+    @Suppress("DEPRECATION")
+    val letters = node.extras.getParcelableArray(key)!!.map { it as RectF? }
+    val tallest = letters.maxOf { it?.height() ?: 0f }
+    return Regex("\\S+").findAll(text).all { word ->
+      val boxes = word.range.map { letters[it] }
+      boxes.all { it != null && it.height() > 0.9 * tallest && it.top == boxes.first()?.top }
+    }
+  }
+
+  /** The keyboard goes from control to control until it is on [tag]. */
+  fun tabTo(tag: String) {
+    repeat(20) {
+      Device.shell("input keyevent KEYCODE_TAB")
+      Thread.sleep(200)
+      if (find(tag)?.also { it.refresh() }?.isFocused == true) return
+    }
+    error("the keyboard does not reach $tag")
+  }
+
+  fun screen(): Bitmap = automation.takeScreenshot()
 
   fun gone(tag: String) = Device.until("$tag to go") { find(tag) == null }
 
@@ -143,12 +189,46 @@ object Ui {
 
     fun cancel() = send(MotionEvent.ACTION_CANCEL)
 
+    /** A second finger touches [otherX], [otherY] and lifts again while this one stays. */
+    fun second(otherX: Float, otherY: Float) {
+      val fingers =
+          Array(2) { i ->
+            MotionEvent.PointerProperties().apply {
+              id = i
+              toolType = MotionEvent.TOOL_TYPE_FINGER
+            }
+          }
+      val places =
+          arrayOf(x to y, otherX to otherY)
+              .map { (atX, atY) ->
+                MotionEvent.PointerCoords().apply {
+                  this.x = atX
+                  this.y = atY
+                  pressure = 1f
+                  size = 1f
+                }
+              }
+              .toTypedArray()
+      for (action in listOf(MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP)) {
+        inject(
+            MotionEvent.obtain(
+                down, SystemClock.uptimeMillis(),
+                action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, fingers, places,
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0))
+      }
+    }
+
     private fun send(action: Int) {
       val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
       event.source = InputDevice.SOURCE_TOUCHSCREEN
-      automation.injectInputEvent(event, true)
-      event.recycle()
+      inject(event)
     }
+  }
+
+  private fun inject(event: MotionEvent) {
+    val action = MotionEvent.actionToString(event.action)
+    check(automation.injectInputEvent(event, true)) { "the system did not take $action" }
+    event.recycle()
   }
 
   /** The frame of a node that has stopped moving: a panel slides in. */
@@ -169,10 +249,10 @@ object Ui {
 
   fun tap(tag: String) = touch(tag).up()
 
-  fun swipe(tag: String, dx: Float) {
+  fun swipe(tag: String, dx: Float, dy: Float = 0f) {
     val box = bounds(tag)
     val finger = Finger(box.exactCenterX(), box.exactCenterY())
-    for (step in 1..10) finger.move(box.exactCenterX() + dx * step / 10, box.exactCenterY())
+    for (step in 1..10) finger.move(box.exactCenterX() + dx * step / 10, box.exactCenterY() + dy * step / 10)
     finger.up()
   }
 

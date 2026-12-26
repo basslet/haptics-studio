@@ -16,6 +16,9 @@ val Ground = Color(0xFF272727)
 val TextColor = Color(0xFFE4E6EB)
 val DimText = Color(0xFFA9ACB2)
 
+/** A choice that cannot be made. */
+val DisabledText = DimText
+
 /** What you touch. */
 val Touch = Color(0xFFFFFFFF)
 

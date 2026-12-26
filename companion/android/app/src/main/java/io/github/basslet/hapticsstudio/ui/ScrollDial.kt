@@ -8,10 +8,9 @@
 package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,18 +27,24 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.R
 import io.github.basslet.hapticsstudio.units.Dial
 import io.github.basslet.hapticsstudio.units.PlayEvent
@@ -59,8 +65,9 @@ import kotlin.math.sin
  * Scroll: white moves out to the grip on the ring, and the middle reads out the time between hits.
  * The grip moves by what the finger moved.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun ScrollDial(model: PlayModel, side: Dp) {
+fun ScrollDial(model: PlayModel, side: Dp, most: Dp) {
   val dial = Dial.from(model.gripDeg, model.turned)
   val clip = model.clip
   val settings = model.phones.active
@@ -84,30 +91,72 @@ fun ScrollDial(model: PlayModel, side: Dp) {
   // Where each finger was last.
   val angles = remember { mutableMapOf<Int, Double>() }
   val touched by rememberUpdatedState<(Touched) -> Unit> { touched(model, angles, it) }
-  Box(
-      Modifier.size(side)
-          .fingers({ it in 0.3f..0.5f }) { touched }
-          .clearAndSetSemantics {
-            testTag = "dial"
-            contentDescription = ring
-            stateDescription = "$value $unit"
-            // Always in the middle, so that a screen reader can turn either way without end.
-            progressBarRangeInfo = ProgressBarRangeInfo(0f, -1f..1f, 1)
-            setProgress {
-              model.adjust(it.sign.toInt())
-              it != 0f
+  Readout(side, most, value, unit) { size ->
+    Canvas(
+        Modifier.size(size)
+            .keys {
+              val steps = if (it == Key.DirectionLeft) -1 else if (it == Key.DirectionRight) 1 else 0
+              if (steps != 0) model.adjust(steps)
+              steps != 0
             }
-          },
-      contentAlignment = Alignment.Center,
-  ) {
-    Canvas(Modifier.fillMaxSize()) { dial(dial, colour) }
-    Column(
-        Modifier.size(side * 0.5f, side * 0.4f),
-        Arrangement.Center,
-        Alignment.CenterHorizontally,
-    ) {
-      Text(value, style = inter(34, FontWeight.SemiBold).tabular, color = Touch, textAlign = TextAlign.Center)
-      Text(unit, style = inter(15), color = DimText, textAlign = TextAlign.Center)
+            .fingers({ it in 0.3f..0.5f }) { touched }
+            .clearAndSetSemantics {
+              testTag = "dial"
+              contentDescription = ring
+              stateDescription = "$value $unit"
+              // Always in the middle, so that a screen reader can turn either way without end.
+              progressBarRangeInfo = ProgressBarRangeInfo(0f, -1f..1f, 1)
+              setProgress {
+                model.adjust(it.sign.toInt())
+                it != 0f
+              }
+            }) {
+          dial(dial, colour)
+        }
+  }
+}
+
+/**
+ * The dial with its two lines, in the middle of the ring. Where they do not fit there the ring grows,
+ * to [most] at the widest; where that is not enough they go below it.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Readout(
+    side: Dp,
+    most: Dp,
+    value: String,
+    unit: String,
+    ring: @Composable (Dp) -> Unit,
+) {
+  SubcomposeLayout { constraints ->
+    val words =
+        subcompose("words") {
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // The dial says both.
+                fun line(tag: String) =
+                    Modifier.fillMaxWidth().testTag(tag).semantics { invisibleToUser() }
+                Text(value, line("dial.value"), Touch, style = inter(34, FontWeight.SemiBold).tabular, textAlign = TextAlign.Center)
+                Text(unit, line("dial.unit"), DimText, style = inter(15), textAlign = TextAlign.Center)
+              }
+            }
+            .single()
+    fun fits(ringPx: Int) =
+        words.minIntrinsicWidth(Constraints.Infinity) <= ringPx / 2 &&
+            words.minIntrinsicHeight(ringPx / 2) <= ringPx * 2 / 5
+    val widest = most.roundToPx()
+    val inside =
+        generateSequence(side) { it + 8.dp }.map { it.roundToPx() }.takeWhile { it <= widest }.firstOrNull(::fits)
+    val below = if (inside != null) null else words.measure(Constraints.fixedWidth(widest))
+    val dial =
+        inside
+            ?: minOf(widest, maxOf(SMALLEST_RING.roundToPx(), constraints.minHeight - below!!.height))
+    val drawn = subcompose("ring") { ring(dial.toDp()) }.single().measure(Constraints.fixed(dial, dial))
+    val middle = below ?: words.measure(Constraints.fixedWidth(dial / 2))
+    val width = if (below == null) dial else widest
+    layout(width, if (below == null) dial else dial + below.height) {
+      drawn.place((width - dial) / 2, 0)
+      middle.place((width - middle.width) / 2, if (below == null) (dial - middle.height) / 2 else dial)
     }
   }
 }

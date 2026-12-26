@@ -7,7 +7,10 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import io.github.basslet.hapticsstudio.playback.Device
+import io.github.basslet.hapticsstudio.ui.theme.SelectedMode
 import io.github.basslet.hapticsstudio.units.Mode
 import kotlin.math.cos
 import kotlin.math.sin
@@ -72,6 +75,52 @@ class PlayScreenTest {
       }
     }
   }
+
+  /** A screen reader speaks each change, over the clip. */
+  @Test
+  fun theStateOfTheButtonStaysWhileTheClipPlays() =
+      Ui.play("testClips" to true, "clip" to "engine") {
+        Ui.activate("play")
+        until("a start") { Ui.model(it).playing == Trigger.PLAY }
+        Ui.reads("play", "Stop")
+        val state = { Ui.node("play").also { it.refresh() }.stateDescription.toString() }
+        val first = state()
+        until("the line to count") { Ui.node("length").also { it.refresh() }.text.contains(" of ") }
+        Thread.sleep(1200)
+        assertEquals(first, state())
+      }
+
+  @Test
+  fun aKeyboardReachesThePlayButtonAndPressesIt() =
+      Ui.play("clip" to "rain", "mode" to "LOOP") { activity ->
+        val model = Ui.model(activity)
+        // Just inside the button's edge, at its top.
+        val edge = {
+          Thread.sleep(500)
+          val frame = Ui.bounds("play")
+          Ui.screen().getPixel(frame.centerX(), frame.top + (1.5f * Ui.density).toInt())
+        }
+        assertEquals(Color.WHITE, edge())
+        Ui.tabTo("play")
+        assertEquals("no ring around what has the focus", SelectedMode.toArgb(), edge())
+        for (key in listOf("ENTER", "DPAD_CENTER")) {
+          Device.shell("input keyevent KEYCODE_$key")
+          until("$key to start") { model.playing == Trigger.PLAY }
+          Device.shell("input keyevent KEYCODE_SPACE")
+          until("Space to stop") { model.playing == null }
+        }
+      }
+
+  @Test
+  fun aKeyboardTurnsTheRingWithTheArrows() =
+      Ui.play("clip" to "switch", "mode" to "SCROLL") { activity ->
+        val model = Ui.model(activity)
+        Ui.tabTo("dial")
+        Device.shell("input keyevent KEYCODE_DPAD_RIGHT")
+        until("a step on") { model.gripDeg == 120.0 }
+        Device.shell("input keyevent KEYCODE_DPAD_LEFT")
+        until("a step back") { model.gripDeg == 90.0 }
+      }
 
   @Test
   fun theModesAreChosenOnPlay() =
@@ -156,7 +205,8 @@ class PlayScreenTest {
         Ui.node("row.gear")
         Device.shell("input keyevent KEYCODE_BACK")
         Ui.gone("row.gear")
-        assertNull(model.panel)
+        // The sheet leaves the screen before it is marked as closed.
+        until("no panel") { model.panel == null }
         Ui.tap("clipName")
         Ui.activate("row.gear")
         until("Gear") { model.clip?.id == "gear" && model.panel == null }

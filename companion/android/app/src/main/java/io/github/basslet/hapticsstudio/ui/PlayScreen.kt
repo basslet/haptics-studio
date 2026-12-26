@@ -69,7 +69,8 @@ fun PlayScreen(model: PlayModel, wide: Boolean) {
 
 @Composable
 private fun PlayColumn(model: PlayModel, wide: Boolean, modifier: Modifier) {
-  val line = lengthLine(model)
+  // Without the running time: a screen reader speaks every change of the button's state.
+  val line = lengthLine(model, counting = false)
   BoxWithConstraints(modifier.fillMaxSize()) {
     // The ring gives way first; only where the text alone does not fit does Play scroll.
     RingGivesWay(
@@ -108,8 +109,10 @@ private fun RingGivesWay(
     val bottoms = bottom.map { it.measure(free) }
     val taken = tops.sumOf { it.height } + bottoms.sumOf { it.height }
     val left = maxOf(SMALLEST_RING.roundToPx(), viewport.roundToPx() - taken)
-    val rings = middle.map { it.measure(Constraints.fixed(width, left)) }
-    layout(width, taken + left) {
+    // At least what is left; a ring with words below it takes more.
+    val rings = middle.map { it.measure(Constraints(width, width, left)) }
+    val height = taken + rings.sumOf { it.height }
+    layout(width, height) {
       var y = 0
       for (part in tops + rings + bottoms) {
         part.place((width - part.width) / 2, y)
@@ -120,14 +123,15 @@ private fun RingGivesWay(
 }
 
 /** Below this the ring cannot be dragged: its band would be narrower than a finger. */
-private val SMALLEST_RING = 160.dp
+internal val SMALLEST_RING = 160.dp
 
 /** The ring and, in its middle, what is pressed. */
 @Composable
 private fun RingArea(model: PlayModel, line: String) {
-  BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
-    val side = minOf(maxWidth - 26.dp, maxHeight)
-    if (model.mode == Mode.SCROLL) ScrollDial(model, side)
+  BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
+    val most = maxWidth - 26.dp
+    val side = minOf(most, minHeight)
+    if (model.mode == Mode.SCROLL) ScrollDial(model, side, most)
     else {
       LiveRing(model, Trigger.PLAY, RingStyle.LARGE, Modifier.size(side))
       PlayButton(model, Trigger.PLAY, side * (170 / 364f), "play", line)
