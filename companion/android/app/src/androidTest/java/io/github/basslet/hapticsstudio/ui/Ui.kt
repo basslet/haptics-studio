@@ -161,9 +161,16 @@ object Ui {
         find(tag)?.let(::words)?.contains(expected) == true
       }
 
-  /** As a screen reader activates it. */
-  fun activate(tag: String) =
-      check(node(tag).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "no action on $tag" }
+  /**
+   * As a screen reader activates it. The node is asked for again: a cached one may be of a panel or
+   * screen that is gone, and takes the action without doing anything.
+   */
+  fun activate(tag: String) {
+    node(tag)
+    Device.until("an action on $tag", 10_000) {
+      find(tag)?.takeIf { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
+  }
 
   /** As a screen reader turns an adjustable control. */
   fun adjust(tag: String, to: Float) {

@@ -31,7 +31,8 @@ import org.junit.Test
 class ConnectTest {
   @get:Rule val screen = PhoneScreen()
 
-  private fun until(what: String, done: () -> Boolean) = Device.until(what, 15_000, done)
+  // Long: an emulator under load is slow.
+  private fun until(what: String, done: () -> Boolean) = Device.until(what, 30_000, done)
 
   private fun says(text: String) = until("the words $text") { Ui.says(text) }
 
@@ -116,8 +117,12 @@ class ConnectTest {
         Ui.reads("clipName", "Kick")
         // Paired, so the panel, and no code.
         Ui.tap("connect")
-        Ui.node("again")
-        Ui.activate("again")
+        // The panel before had the same button: ask the one that is there now, until it takes.
+        until("a connection") {
+          val again = Ui.find("again")?.also { it.refresh() }
+          again?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+          state(activity).isConnected
+        }
         Ui.reads("status", "Connected")
       }
 

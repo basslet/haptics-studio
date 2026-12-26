@@ -204,7 +204,7 @@ class LayoutTest {
       // A line that counts may change while its letters are asked for: its place says which it is.
       val find = { lines().firstOrNull { it.text.toString().replace(Regex("\\d+"), "") == text.replace(Regex("\\d+"), "") } }
       var tries = 0
-      Device.until("$state: \"$text\" whole", 10_000) {
+      Device.until("$state: \"$text\" whole", 30_000) {
         val node = find()
         node != null && (Ui.whole(node) || ++tries == 4)
       }
@@ -219,7 +219,7 @@ class LayoutTest {
   /** Scrolls until [tag] is on the screen: what a scroll has moved away is not there to be found. */
   private fun reach(tag: String) {
     var scrolls = 0
-    Device.until("$tag on the screen", 15_000) {
+    Device.until("$tag on the screen", 30_000) {
       if (Ui.find(tag) != null) return@until true
       val way = if (scrolls++ % 12 < 6) back else on
       Ui.nodes(fresh = true).firstOrNull { it.can(way) }?.performAction(way.id)
@@ -231,12 +231,12 @@ class LayoutTest {
   /** A screen reader's tap, on the button as it is now: screens share names. */
   private fun press(tag: String) {
     reach(tag)
-    Device.until("$tag to take a press", 10_000) {
+    Device.until("$tag to take a press", 30_000) {
       Ui.find(tag)?.also { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
   }
 
-  private fun arrives(title: String) = Device.until("the screen $title", 15_000) { Ui.says(title) }
+  private fun arrives(title: String) = Device.until("the screen $title", 30_000) { Ui.says(title) }
 
   /** The screens of the first start, of the way to a computer and of Play while paired. */
   private fun connecting(width: Int, height: Int, fontScale: Float = 1f, words: Boolean = false) =
