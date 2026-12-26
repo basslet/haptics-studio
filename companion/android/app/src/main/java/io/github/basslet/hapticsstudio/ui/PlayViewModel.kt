@@ -28,6 +28,8 @@ class PlayViewModel(application: Application) : AndroidViewModel(application) {
   private val preferences = application.getSharedPreferences("play", Context.MODE_PRIVATE)
   private val main = Handler(Looper.getMainLooper())
 
+  private val app = application.getSharedPreferences("app", Context.MODE_PRIVATE)
+
   val model =
       PlayModel(
           Player(SystemMotor(application), sound),
@@ -39,6 +41,12 @@ class PlayViewModel(application: Application) : AndroidViewModel(application) {
       ) { ms, then ->
         main.postDelayed(then, ms.toLong())
       }
+
+  val welcome =
+      Welcome(
+          app.all["welcomed"] as? Boolean ?: false,
+          { app.edit { putBoolean("welcomed", true) } },
+          model)
 
   override fun onCleared() {
     model.player.close()

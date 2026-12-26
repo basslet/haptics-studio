@@ -12,12 +12,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import io.github.basslet.hapticsstudio.R
 import io.github.basslet.hapticsstudio.units.PlayEvent
@@ -55,6 +59,7 @@ import io.github.basslet.hapticsstudio.ui.theme.Hues
 import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
 import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
 import io.github.basslet.hapticsstudio.ui.theme.Touch
+import io.github.basslet.hapticsstudio.ui.theme.inter
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -75,6 +80,8 @@ data class RingStyle(
 ) {
   companion object {
     val LARGE = RingStyle(106 / 364f, 52 / 364f, 11 / 364f, 4.5f / 364, 3 / 364f)
+    /** The ring of the first start, larger than the screen. */
+    val START = RingStyle(0.35f, 0.2f, 20 / 600f, 8 / 600f, 5 / 600f)
     val PANEL = RingStyle(46 / 156f, 20 / 156f, 5 / 156f, 2.8f / 156, 3 / 156f)
     val ROW = RingStyle(0.23f, 0.2f, 0.05f, 1.9f / 44, 3 / 44f, group = 2)
   }
@@ -130,6 +137,7 @@ fun LiveRing(model: PlayModel, on: Trigger, style: RingStyle, modifier: Modifier
     while (running) withFrameNanos { frame = it }
   }
   Canvas(modifier.clearAndSetSemantics {}) {
+    model.ringDraws++
     // Read while drawing, so that a frame redraws the ring and composes nothing.
     frame.let { ring(ring, model.elapsed(on)?.let(ring::lit), style) }
   }
@@ -156,6 +164,8 @@ fun PlayButton(
     tag: String,
     line: String,
     name: String? = null,
+    /** A word on the button in place of the triangle. */
+    caption: String? = null,
 ) {
   // The finger that counts; a second one that lifts changes nothing.
   var down by remember { mutableStateOf<Int?>(null) }
@@ -165,7 +175,7 @@ fun PlayButton(
   // Reduce Motion, which Android calls "remove animations", drops the press.
   val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
-  val label = name?.let { stringResource(R.string.action_of, action, it) } ?: action
+  val label = (name ?: caption)?.let { stringResource(R.string.action_of, action, it) } ?: action
   val touched by
       rememberUpdatedState<(Touched) -> Unit> {
         when (it) {
@@ -199,11 +209,26 @@ fun PlayButton(
           .background(if (empty) Chip else Touch, CircleShape),
       contentAlignment = Alignment.Center,
   ) {
+    ButtonFace(caption.takeIf { !halted }, halted, empty, diameter)
+  }
+}
+
+/** The triangle or the square on the button, or a word in their place. */
+@Composable
+private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diameter: Dp) {
+  val color = if (empty) DimText else LabelOnSelected
+  if (caption != null) {
+    Text(
+        caption,
+        Modifier.padding(horizontal = diameter * 0.12f),
+        style = inter(20, FontWeight.SemiBold),
+        color = color,
+        textAlign = TextAlign.Center)
+  } else {
     Icon(
         if (halted) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
         null,
         Modifier.fillMaxSize(if (halted) 0.4f else 0.52f),
-        if (empty) DimText else LabelOnSelected,
-    )
+        color)
   }
 }

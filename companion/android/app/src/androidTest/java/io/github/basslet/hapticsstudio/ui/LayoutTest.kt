@@ -194,6 +194,135 @@ class LayoutTest {
         }
       }
 
+  /** Every letter of every line, each scrolled to. */
+  private fun wholeWords(state: String) {
+    fun lines() = Ui.nodes(hidden = true).filter { !it.text.isNullOrEmpty() && !it.isEditable }
+    // A clip's name is as long as it is: the made-up ones, with "_", stand for any.
+    val shown = still().map { it.frame }
+    val texts = lines().filter { Ui.bounds(it) in shown }.map { it.text.toString() }
+    for (text in texts.filterNot { '_' in it }) {
+      // A line that counts may change while its letters are asked for: its place says which it is.
+      val find = { lines().firstOrNull { it.text.toString().replace(Regex("\\d+"), "") == text.replace(Regex("\\d+"), "") } }
+      var tries = 0
+      Device.until("$state: \"$text\" whole", 10_000) {
+        val node = find()
+        node != null && (Ui.whole(node) || ++tries == 4)
+      }
+      assertTrue("$state: \"$text\" is cut off or broken", tries < 4)
+    }
+  }
+
+  private fun screen(state: String, words: Boolean) {
+    if (words) wholeWords(state) else check(state)
+  }
+
+  /** Scrolls until [tag] is on the screen: what a scroll has moved away is not there to be found. */
+  private fun reach(tag: String) {
+    var scrolls = 0
+    Device.until("$tag on the screen", 15_000) {
+      if (Ui.find(tag) != null) return@until true
+      val way = if (scrolls++ % 12 < 6) back else on
+      Ui.nodes(fresh = true).firstOrNull { it.can(way) }?.performAction(way.id)
+      Thread.sleep(300)
+      false
+    }
+  }
+
+  /** A screen reader's tap, on the button as it is now: screens share names. */
+  private fun press(tag: String) {
+    reach(tag)
+    Device.until("$tag to take a press", 10_000) {
+      Ui.find(tag)?.also { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
+  }
+
+  private fun arrives(title: String) = Device.until("the screen $title", 15_000) { Ui.says(title) }
+
+  /** The screens of the first start, of the way to a computer and of Play while paired. */
+  private fun connecting(width: Int, height: Int, fontScale: Float = 1f, words: Boolean = false) =
+      atSize(width, height, fontScale) {
+        val size = "${width}x$height at $fontScale"
+        Ui.play("welcomed" to false, "volumeOff" to true) {
+          screen("$size first start", words)
+          press("welcome.next")
+          arrives("Feel your clips while you edit")
+          screen("$size choice", words)
+        }
+        Ui.play("desktop" to "new") {
+          press("connect")
+          arrives("Find your computer")
+          screen("$size intro", words)
+          press("continue")
+          arrives("Your computer")
+          screen("$size found", words)
+          press("computer.MacBook Pro")
+          arrives("Enter the code")
+          screen("$size code", words)
+          press("back")
+          press("type")
+          Ui.node("address")
+          press("submit")
+          reach("problem")
+          screen("$size address", words)
+        }
+        for ((desktop, tag) in listOf("nothing" to "lookAgain", "refused" to "openSettings", "unreachable" to "tryAgain")) {
+          Ui.play("desktop" to desktop) {
+            press("connect")
+            press("continue")
+            if (desktop != "nothing") press("computer.MacBook Pro")
+            reach(tag)
+            screen("$size $desktop", words)
+          }
+        }
+        for (desktop in listOf("older", "lost", "empty", "noclips")) {
+          Ui.play("desktop" to desktop) {
+            Ui.reads("connect", "MacBook Pro")
+            if (desktop == "lost") {
+              reach("note")
+            }
+            screen("$size $desktop", words)
+          }
+        }
+        Ui.play("desktop" to "paired") {
+          Ui.reads("connect", "MacBook Pro")
+          Ui.reads("length", "updated")
+          screen("$size paired", words)
+          press("connect")
+          Ui.node("panel")
+          screen("$size panel", words)
+          press("done")
+          Ui.gone("panel")
+          press("tab.settings")
+          Ui.node("computer")
+          screen("$size settings", words)
+          if (minOf(width, height) < 600) {
+            press("tab.play")
+            press("clipName")
+            Ui.node("row.drawer_open")
+            screen("$size project's list", words)
+          }
+        }
+      }
+
+  @Test fun connectingSmallPhone() = connecting(375, 667)
+
+  @Test fun connectingAsThePictures() = connecting(390, 844)
+
+  @Test fun connectingDuoFolded() = connecting(466, 678)
+
+  @Test fun connectingDuoUnfolded() = connecting(951, 669)
+
+  @Test fun connectingUnfolded() = connecting(841, 701)
+
+  @Test fun connectingNarrowWithLargestText() = connecting(320, 568, 2f)
+
+  @Test fun connectingSmallPhoneWithLargestText() = connecting(375, 667, 2f)
+
+  // Where a word breaks depends on the width alone: on a screen so tall nothing has to scroll.
+  @Test fun wordsAreWholeAtTheLargestTextOnANarrowScreen() = connecting(320, 1800, 2f, words = true)
+
+  @Test fun wordsAreWholeAtTheLargestTextOnASmallPhone() = connecting(375, 1800, 2f, words = true)
+
   @Test fun smallPhone() = everyState(375, 667)
 
   @Test fun thePictures() = everyState(390, 844)

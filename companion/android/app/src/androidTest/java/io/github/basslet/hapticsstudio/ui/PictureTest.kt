@@ -58,6 +58,70 @@ class PictureTest {
     }
   }
 
+  private fun wayIn(vararg then: String): () -> Unit = {
+    Ui.activate("connect")
+    then.forEach(Ui::activate)
+  }
+
+  private fun arrived(tag: String, first: () -> Unit = {}): () -> Unit = {
+    first()
+    Ui.node(tag)
+  }
+
+  @Test
+  fun firstStartAndConnecting() {
+    Device.shell("mkdir -p $FOLDER")
+    atSize(390, 844) {
+      picture("Start", "welcomed" to false)
+      picture("Start-VolumeOff", "welcomed" to false, "volumeOff" to true)
+      picture("Start-Pressed", "welcomed" to false) {
+        Ui.activate("play")
+        Ui.reads("welcome.next", "Continue")
+      }
+      picture("Start-Choose", "welcomed" to false, open = arrived("welcome.demos") { Ui.activate("welcome.next") })
+      picture("Connect-IntroAndroid", open = arrived("continue", wayIn()))
+      picture("Connect-Find", open = arrived("computer.MacBook Pro", wayIn("continue")))
+      picture("Connect-None", "desktop" to "nothing", open = arrived("lookAgain", wayIn("continue")))
+      picture("Connect-Code") {
+        wayIn("continue", "computer.MacBook Pro")()
+        Ui.node("code")
+        Device.shell("input text 4827")
+      }
+      picture("Connect-Address") {
+        wayIn("continue", "type")()
+        Ui.node("address")
+        Device.shell("input text 192.168.1.20")
+      }
+      picture("Connect-Refused", "desktop" to "refused", open = arrived("openSettings", wayIn("continue", "computer.MacBook Pro")))
+    }
+  }
+
+  @Test
+  fun pairedPlay() {
+    Device.shell("mkdir -p $FOLDER")
+    val there = { Ui.reads("length", "updated") }
+    atSize(390, 844) {
+      picture("Paired-Play", "desktop" to "paired", open = there)
+      picture("Paired-Clips", "desktop" to "paired") {
+        there()
+        sheet("clipName")()
+      }
+      picture("Paired-Link", "desktop" to "paired") {
+        there()
+        Ui.activate("connect")
+        Ui.node("panel")
+      }
+      picture("Paired-Empty", "desktop" to "empty", open = { Ui.reads("length", "no haptics yet") })
+      picture("Paired-Old", "desktop" to "older", open = there)
+      picture("Paired-Lost", "desktop" to "lost", open = arrived("note"))
+      picture("Paired-LinkLost", "desktop" to "lost") {
+        Ui.node("note")
+        Ui.activate("connect")
+        Ui.node("panel")
+      }
+    }
+  }
+
   @Test
   fun unfolded() {
     Device.shell("mkdir -p $FOLDER")

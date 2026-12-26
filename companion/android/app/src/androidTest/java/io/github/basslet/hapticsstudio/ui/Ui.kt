@@ -35,17 +35,20 @@ object Ui {
             serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
       }
 
-  /** Starts Play with the launch arguments of debug builds, after nothing was kept. */
+  /**
+   * Starts Play with the launch arguments of debug builds, after nothing was kept and with the
+   * first start over, unless `welcomed` says otherwise.
+   */
   fun play(
       vararg extras: Pair<String, Any>,
       keep: Boolean = false,
       run: (ActivityScenario<MainActivity>) -> Unit,
   ) {
-    if (!keep) {
-      Device.context.getSharedPreferences("play", Context.MODE_PRIVATE).edit().clear().commit()
-    }
+    if (!keep) forget()
     val intent = Intent(Device.context, MainActivity::class.java).putExtra("uiTest", true)
-    for ((name, value) in extras) {
+    val all = extras.toMutableList()
+    if (all.none { it.first == "welcomed" }) all.add("welcomed" to true)
+    for ((name, value) in all) {
       when (value) {
         is Boolean -> intent.putExtra(name, value)
         is Int -> intent.putExtra(name, value)
@@ -53,8 +56,15 @@ object Ui {
       }
     }
     ActivityScenario.launch<MainActivity>(intent).use {
-      node("tab.play")
+      node(if (("welcomed" to false) in all) "welcome.next" else "tab.play")
       run(it)
+    }
+  }
+
+  /** As after installing. */
+  fun forget() {
+    for (name in listOf("play", "app", "computer")) {
+      Device.context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
     }
   }
 

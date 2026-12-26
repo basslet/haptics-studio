@@ -17,8 +17,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import io.github.basslet.hapticsstudio.desktop.DesktopModel
 import io.github.basslet.hapticsstudio.ui.AppShell
 import io.github.basslet.hapticsstudio.ui.PlayViewModel
+import io.github.basslet.hapticsstudio.ui.StartScreens
 import io.github.basslet.hapticsstudio.ui.launch
 import io.github.basslet.hapticsstudio.ui.leave
 import io.github.basslet.hapticsstudio.ui.theme.HapticsStudioTheme
@@ -28,6 +30,7 @@ const val WIDE_FROM_DP = 600
 
 class MainActivity : ComponentActivity() {
   private val play: PlayViewModel by viewModels()
+  private val link: DesktopModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -37,8 +40,21 @@ class MainActivity : ComponentActivity() {
     upright()
     val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val extras = intent.extras
-    if (savedInstanceState == null && debuggable && extras != null) play.model.launch(extras)
-    setContent { HapticsStudioTheme { AppShell(play.model) } }
+    val pairing = link.join(play.model)
+    if (savedInstanceState == null && debuggable && extras != null) {
+      // Before the other arguments, which may open a clip.
+      if (extras.getBoolean("welcomed")) {
+        play.welcome.next()
+        play.welcome.done()
+      }
+      play.model.launch(extras)
+    }
+    setContent {
+      HapticsStudioTheme {
+        if (play.welcome.screen == null) AppShell(play.model, pairing, link.desktop)
+        else StartScreens(play.model, play.welcome)
+      }
+    }
   }
 
   // The design keeps every phone but an unfolded one upright; wide screens decide for themselves.

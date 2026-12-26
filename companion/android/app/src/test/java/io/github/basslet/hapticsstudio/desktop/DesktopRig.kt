@@ -53,7 +53,10 @@ class FakeLink : Link {
  * [Desktop] with a recorded socket, a finder and a clock the test moves. The replies are those the
  * test desktop sent, from `desktop-replies.json`.
  */
-class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
+class DesktopRig(
+    cacheLimit: Long = Limits.CACHED_SOUNDS,
+    kept: MutableMap<String, Any> = mutableMapOf(),
+) : Finder {
   override var onFound: ((Computer) -> Unit)? = null
   var isLooking = false
     private set
@@ -74,6 +77,12 @@ class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
               isRefused = { isRefused },
               wait = { ms, then -> timers.add(now + ms to then) },
               now = { now },
+              memory =
+                  PairedComputer({ kept[it] }) { values ->
+                    for ((name, value) in values) {
+                      if (value == null) kept.remove(name) else kept[name] = value
+                    }
+                  },
           )
           .also { it.project.onClip = changed::add }
 
@@ -95,6 +104,10 @@ class DesktopRig(cacheLimit: Long = Limits.CACHED_SOUNDS) : Finder {
 
   override fun stop() {
     isLooking = false
+  }
+
+  fun after(ms: Int, then: () -> Unit) {
+    timers.add(now + ms to then)
   }
 
   fun advance(ms: Int) {

@@ -73,7 +73,7 @@ private val PHONE_NAMES =
 fun SimplerPanel(model: PlayModel, modifier: Modifier, done: () -> Unit) {
   val selected = model.phones.selected
   Column(modifier.padding(12.dp)) {
-    PanelHeader(stringResource(R.string.simpler_open), done)
+    PanelHeader(stringResource(R.string.simpler_open), done = done)
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
         Arrangement.spacedBy(8.dp),
@@ -112,7 +112,7 @@ private fun Small(text: String, modifier: Modifier = Modifier) {
 /** As designed and, when one is on, like the simpler phone. */
 @Composable
 private fun Buttons(model: PlayModel, selected: Phone?) {
-  val line = lengthLine(model, counting = false)
+  val line = lengthLine(model)
   Row(Modifier.fillMaxWidth().background(Chip, RoundedCornerShape(16.dp)).padding(vertical = 8.dp)) {
     val sides = mutableListOf(Trigger.DESIGNED to R.string.as_designed)
     if (selected != null) sides.add(Trigger.SIMPLER to PHONE_NAMES.getValue(selected))
