@@ -51,7 +51,7 @@ class Pairing(
    */
   fun watch(scope: CoroutineScope, post: (() -> Unit) -> Unit) {
     var due = false
-    with(desktop.project) { merge(desktop.state, desktop.paired, project, clips, openId, lastChange, failed) }
+    with(desktop.project) { merge(desktop.state, desktop.paired, project, clips, openId, lastChange, failed, hasNoProject) }
         .onEach {
           if (due) return@onEach
           due = true
@@ -70,17 +70,18 @@ class Pairing(
     val project = desktop.project.project.value
     val isPaired = desktop.paired.value != null
     val computer = (state as? ConnectionState.About)?.computer
+    val note = note(state, isPaired, project)
     model.desk =
         Desk(
             computer = computer?.name?.takeIf { isPaired && state !is ConnectionState.Disconnected },
             isLive = state.isConnected,
             isPaired = isPaired,
-            note = note(state, isPaired, project),
+            note = note,
             states = project?.clips?.associate { it.clipId to desktop.project.loading(it.clipId) }.orEmpty(),
             isRetrying = isLost && !isLostForLong,
             change = desktop.project.lastChange.value,
             isEmptyProject = project?.clips?.isEmpty() == true)
-    say(state)
+    say(state, note)
     // The way in has done its work.
     if (model.panel == Panel.PAIR && state.isConnected) {
       model.panel = null
@@ -111,17 +112,20 @@ class Pairing(
         ConnectionState.Idle,
         is ConnectionState.Looking,
         is ConnectionState.Connecting,
-        is ConnectionState.Connected,
         is ConnectionState.Unreachable,
         is ConnectionState.Disconnected -> null
         is ConnectionState.CodeAsked,
         is ConnectionState.CodeWrong -> Desk.Note.CODE.takeIf { isPaired }
-        is ConnectionState.Older -> Desk.Note.OLDER
+        is ConnectionState.Connected -> Desk.Note.NO_PROJECT.takeIf { hasNoProject }
+        is ConnectionState.Older -> if (hasNoProject) Desk.Note.NO_PROJECT else Desk.Note.OLDER
         is ConnectionState.Refused -> Desk.Note.REFUSED.takeIf { isPaired }
         is ConnectionState.Lost ->
             if (!isLostForLong) null
             else if (project == null) Desk.Note.UNREACHED else Desk.Note.LOST
       }
+
+  private val hasNoProject
+    get() = desktop.project.hasNoProject.value
 
   private fun showClips() {
     val project = desktop.project.project.value
@@ -150,23 +154,30 @@ class Pairing(
       RenderedClip(id, name, Shape(0, emptyList(), emptyList(), emptyList()), null, null, null)
 
   /** A change of the connection is said once, a short loss not at all. */
-  private fun say(state: ConnectionState) {
+  private fun say(state: ConnectionState, note: Desk.Note?) {
     val next =
         when (state) {
           is ConnectionState.Connected -> Said.Connected(state.computer.name)
           is ConnectionState.Older -> Said.Connected(state.computer.name)
-          is ConnectionState.Lost -> Said.Lost.takeIf { isLostForLong } ?: return
           is ConnectionState.Disconnected -> Said.Disconnected.takeIf { said != null } ?: return
+          // What the line on Play says about a connection that is gone.
           ConnectionState.Idle,
           is ConnectionState.Looking,
           is ConnectionState.Connecting,
           is ConnectionState.CodeAsked,
           is ConnectionState.CodeWrong,
+          is ConnectionState.Lost,
           is ConnectionState.Refused,
-          is ConnectionState.Unreachable -> return
+          is ConnectionState.Unreachable -> note?.let(Said::Note) ?: return
         }
-    if (next == said) return
-    said = next.takeIf { it != Said.Disconnected }
-    announce(next)
+    if (next != said) {
+      said = next.takeIf { it != Said.Disconnected }
+      announce(next)
+    }
+    // Beside the connection: a desktop without a project.
+    if (note == Desk.Note.NO_PROJECT && said != Said.Note(note)) {
+      said = Said.Note(note)
+      announce(Said.Note(note))
+    }
   }
 }

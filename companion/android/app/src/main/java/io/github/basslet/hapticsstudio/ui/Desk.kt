@@ -26,14 +26,15 @@ data class Desk(
     val change: Change? = null,
     val isEmptyProject: Boolean = false,
 ) {
-  enum class Note { LOST, UNREACHED, REFUSED, CODE, OLDER }
+  enum class Note { LOST, UNREACHED, REFUSED, CODE, OLDER, NO_PROJECT }
 }
 
 /** A change of the connection, for a screen reader. */
 sealed interface Said {
   data class Connected(val computer: String) : Said
 
-  data object Lost : Said
+  /** What the line on Play says about a connection that is gone, or about its desktop. */
+  data class Note(val note: Desk.Note) : Said
 
   data object Disconnected : Said
 }

@@ -117,7 +117,8 @@ private fun Sheet(model: PlayModel, desktop: Desktop, close: () -> Unit) {
           .background(Card, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
           // Takes the taps that would close it, and a swipe back up closes it.
           .pointerInput(Unit) { detectTapGestures {} }
-          .swipeUp({ !scroll.canScrollForward }, close)
+          // Only where nothing scrolls: there the swipe would close the panel in its place.
+          .swipeUp({ scroll.maxValue == 0 }, close)
           .statusBarsPadding()
           .verticalScroll(scroll)
           .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
@@ -131,7 +132,7 @@ private fun Sheet(model: PlayModel, desktop: Desktop, close: () -> Unit) {
         Alignment.CenterVertically,
     ) {
       Dot(state.isConnected)
-      Text(stringResource(state.words), style = inter(17), color = TextColor)
+      Text(stringResource(state.words(project != null)), style = inter(17), color = TextColor)
     }
     change?.let { LastChange(it, desktop) }
     Column(Modifier.fillMaxWidth().background(Chip, RoundedCornerShape(14.dp))) {
@@ -145,7 +146,7 @@ private fun Sheet(model: PlayModel, desktop: Desktop, close: () -> Unit) {
         InfoRow(stringResource(R.string.address), it.host + port)
       }
     }
-    Actions(model, desktop, state, computer)
+    Actions(model, desktop, state, computer, hasProject = project != null)
     Canvas(Modifier.size(40.dp, 5.dp).clearAndSetSemantics {}) {
       drawRoundRect(NoFrequency, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
     }
@@ -171,35 +172,50 @@ private fun Modifier.swipeUp(there: () -> Boolean, then: () -> Unit) =
       }
     }
 
+/** Disconnect is there in every state in which the app would try by itself. */
 @Composable
-private fun Actions(model: PlayModel, desktop: Desktop, state: ConnectionState, computer: Computer?) {
+private fun Actions(
+    model: PlayModel,
+    desktop: Desktop,
+    state: ConnectionState,
+    computer: Computer?,
+    hasProject: Boolean,
+) {
   val context = LocalContext.current
+  val again = { computer?.let(desktop::connect) ?: Unit }
   Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
     // A value, so that a state added later does not compile without its way on.
     val actions: @Composable () -> Unit =
         when (state) {
           is ConnectionState.Connected,
           is ConnectionState.Older,
-          is ConnectionState.Lost,
           is ConnectionState.Connecting -> {
             {
-              BigButton(stringResource(R.string.disconnect), "disconnect", primary = false) {
-                desktop.disconnect()
-              }
-              Text(
-                  stringResource(R.string.no_code_again),
-                  style = inter(15),
-                  color = DimText,
-                  textAlign = TextAlign.Center)
+              Disconnect(desktop)
+              NoCodeAgain()
+            }
+          }
+          is ConnectionState.Lost -> {
+            {
+              Disconnect(desktop)
+              if (!hasProject) Another(model)
+              NoCodeAgain()
             }
           }
           ConnectionState.Idle,
           is ConnectionState.Looking,
           is ConnectionState.Disconnected -> {
-            { Again(model, R.string.connect) { computer?.let(desktop::connect) } }
+            {
+              if (computer != null) BigButton(stringResource(R.string.connect), "again", action = again)
+              Another(model)
+            }
           }
           is ConnectionState.Unreachable -> {
-            { Again(model, R.string.try_again) { computer?.let(desktop::connect) } }
+            {
+              BigButton(stringResource(R.string.try_again), "again", action = again)
+              Another(model)
+              Disconnect(desktop)
+            }
           }
           is ConnectionState.CodeAsked,
           is ConnectionState.CodeWrong -> {
@@ -207,6 +223,7 @@ private fun Actions(model: PlayModel, desktop: Desktop, state: ConnectionState, 
               BigButton(stringResource(R.string.enter_code), "enterCode") {
                 model.panel = Panel.PAIR
               }
+              Disconnect(desktop)
             }
           }
           is ConnectionState.Refused -> {
@@ -214,6 +231,7 @@ private fun Actions(model: PlayModel, desktop: Desktop, state: ConnectionState, 
               BigButton(stringResource(R.string.open_settings), "openSettings") {
                 openAppSettings(context)
               }
+              Disconnect(desktop)
             }
           }
         }
@@ -222,8 +240,23 @@ private fun Actions(model: PlayModel, desktop: Desktop, state: ConnectionState, 
 }
 
 @Composable
-private fun Again(model: PlayModel, title: Int, again: () -> Unit) {
-  BigButton(stringResource(title), "again", action = again)
+private fun Disconnect(desktop: Desktop) {
+  BigButton(stringResource(R.string.disconnect), "disconnect", primary = false) {
+    desktop.disconnect()
+  }
+}
+
+@Composable
+private fun NoCodeAgain() {
+  Text(
+      stringResource(R.string.no_code_again),
+      style = inter(15),
+      color = DimText,
+      textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun Another(model: PlayModel) {
   BigButton(stringResource(R.string.connect_other), "other", primary = false) {
     model.panel = Panel.PAIR
   }

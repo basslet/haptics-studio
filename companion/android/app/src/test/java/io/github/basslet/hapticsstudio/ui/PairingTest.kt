@@ -147,8 +147,42 @@ class PairingTest {
     table.rig.advance(Timing.LOST_NOTE_MS.toLong())
     assertEquals(Desk.Note.LOST, model.desk.note)
     show()
-    assertEquals(listOf<Said>(Said.Lost), said)
+    assertEquals(listOf<Said>(Said.Note(Desk.Note.LOST)), said)
     assertEquals(listOf("x"), ids)
+  }
+
+  private val noProject
+    get() = org.json.JSONObject().put("clips", org.json.JSONArray()).put("protocol", 2)
+
+  @Test
+  fun aDesktopWithoutAProjectIsNamedAndTheDemosPlay() {
+    connect("x")
+    rig.emit("current_project", noProject)
+    show()
+    assertEquals(Desk.Note.NO_PROJECT, model.desk.note)
+    assertEquals(listOf("a", "b", "c"), ids)
+    assertTrue(!model.desk.isEmptyProject)
+    assertTrue(said.toString(), Said.Note(Desk.Note.NO_PROJECT) in said)
+    connect("y")
+    assertNull(model.desk.note)
+    rig.emit("project_close")
+    show()
+    assertEquals(Desk.Note.NO_PROJECT, model.desk.note)
+  }
+
+  @Test
+  fun aPickMadeWhileTheConnectionIsLostReachesTheDesktopLater() {
+    connect("x", "y", current = "x")
+    rig.close()
+    show()
+    model.step(1)
+    rig.desktop.wake()
+    rig.link.take()
+    rig.emit("auth_granted")
+    rig.emit("current_project", DesktopRig.project(listOf("x", "y"), current = "x"))
+    show()
+    assertTrue("set_current_clip y" in rig.link.take())
+    assertEquals("y", model.clip?.id)
   }
 
   @Test

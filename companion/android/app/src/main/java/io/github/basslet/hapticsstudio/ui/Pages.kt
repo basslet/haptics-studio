@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.ui.theme.Background
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
+import io.github.basslet.hapticsstudio.ui.theme.DisabledText
 import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
 import io.github.basslet.hapticsstudio.ui.theme.Limit
 import io.github.basslet.hapticsstudio.ui.theme.LowFrequency
@@ -105,13 +106,19 @@ fun Paragraph(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun BigButton(title: String, tag: String, primary: Boolean = true, action: () -> Unit) {
+fun BigButton(
+    title: String,
+    tag: String,
+    primary: Boolean = true,
+    enabled: Boolean = true,
+    action: () -> Unit,
+) {
   Box(
       Modifier.testTag(tag)
           .fillMaxWidth()
           .clip(RoundedCornerShape(12.dp))
-          .clickable(role = Role.Button, onClick = action)
-          .background(if (primary) Touch else Chip)
+          .clickable(enabled, role = Role.Button, onClick = action)
+          .background(if (primary && enabled) Touch else Chip)
           .heightIn(min = 52.dp)
           .padding(horizontal = 16.dp, vertical = 8.dp),
       Alignment.Center,
@@ -119,7 +126,7 @@ fun BigButton(title: String, tag: String, primary: Boolean = true, action: () ->
     Text(
         title,
         style = inter(17, FontWeight.SemiBold),
-        color = if (primary) LabelOnSelected else TextColor,
+        color = if (!enabled) DisabledText else if (primary) LabelOnSelected else TextColor,
         textAlign = TextAlign.Center)
   }
 }

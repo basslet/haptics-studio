@@ -49,6 +49,7 @@ import io.github.basslet.hapticsstudio.ui.theme.inter
 fun SettingsScreen(model: PlayModel, desktop: Desktop) {
   val state by desktop.state.collectAsState()
   val paired by desktop.paired.collectAsState()
+  val project by desktop.project.project.collectAsState()
   Column(
       Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
       Arrangement.spacedBy(8.dp),
@@ -79,7 +80,7 @@ fun SettingsScreen(model: PlayModel, desktop: Desktop) {
             paired?.name ?: stringResource(R.string.connect_computer),
             style = inter(17, FontWeight.SemiBold),
             color = TextColor)
-        if (paired != null) Text(stringResource(state.words), style = inter(15), color = DimText)
+        if (paired != null) Text(stringResource(state.words(project != null)), style = inter(15), color = DimText)
       }
       if (!largeText()) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DimText)
     }

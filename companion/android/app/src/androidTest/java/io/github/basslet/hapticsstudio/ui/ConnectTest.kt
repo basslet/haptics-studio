@@ -262,6 +262,18 @@ class ConnectTest {
       }
 
   @Test
+  fun theCodeButtonWaitsForFourDigits() =
+      Ui.play("desktop" to "new") {
+        Ui.tap("connect")
+        Ui.tap("continue")
+        Ui.tap("computer.MacBook Pro")
+        type("code", "48")
+        until("a button that waits") { !Ui.node("submit").also { it.refresh() }.isEnabled }
+        type("code", "4827")
+        until("a button that takes a press") { Ui.node("submit").also { it.refresh() }.isEnabled }
+      }
+
+  @Test
   fun anOlderDesktopAProjectWithoutClipsAndAClipWithoutHaptics() {
     Ui.play("desktop" to "older") {
       paired()

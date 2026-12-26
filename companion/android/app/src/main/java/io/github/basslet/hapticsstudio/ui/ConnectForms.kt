@@ -128,7 +128,9 @@ fun CodeScreen(connect: ConnectModel, computer: Computer, wrong: Boolean) {
       connect.submit()
     }
     if (wrong) Problem(stringResource(R.string.code_wrong_again))
-    BigButton(stringResource(R.string.connect), "submit") { connect.submit() }
+    BigButton(stringResource(R.string.connect), "submit", enabled = connect.code.length == 4) {
+      connect.submit()
+    }
   }
 }
 

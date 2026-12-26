@@ -141,7 +141,7 @@
     <string name="none_title">No computer found</string>
     <string name="check_open">Is Haptics Studio open on the computer?</string>
     <string name="check_wifi">Are both on the same Wi-Fi? Guest networks often keep devices apart.</string>
-    <string name="check_allowed">Did the computer ask to allow network access? It has to be allowed.</string>
+    <string name="check_allowed">Is network access allowed, on the computer and for Nearby devices on the phone?</string>
     <string name="check_other_phone">Is another phone paired? Then open the Devices panel on the computer.</string>
     <string name="look_again">Look again</string>
     <string name="refused_title">Network access is off</string>
@@ -161,7 +161,7 @@
     <string name="address_mac_name">Mac:</string>
     <string name="address_mac">System Settings, Wi-Fi, Details</string>
     <string name="address_windows_name">Windows:</string>
-    <string name="address_windows">Settings, Network, Wi-Fi properties</string>
+    <string name="address_windows">Settings, Network, Wi‑Fi properties</string>
     <string name="address">Address</string>
     <string name="code_title">Enter the code</string>
     <string name="code_shows">%1$s shows four digits. You need them once.</string>
@@ -186,6 +186,7 @@
     <string name="state_unreachable">No answer. Is Haptics Studio open on the computer?</string>
     <string name="note_lost">Connection lost. Clips still play.</string>
     <string name="note_unreached">No answer from the computer. Trying again.</string>
+    <string name="note_no_project">Open a project on the computer to feel its clips.</string>
     <string name="note_older">Update the app on your computer.</string>
     <string name="said_connected">Connected to %1$s</string>
     <string name="said_disconnected">Disconnected</string>

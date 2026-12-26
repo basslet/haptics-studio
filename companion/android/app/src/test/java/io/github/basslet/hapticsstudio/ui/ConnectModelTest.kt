@@ -8,6 +8,7 @@
 package io.github.basslet.hapticsstudio.ui
 
 import io.github.basslet.hapticsstudio.desktop.AddressError
+import io.github.basslet.hapticsstudio.desktop.Computer
 import io.github.basslet.hapticsstudio.desktop.ConnectionState
 import io.github.basslet.hapticsstudio.desktop.DesktopRig
 import io.github.basslet.hapticsstudio.desktop.STUDIO
@@ -111,6 +112,41 @@ class ConnectModelTest {
     connect.code = "1111"
     connect.submit()
     assertEquals(listOf("auth_request 1111"), rig.link.take())
+  }
+
+  @Test
+  fun typingAnotherAddressEndsTheTryingOfTheUnansweredOne() {
+    open()
+    connect.typeAddress()
+    connect.address = "studio"
+    connect.connectTyped()
+    rig.advance(Timing.CONNECT_MS)
+    assertEquals(Problem.Unanswered, connect.problem())
+    connect.address = "studi"
+    assertNull(connect.problem())
+    assertTrue(rig.state is ConnectionState.Disconnected)
+  }
+
+  @Test
+  fun aPairedComputerThatWasNeverThereIsNotCalledLost() {
+    pair()
+    restart()
+    rig.desktop.resume()
+    rig.advance(Timing.CONNECT_MS)
+    connect.begin()
+    assertEquals(Step.Searching, connect.step())
+    rig.desktop.connect(STUDIO)
+    rig.advance(Timing.CONNECT_MS)
+    assertEquals(Step.Unreachable(STUDIO), connect.step())
+  }
+
+  @Test
+  fun leavingTheWayInGoesBackToThePairedComputer() {
+    pair()
+    connect.begin()
+    connect.connect(Computer("other", "other", 9999))
+    connect.close()
+    assertEquals(ConnectionState.Connecting(STUDIO), rig.state)
   }
 
   @Test

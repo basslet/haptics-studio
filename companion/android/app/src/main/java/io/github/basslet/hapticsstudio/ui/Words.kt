@@ -32,6 +32,10 @@ val ConnectionState.words: Int
         is ConnectionState.Unreachable -> R.string.state_unreachable
       }
 
+/** The same line, where a computer whose clips were never here was not lost. */
+fun ConnectionState.words(hasProject: Boolean): Int =
+    if (this is ConnectionState.Lost && !hasProject) R.string.state_unreachable else words
+
 /** The line above the clip on Play. */
 val Desk.Note.words: Int
   get() =
@@ -41,6 +45,7 @@ val Desk.Note.words: Int
         Desk.Note.REFUSED -> R.string.state_refused
         Desk.Note.CODE -> R.string.state_code_asked
         Desk.Note.OLDER -> R.string.note_older
+        Desk.Note.NO_PROJECT -> R.string.note_no_project
       }
 
 val ConnectModel.Problem.words: Int
@@ -59,6 +64,6 @@ val ConnectModel.Problem.words: Int
 fun Said.words(resources: Resources): String =
     when (this) {
       is Said.Connected -> resources.getString(R.string.said_connected, computer)
-      Said.Lost -> resources.getString(R.string.note_lost)
+      is Said.Note -> resources.getString(note.words)
       Said.Disconnected -> resources.getString(R.string.said_disconnected)
     }

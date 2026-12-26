@@ -91,6 +91,85 @@ class DesktopPairedTest {
   }
 
   @Test
+  fun onlyTheComputerThatLetThePhoneInIsTriedAgainByItself() {
+    val rig = start()
+    rig.desktop.connect(studio)
+    rig.emit("auth_required")
+    rig.close()
+    assertEquals(State.Unreachable(studio), rig.state)
+    rig.advance(600_000)
+    assertEquals(1, rig.links.size)
+    val known = paired()
+    known.close()
+    assertEquals(State.Lost(studio), known.state)
+  }
+
+  @Test
+  fun anAttemptThatIsGivenUpLeavesTheDisconnectAsItWas() {
+    paired().desktop.disconnect()
+    val rig = start()
+    rig.desktop.connect(studio)
+    rig.desktop.cancel()
+    assertEquals(State.Disconnected(studio), start().state)
+    rig.desktop.connect(studio)
+    rig.desktop.connect(Computer("other", "other", 9999))
+    assertEquals(State.Disconnected(studio), start().state)
+  }
+
+  @Test
+  fun resumeAfterAGivenUpAttemptConnectsUnlessThePersonDisconnected() {
+    val rig = paired()
+    rig.desktop.connect(Computer("other", "other", 9999))
+    rig.desktop.cancel()
+    rig.desktop.resume()
+    assertEquals(State.Connecting(studio), rig.state)
+    rig.desktop.disconnect()
+    rig.desktop.resume()
+    assertEquals(State.Disconnected(studio), rig.state)
+  }
+
+  @Test
+  fun aCodeThatGetsNoAnswerDoesNotWaitForEver() {
+    val rig = start()
+    rig.desktop.connect(studio)
+    rig.emit("auth_required")
+    rig.desktop.sendCode("1234")
+    rig.advance(Timing.REPLY_MS)
+    assertEquals(State.Unreachable(studio), rig.state)
+  }
+
+  @Test
+  fun aComputerNotYetThereCanBeLookedForAgain() {
+    paired()
+    val rig = start()
+    rig.advance(Timing.CONNECT_MS)
+    rig.desktop.look()
+    assertEquals(State.Looking(emptyList()), rig.state)
+  }
+
+  @Test
+  fun wakingTriesAgainWhatGotNoAnswerAndLooksAgain() {
+    val rig = start()
+    rig.desktop.connect(studio)
+    rig.advance(Timing.CONNECT_MS)
+    rig.desktop.wake()
+    assertEquals(State.Connecting(studio), rig.state)
+    rig.desktop.look()
+    rig.stop()
+    rig.desktop.wake()
+    assertTrue(rig.isLooking)
+  }
+
+  @Test
+  fun twoComputersOfOneNameAreBothListed() {
+    val rig = start()
+    rig.desktop.look()
+    rig.onFound?.invoke(studio)
+    rig.onFound?.invoke(studio.copy(host = "192.168.1.21"))
+    assertEquals(2, (rig.state as State.Looking).computers.size)
+  }
+
+  @Test
   fun whatCannotBeReadIsAsIfNothingWereKept() {
     val damaged =
         listOf<Map<String, Any>>(

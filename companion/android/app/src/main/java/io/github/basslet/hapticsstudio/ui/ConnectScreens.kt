@@ -79,7 +79,7 @@ fun ConnectScreens(connect: ConnectModel, desktop: Desktop, close: () -> Unit) {
     is Step.Connecting -> Connecting(connect, step.computer)
     is Step.Refused -> Refused(close)
     is Step.Unreachable -> Unreachable(connect, step.computer, close)
-    is Step.Lost -> Lost(step.computer, close)
+    is Step.Lost -> Lost(connect, step.computer, close)
     // On the way out.
     Step.Done -> Page {}
   }
@@ -204,10 +204,11 @@ private fun Unreachable(connect: ConnectModel, computer: Computer, close: () -> 
 }
 
 @Composable
-private fun Lost(computer: Computer, close: () -> Unit) {
+private fun Lost(connect: ConnectModel, computer: Computer, close: () -> Unit) {
   Page(
       buttons = {
         BigButton(stringResource(R.string.back_to_demos), "toDemos", primary = false, action = close)
+        TypeInstead(connect)
       }) {
     Close(close)
     PageTitle(stringResource(R.string.lost_title))

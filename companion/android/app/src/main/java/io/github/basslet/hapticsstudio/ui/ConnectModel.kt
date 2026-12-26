@@ -66,7 +66,10 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
   var address: String
     get() = typed
     set(value) {
-      if (value != typed) error = null
+      if (value == typed) return
+      error = null
+      // What got no answer is not tried again while another address is typed.
+      if (page == Page.ADDRESS && problem() == Problem.Unanswered) desktop.cancel()
       typed = value
     }
 
@@ -95,7 +98,10 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
       is ConnectionState.CodeWrong -> Step.Code(state.computer, wrong = true)
       is ConnectionState.Connected,
       is ConnectionState.Older -> Step.Done
-      is ConnectionState.Lost -> Step.Lost(state.computer)
+      // Without clips of it, the computer was not there yet.
+      is ConnectionState.Lost ->
+          if (desktop.project.project.value != null) Step.Lost(state.computer)
+          else if (atAddress) Step.Address else Step.Unreachable(state.computer)
       is ConnectionState.Refused -> Step.Refused(state.computer)
       is ConnectionState.Unreachable ->
           if (atAddress) Step.Address else Step.Unreachable(state.computer)
@@ -105,7 +111,9 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
   fun problem(state: ConnectionState = desktop.state.value): Problem? =
       error?.let(Problem::Typed)
           ?: Problem.Unanswered.takeIf {
-            page == Page.ADDRESS && state is ConnectionState.Unreachable
+            page == Page.ADDRESS &&
+                (state is ConnectionState.Unreachable ||
+                    state is ConnectionState.Lost && desktop.project.project.value == null)
           }
 
   /** The person asked for a computer. Only a phone that was never let in is explained to. */
@@ -172,6 +180,7 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
     val state = desktop.state.value
     val computer = (state as? ConnectionState.About)?.computer
     if (computer != null && computer == desktop.paired.value) desktop.stopLooking() else stopTrying()
+    desktop.resume()
     page = Page.INTRO
   }
 
@@ -193,12 +202,12 @@ class ConnectModel(private val desktop: Desktop, private val wait: (Int, () -> U
           is ConnectionState.CodeAsked,
           is ConnectionState.CodeWrong,
           is ConnectionState.Refused,
-          is ConnectionState.Unreachable -> true
+          is ConnectionState.Unreachable,
+          is ConnectionState.Lost -> true
           ConnectionState.Idle,
           is ConnectionState.Looking,
           is ConnectionState.Connected,
           is ConnectionState.Older,
-          is ConnectionState.Lost,
           is ConnectionState.Disconnected -> false
         }
 }

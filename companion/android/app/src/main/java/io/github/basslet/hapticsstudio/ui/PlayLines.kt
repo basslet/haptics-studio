@@ -51,22 +51,24 @@ fun PlayModel.lengthLine(
     ageAtMs: Long? = null,
     spoken: Boolean = false,
 ): String {
-  missing?.let { return words.string(it) }
   val lengthMs = shownClip(Trigger.PLAY)?.shape?.lengthMs ?: 0
   val counts = counting && mode != Mode.SCROLL && playing == Trigger.PLAY
   var elapsed = if (counts) elapsed(Trigger.PLAY) else null
   // A loop counts each turn anew.
   if (mode == Mode.LOOP && lengthMs > 0) elapsed = elapsed?.rem(lengthMs)
-  var line = Length.of(lengthMs, elapsed).text(words)
-  if (lengthMs == 0) return line
-  if (!hasSound) line = words.string(R.string.length_no_sound, line)
-  else if (forcedVolumeZero ?: volumeZero) line = words.string(R.string.length_volume_off, line)
-  if (desk.states[clip?.id] == ClipLoading.FAILED) {
-    line = words.string(R.string.length_change_failed, line)
+  val why = missing
+  var line = why?.let(words::string) ?: Length.of(lengthMs, elapsed).text(words)
+  val isPlayable = why == null && lengthMs > 0
+  if (isPlayable) {
+    if (!hasSound) line = words.string(R.string.length_no_sound, line)
+    else if (forcedVolumeZero ?: volumeZero) line = words.string(R.string.length_volume_off, line)
+    if (desk.states[clip?.id] == ClipLoading.FAILED) {
+      line = words.string(R.string.length_change_failed, line)
+    }
   }
   if (ageAtMs == null) return line
   if (desk.isRetrying) return words.string(R.string.length_retrying, line)
-  val age = Age.of(changeAgeS(clip?.id, ageAtMs) ?: return line)
+  val age = Age.of(changeAgeS(clip?.id, ageAtMs).takeIf { isPlayable } ?: return line)
   return words.string(
       R.string.length_updated, line, if (spoken) age.spoken(words) else age.text(words))
 }

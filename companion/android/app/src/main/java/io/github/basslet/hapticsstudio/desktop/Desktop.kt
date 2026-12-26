@@ -45,8 +45,11 @@ class Desktop(
   val paired: StateFlow<Computer?> = mutablePaired.asStateFlow()
 
   private var link: Link? = null
-  /** The app connects by itself: a computer that does not answer is tried again. */
-  private var isResuming = false
+  /**
+   * What the person had said about the paired computer before the attempt to reach it that still
+   * runs.
+   */
+  private var wasOff: Boolean? = null
   val project = DesktopProject(cache, wait, now) { event, fields -> link?.send(event, fields) }
   var onTestPattern: (() -> Unit)? = null
 
@@ -63,20 +66,20 @@ class Desktop(
   }
 
   /**
-   * At the start of the app: a paired phone connects again by itself, unless the person
-   * disconnected it.
+   * At the start of the app, and after the way in was left without a choice: a paired phone
+   * connects again by itself, unless the person disconnected it.
    */
   fun resume() {
-    val known = paired.value ?: return
-    if (mutableState.value != ConnectionState.Idle) return
-    connect(known)
-    isResuming = true
+    val now = mutableState.value
+    if (now != ConnectionState.Idle && now !is ConnectionState.Disconnected) return
+    if (!memory.isOff) paired.value?.let(::connect)
   }
 
-  /** Only while not connected. */
+  /** Only while not connected, and with no clips of a lost connection to keep. */
   fun look() {
     val now = mutableState.value
-    if (now.isConnected || now is ConnectionState.Lost) return
+    if (now.isConnected || now is ConnectionState.Lost && project.project.value != null) return
+    leave()
     drop()
     mutableState.value = ConnectionState.Looking(emptyList())
     finder.start()
@@ -88,8 +91,12 @@ class Desktop(
   }
 
   fun connect(to: Computer) {
-    if (to == paired.value) memory.isOff = false
-    isResuming = false
+    if (to == paired.value) {
+      wasOff = wasOff ?: memory.isOff
+      memory.isOff = false
+    } else {
+      leave()
+    }
     finder.stop()
     drop()
     if (computer != to) project.remove()
@@ -113,7 +120,14 @@ class Desktop(
     if (now is ConnectionState.CodeAsked || now is ConnectionState.CodeWrong) {
       // So that a second wrong code is seen.
       mutableState.value = ConnectionState.CodeAsked((now as ConnectionState.About).computer)
+      val computer = now.computer
+      val attempt = ++attempts
       link?.send("auth_request", JSONObject().put("authCode", code))
+      wait(Timing.REPLY_MS) {
+        if (attempt == attempts && mutableState.value == ConnectionState.CodeAsked(computer)) {
+          failed(computer)
+        }
+      }
     }
   }
 
@@ -125,12 +139,14 @@ class Desktop(
    * itself until the person connects.
    */
   fun disconnect() {
+    wasOff = null
     memory.isOff = true
     cancel()
   }
 
   /** Gives up what is being tried. What the app does at its next start stays as it was. */
   fun cancel() {
+    leave()
     finder.stop()
     drop()
     project.remove()
@@ -139,19 +155,34 @@ class Desktop(
             ?: ConnectionState.Idle
   }
 
+  /** An attempt to reach the paired computer is given up. */
+  private fun leave() {
+    wasOff?.let { memory.isOff = it }
+    wasOff = null
+  }
+
   /** The app came to the front or the network is back. */
   fun wake() {
     when (val now = mutableState.value) {
       is ConnectionState.Lost -> open(now.computer)
-      is ConnectionState.Refused -> connect(now.computer)
+      is ConnectionState.Refused -> again(now.computer)
+      is ConnectionState.Unreachable -> again(now.computer)
+      is ConnectionState.Looking -> finder.start()
       else -> Unit
     }
+  }
+
+  private fun again(computer: Computer) {
+    mutableState.value = ConnectionState.Connecting(computer)
+    retries = 0
+    open(computer)
   }
 
   private fun found(computer: Computer) {
     val looking = mutableState.value as? ConnectionState.Looking ?: return
     val computers = looking.computers.toMutableList()
-    val index = computers.indexOfFirst { it.name == computer.name }
+    val index =
+        computers.indexOfFirst { it.name == computer.name && it.host == computer.host }
     if (index >= 0) computers[index] = computer
     else if (computers.size < Limits.COMPUTERS) computers.add(computer)
     mutableState.value = ConnectionState.Looking(computers)
@@ -178,17 +209,19 @@ class Desktop(
 
   private fun failed(computer: Computer) {
     drop()
-    val now = mutableState.value
-    // With a project on the phone, the connection was there once: it is lost, not unreachable.
-    if (now.isConnected ||
-        now is ConnectionState.Lost ||
-        project.project.value != null ||
-        isResuming) {
-      mutableState.value = ConnectionState.Lost(computer)
-      retry(computer)
-    } else if (now is ConnectionState.About) {
+    val isRefusedNow = isRefused(computer)
+    // Only a computer that has let the phone in is tried again by itself.
+    if (computer == paired.value) {
+      wasOff = null
+      if (isRefusedNow) {
+        mutableState.value = ConnectionState.Refused(computer)
+      } else {
+        mutableState.value = ConnectionState.Lost(computer)
+        retry(computer)
+      }
+    } else if (mutableState.value is ConnectionState.About) {
       mutableState.value =
-          if (isRefused(computer)) ConnectionState.Refused(computer)
+          if (isRefusedNow) ConnectionState.Refused(computer)
           else ConnectionState.Unreachable(computer)
     }
   }
@@ -241,6 +274,7 @@ class Desktop(
     attempts++
     retries = 0
     mutablePaired.value = computer
+    wasOff = null
     memory.computer = computer
     memory.isOff = false
     mutableState.value = ConnectionState.Connected(computer)
