@@ -89,7 +89,9 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
 private fun LengthText(model: PlayModel) {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  val emphasisOut by model.player.leavesEmphasisOut.collectAsState()
+  val leftOut by model.player.leavesEmphasisOut.collectAsState()
+  // A test says what the phone takes, as for its frequency.
+  val emphasisOut = leftOut && model.hasFrequency
   val id = model.clip?.id
   val ages = model.changeAgeS(id, 0) != null
   var now by remember(model.desk.change) { mutableLongStateOf(System.currentTimeMillis()) }
@@ -155,7 +157,8 @@ fun rememberWords(): Words {
 fun lengthLine(model: PlayModel): String {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  val emphasisOut by model.player.leavesEmphasisOut.collectAsState()
+  val leftOut by model.player.leavesEmphasisOut.collectAsState()
+  val emphasisOut = leftOut && model.hasFrequency
   return model.lengthLine(
       rememberWords(), hasSound, volumeZero, counting = false, withoutEmphasis = emphasisOut)
 }
