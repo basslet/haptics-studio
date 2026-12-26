@@ -76,8 +76,11 @@ final class ShellTests: AppTestCase {
   func testAnotherTabStopsTheClip() {
     for tab in ["Learn", "Settings"] {
       startLongClip()
-      app.tabBars.buttons[tab].tap()
-      app.tabBars.buttons["Play"].tap()
+      // By name alone: on a wide phone the system's tab bar is not one to a test. "Play" is the
+      // tab's button, as the play button says "Stop" or is not there.
+      app.buttons[tab].firstMatch.tap()
+      XCTAssert(play.waitForNonExistence(timeout: 10))
+      app.buttons["Play"].firstMatch.tap()
       assertStopped(tab)
     }
   }
@@ -118,7 +121,8 @@ final class ShellTests: AppTestCase {
 
   func testTheBackgroundStopsTheClip() {
     startLongClip()
-    XCUIDevice.shared.press(.home)
+    // Another app in front: not every phone has a home button to press.
+    XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
     XCTAssert(app.wait(for: .runningBackground, timeout: 10))
     app.activate()
     assertStopped("background")
