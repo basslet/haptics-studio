@@ -12,11 +12,17 @@ import Testing
 
 /// The real shell in a window of a given size: no simulator unfolds from the command line.
 struct FoldTests {
+  private func shell(_ model: PlayModel) -> AppShell {
+    let desktop = DesktopRig().desktop
+    return AppShell(
+      model: model, pairing: Pairing(desktop: desktop, model: model, announce: { _ in }))
+  }
+
   private func window(_ size: CGSize, _ model: PlayModel) throws -> UIWindow {
     let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
     let window = UIWindow(windowScene: scene)
     window.frame = CGRect(origin: .zero, size: size)
-    window.rootViewController = UIHostingController(rootView: AppShell(model: model))
+    window.rootViewController = UIHostingController(rootView: shell(model))
     window.isHidden = false
     return window
   }
@@ -35,62 +41,13 @@ struct FoldTests {
   {
     var last = CGRect.null
     var still = 0
-    try await until("the play button in \(window.frame.size)") {
+    try await Hosted.until("the play button in \(window.frame.size)") {
       let found = surfaces(in: window)
       still = found.count == 1 && fits(found[0]) && found[0] == last ? still + 1 : 0
       last = found.first ?? .null
       return still == 3
     }
     return last
-  }
-
-  private func until(_ what: String, _ holds: () -> Bool) async throws {
-    let end = ContinuousClock.now + .seconds(60)
-    while !holds() {
-      try #require(ContinuousClock.now < end, "no \(what)")
-      try await Task.sleep(for: .milliseconds(50))
-    }
-  }
-
-  /// SwiftUI makes what a screen reader reads only while something asks for it.
-  private static let automation: Void = {
-    let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
-    guard let library = dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW),
-      let symbol = dlsym(library, "_AXSSetAutomationEnabled")
-    else { return }
-    unsafeBitCast(symbol, to: (@convention(c) (Int32) -> Void).self)(1)
-  }()
-
-  private struct Element {
-    var id: String
-    var label: String
-    var traits: UIAccessibilityTraits
-    var frame: CGRect
-  }
-
-  private func elements(_ node: NSObject) -> [Element] {
-    _ = Self.automation
-    if node.isAccessibilityElement {
-      let id = node.responds(to: Selector(("accessibilityIdentifier")))
-      return [
-        Element(
-          id: id ? node.value(forKey: "accessibilityIdentifier") as? String ?? "" : "",
-          label: node.accessibilityLabel ?? "", traits: node.accessibilityTraits,
-          frame: node.accessibilityFrame)
-      ]
-    }
-    let children =
-      node.accessibilityElements as? [NSObject] ?? (node as? UIView)?.subviews ?? []
-    return children.flatMap(elements)
-  }
-
-  /// A picture under the mockup's name, where `SHOTS_DIR` names a folder.
-  private func save(_ window: UIWindow, _ name: String) throws {
-    guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
-    let picture = UIGraphicsImageRenderer(bounds: window.bounds).pngData { _ in
-      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-    }
-    try picture.write(to: URL(filePath: folder).appending(path: "\(name).png"))
   }
 
   private func demos() throws -> PlayModel {
@@ -106,7 +63,7 @@ struct FoldTests {
     defer { window.isHidden = true }
     let button = try await shown(window) { $0.minX >= size.width / 2 }
     #expect(button.width >= 48 && button.maxX <= size.width && button.maxY <= size.height)
-    let all = elements(window)
+    let all = Hosted.elements(window)
     let rows = all.filter { $0.id.hasPrefix("row.") }
     #expect(rows.count > 3)
     for row in rows {
@@ -129,7 +86,7 @@ struct FoldTests {
         #expect(both.isNull || both.width < 1 || both.height < 1, "\(one.label), \(other.label)")
       }
     }
-    try save(window, "Fold-\(Int(size.width))")
+    try Hosted.save(window, "Fold-\(Int(size.width))")
   }
 
   @Test(arguments: [CGSize(width: 390, height: 844), CGSize(width: 466, height: 678)])
@@ -139,17 +96,17 @@ struct FoldTests {
     // Not exactly in the middle where the system keeps room for a tab bar at the side.
     let button = try await shown(window) { abs($0.midX - size.width / 2) <= 50 }
     #expect(button.width >= 48 && button.maxY <= size.height)
-    let all = elements(window)
+    let all = Hosted.elements(window)
     #expect(!all.contains { $0.id.hasPrefix("row.") })
     #expect(all.first { $0.id == "clipName" }?.traits.contains(.button) == true)
-    try save(window, "Folded-\(Int(size.width))")
+    try Hosted.save(window, "Folded-\(Int(size.width))")
   }
 
   @Test func besideTheListTheNameIsAHeadingAndNoButton() async throws {
     let window = try window(CGSize(width: 951, height: 669), try demos())
     defer { window.isHidden = true }
     try await shown(window) { $0.minX >= 951 / 2 }
-    let name = try #require(elements(window).first { $0.id == "clipName" })
+    let name = try #require(Hosted.elements(window).first { $0.id == "clipName" })
     #expect(name.traits.contains(.header) && !name.traits.contains(.button))
   }
 
@@ -159,9 +116,9 @@ struct FoldTests {
     defer { window.isHidden = true }
     try await shown(window)
     model.panel = .clips
-    try await until("the panel") { elements(window).contains { $0.id == "row.gear" } }
+    try await Hosted.until("the panel") { Hosted.elements(window).contains { $0.id == "row.gear" } }
     window.frame.size = CGSize(width: 951, height: 669)
-    try await until("the panel closing") { model.panel == nil }
+    try await Hosted.until("the panel closing") { model.panel == nil }
   }
 
   @Test func aProjectsNameIsShownAsItIsWritten() async throws {
@@ -173,8 +130,10 @@ struct FoldTests {
       rootView: ClipList(model: table.model, done: {}))
     window.isHidden = false
     defer { window.isHidden = true }
-    try await until("the title") { elements(window).contains { $0.traits.contains(.header) } }
-    let titles = elements(window).filter { $0.traits.contains(.header) }.map(\.label)
+    try await Hosted.until("the title") {
+      Hosted.elements(window).contains { $0.traits.contains(.header) }
+    }
+    let titles = Hosted.elements(window).filter { $0.traits.contains(.header) }.map(\.label)
     #expect(titles == ["Kick *v2*"])
   }
 
@@ -204,12 +163,12 @@ struct FoldTests {
     let window = try window(CGSize(width: 390, height: 844), table.model)
     defer { window.isHidden = true }
     window.rootViewController = UIHostingController(
-      rootView: AppShell(model: table.model).environment(\._accessibilityReduceMotion, reduced))
+      rootView: shell(table.model).environment(\._accessibilityReduceMotion, reduced))
     let button = try await shown(window)
     table.press()
     table.release()
-    try await until("the playing button") {
-      elements(window).contains { $0.id == "play.play" && $0.label == "Stop" }
+    try await Hosted.until("the playing button") {
+      Hosted.elements(window).contains { $0.id == "play.play" && $0.label == "Stop" }
     }
     #expect(try reachesItsEdge(window, button) == reduced)
   }
@@ -220,7 +179,7 @@ struct FoldTests {
     window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
     let button = try await shown(window) { $0.minX >= 951 / 2 }
     #expect(button.maxX <= 951 && button.width >= 48)
-    try save(window, "Fold-LargeText")
+    try Hosted.save(window, "Fold-LargeText")
   }
 
   @Test func foldingAndUnfoldingDoNotStopTheClip() async throws {
@@ -238,7 +197,7 @@ struct FoldTests {
     try await shown(window) { $0.maxX <= 466 }
     #expect(table.model.playing == .play)
     // The screen built anew over the same model, as the system may do.
-    window.rootViewController = UIHostingController(rootView: AppShell(model: table.model))
+    window.rootViewController = UIHostingController(rootView: shell(table.model))
     try await shown(window)
     #expect(table.model.playing == .play)
     #expect(table.rig.take() == [])

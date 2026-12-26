@@ -21,6 +21,8 @@ nonisolated struct RingStyle: Sendable {
 
   static let large = RingStyle(
     inner: 106 / 364, bar: 52 / 364, gap: 11 / 364, line: 4.5 / 364, stub: 3 / 364)
+  static let start = RingStyle(
+    inner: 207 / 600, bar: 104 / 600, gap: 16 / 600, line: 8 / 600, stub: 6 / 600)
   static let panel = RingStyle(
     inner: 46 / 156, bar: 20 / 156, gap: 5 / 156, line: 2.8 / 156, stub: 3 / 156)
   static let row = RingStyle(
@@ -86,6 +88,9 @@ struct LiveRing: View {
     TimelineView(.animation(paused: !playing)) { _ in
       let lit = model.elapsed(voice).map { ring.lit(elapsedMs: $0) }
       Canvas { context, size in
+        #if DEBUG
+          MainActor.assumeIsolated { model.ringsDrawn += 1 }
+        #endif
         RingDrawing.draw(ring, lit: lit, style: style, in: context, size: size)
       }
     }

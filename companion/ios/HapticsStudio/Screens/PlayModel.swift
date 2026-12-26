@@ -19,7 +19,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
 @Observable final class PlayModel {
   enum Tab { case play, learn, settings }
   enum Panel: String, Identifiable {
-    case clips, simpler, connect
+    case clips, simpler, connect, pair
     var id: String { rawValue }
   }
   /// Which button plays: the ring on Play, or one of the two in the simpler phone's panel.
@@ -45,6 +45,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
   var tab = Tab.play {
     didSet { if tab != oldValue { leave() } }
   }
+  var desk = Desk()
   var panel: Panel? {
     didSet { if panel != oldValue { leave() } }
   }
@@ -65,6 +66,12 @@ nonisolated struct ClipSection: Equatable, Sendable {
   var hasHaptics: Bool
   var forcedVolumeZero: Bool?
 
+  #if DEBUG
+    /// Drawings of its rings so far, for the test that the counting seconds redraw none.
+    @ObservationIgnored var ringsDrawn = 0
+  #endif
+  /// A clip was picked by the person.
+  @ObservationIgnored var onPick: ((String) -> Void)?
   @ObservationIgnored let now: () -> Double
   @ObservationIgnored let wait: Player.Wait
   @ObservationIgnored var logics: [Voice: PlayLogic] = [:]
@@ -110,6 +117,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
     guard id != openID, clips.contains(where: { $0.id == id }) else { return }
     leave()
     select(id)
+    onPick?(id)
   }
 
   /// The next clip, or the previous one; the list wraps around.
@@ -175,26 +183,5 @@ nonisolated struct ClipSection: Equatable, Sendable {
   /// The panel's buttons have no ring to drag: in Scroll they play once.
   func mode(of voice: Voice) -> PlayMode {
     voice != .play && mode == .scroll ? .oneshot : mode
-  }
-
-  /// The length of the clip, counting while it plays, and what is missing of it.
-  var lengthLine: LocalizedStringResource {
-    line(elapsedMs: mode == .scroll || playing != .play ? nil : elapsed(.play))
-  }
-
-  /// Without the counter: a screen reader is told a value once, not as it runs.
-  var spokenLength: LocalizedStringResource { line(elapsedMs: nil) }
-
-  private func line(elapsedMs elapsed: Double?) -> LocalizedStringResource {
-    let lengthMs = shown(.play)?.shape.lengthMs ?? 0
-    let inTurn =
-      mode == .loop ? elapsed?.truncatingRemainder(dividingBy: Double(lengthMs)) : elapsed
-    let length = Length.text(lengthMs: lengthMs, elapsedMs: inTurn)
-    guard lengthMs > 0 else { return length }
-    if !player.hasSound { return "\(String(localized: length)), no sound" }
-    if forcedVolumeZero ?? player.isVolumeZero {
-      return "\(String(localized: length)), volume off"
-    }
-    return length
   }
 }

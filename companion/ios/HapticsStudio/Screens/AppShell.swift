@@ -7,10 +7,33 @@
 
 import SwiftUI
 
-/// The three tabs.
+/// The first start, then the three tabs.
+struct RootScreen: View {
+  let model: PlayModel
+  let pairing: Pairing
+  let welcome: Welcome
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    Group {
+      if welcome.screen == nil {
+        AppShell(model: model, pairing: pairing)
+      } else {
+        StartScreens(model: model, welcome: welcome)
+      }
+    }
+    .tint(Colors.touch.color)
+    .preferredColorScheme(.dark)
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .background { model.leave() }
+    }
+  }
+}
+
+/// The three tabs, with the connection panel over them and the way to a computer.
 struct AppShell: View {
   @Bindable var model: PlayModel
-  @Environment(\.scenePhase) private var scenePhase
+  let pairing: Pairing
 
   var body: some View {
     GeometryReader { window in
@@ -28,17 +51,27 @@ struct AppShell: View {
         EmptyTab(title: "Learn")
           .tabItem { Label("Learn", systemImage: "book") }
           .tag(PlayModel.Tab.learn)
-        EmptyTab(title: "Settings")
+        SettingsScreen(model: model, desktop: pairing.desktop)
           .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
           .tag(PlayModel.Tab.settings)
       }
+      .accessibilityHidden(model.panel == .connect)
+      .overlay { ConnectionPanel(model: model, desktop: pairing.desktop) }
     }
     .ignoresSafeArea(.keyboard)
-    .tint(Colors.touch.color)
-    .preferredColorScheme(.dark)
-    .onChange(of: scenePhase) { _, phase in
-      if phase == .background { model.leave() }
+    .sheet(isPresented: connecting) {
+      ConnectScreens(connect: pairing.connect) { model.panel = nil }
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Colors.background.color)
+        .onAppear { pairing.connect.begin() }
+        .onDisappear { pairing.connect.close() }
     }
+  }
+
+  private var connecting: Binding<Bool> {
+    Binding(
+      get: { model.panel == .pair },
+      set: { if !$0, model.panel == .pair { model.panel = nil } })
   }
 }
 
@@ -47,10 +80,7 @@ private struct EmptyTab: View {
   let title: LocalizedStringKey
 
   var body: some View {
-    Text(title)
-      .inter(30, .semibold, .title1)
-      .foregroundStyle(Colors.touch.color)
-      .accessibilityAddTraits(.isHeader)
+    PageTitle(text: title)
       .padding(24)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(Colors.background.color)

@@ -25,7 +25,7 @@ struct PlayScreen: View {
     }
     .background(Colors.background.color)
     .foregroundStyle(Colors.text.color)
-    .sheet(item: $model.panel) { panel in
+    .sheet(item: sheet) { panel in
       switch panel {
       case .clips:
         ClipList(model: model, done: { model.panel = nil })
@@ -35,11 +35,9 @@ struct PlayScreen: View {
         SimplerPanel(model: model)
           .presentationDetents([.large])
           .presentationBackground(Colors.card.color)
-      case .connect:
-        PanelHeader(title: Text("Connect")) { model.panel = nil }
-          .padding(12)
-          .frame(maxHeight: .infinity, alignment: .top)
-          .presentationBackground(Colors.card.color)
+      // Not sheets from below: `AppShell` shows them.
+      case .connect, .pair:
+        EmptyView()
       }
     }
     .onChange(of: wide) {
@@ -47,18 +45,35 @@ struct PlayScreen: View {
       if wide, model.panel == .clips { model.panel = nil }
     }
   }
+
+  /// The panels that rise from below.
+  private var sheet: Binding<PlayModel.Panel?> {
+    Binding(
+      get: { [.clips, .simpler].first { $0 == model.panel } },
+      set: { if $0 == nil, [.clips, .simpler].contains(model.panel) { model.panel = nil } })
+  }
 }
 
 /// The title of a panel and its way out.
 struct PanelHeader: View {
   let title: Text
+  var subtitle: String?
   let done: () -> Void
 
   var body: some View {
     HStack {
-      title
-        .inter(20, .semibold, .title3)
-        .accessibilityAddTraits(.isHeader)
+      VStack(alignment: .leading, spacing: 2) {
+        title
+          .inter(20, .semibold, .title3)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        if let subtitle {
+          Text(verbatim: subtitle)
+            .inter(14, .regular, .subheadline)
+            .foregroundStyle(Colors.dimText.color)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
       Spacer(minLength: 8)
       Button(action: done) {
         Text("Done")
@@ -95,34 +110,69 @@ private struct PlayColumn: View {
     VStack(spacing: 0) {
       topBar
       if !model.hasHaptics {
-        Note(text: "No haptics on this device, only sound.", symbol: "iphone.slash")
-      }
-      ClipHeader(model: model, wide: wide)
-        .padding(.top, 8)
-      RingArea(model: model)
-        .frame(minHeight: ringHeight, idealHeight: ringHeight, maxHeight: .infinity)
-      if (model.clip?.shape.lengthMs ?? 0) >= Constants.stoppableLengthMs {
-        stopHint
-      }
-      ModePicker(model: model)
+        NoteLine(
+          text: "No haptics on this device, only sound.", symbol: "iphone.slash", limit: true
+        )
         .padding(.horizontal, 20)
-      SimplerButton(model: model)
-        .padding(.vertical, 12)
+        .padding(.top, 8)
+      }
+      if let note = model.desk.note {
+        NoteLine(text: note.words, symbol: "laptopcomputer")
+          .padding(.horizontal, 20)
+          .padding(.top, 8)
+          .accessibilityIdentifier("note")
+      }
+      if model.desk.isEmptyProject {
+        emptyProject
+      } else {
+        player
+      }
     }
+  }
+
+  @ViewBuilder private var player: some View {
+    ClipHeader(model: model, wide: wide)
+      .padding(.top, 8)
+    RingArea(model: model)
+      .frame(minHeight: ringHeight, idealHeight: ringHeight, maxHeight: .infinity)
+    if (model.clip?.shape.lengthMs ?? 0) >= Constants.stoppableLengthMs {
+      stopHint
+    }
+    ModePicker(model: model)
+      .padding(.horizontal, 20)
+    SimplerButton(model: model)
+      .padding(.vertical, 12)
+  }
+
+  private var emptyProject: some View {
+    VStack(spacing: 8) {
+      Text("No clips yet")
+        .inter(30, .semibold, .title1)
+        .foregroundStyle(Colors.touch.color)
+        .accessibilityAddTraits(.isHeader)
+      Text("Add a clip to this project on your computer.")
+        .inter(17)
+        .foregroundStyle(Colors.dimText.color)
+    }
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(24)
+    .frame(maxWidth: .infinity, minHeight: 240, maxHeight: .infinity)
   }
 
   /// The source and the way to a computer, in two rows where one is too narrow.
   private var topBar: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 8) {
-        source
+        source.lineLimit(1).fixedSize()
         Spacer(minLength: 8)
-        connect
+        connect(whole: true)
       }
       VStack(spacing: 4) {
         source
-        connect
+        connect(whole: false)
       }
+      .multilineTextAlignment(.center)
       .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, 20)
@@ -133,27 +183,35 @@ private struct PlayColumn: View {
     if !wide {
       Text(model.source)
         .inter(17, .semibold, .headline)
-        .lineLimit(1)
-        .fixedSize()
         .accessibilityAddTraits(.isHeader)
     }
   }
 
-  private var connect: some View {
-    Button {
-      model.panel = .connect
+  /// The computer's name once there is one; `whole` keeps it on one line.
+  private func connect(whole: Bool) -> some View {
+    let computer = model.desk.computer
+    return Button {
+      model.openConnection()
     } label: {
       HStack(spacing: 8) {
         if !typeSize.isAccessibilitySize { Image(systemName: "laptopcomputer") }
-        Text("Connect")
-          .lineLimit(1)
-          .fixedSize()
+        Group {
+          if let computer { Text(verbatim: computer) } else { Text("Connect") }
+        }
+        .lineLimit(whole ? 1 : nil)
+        .fixedSize(horizontal: whole, vertical: true)
+        if computer != nil { Dot(live: model.desk.isLive) }
       }
       .inter(14, .semibold, .subheadline)
       .padding(.horizontal, 16)
       .frame(minHeight: 48)
       .background(Colors.chip.color, in: Capsule())
     }
+    .accessibilityValue(
+      computer == nil
+        ? Text(verbatim: "")
+        : Text(model.desk.isLive ? "Connected" : "Not connected")
+    )
     .accessibilityIdentifier("connect")
   }
 
@@ -173,29 +231,5 @@ private struct PlayColumn: View {
     } else {
       line.hidden()
     }
-  }
-}
-
-/// A line that says what is missing on this device.
-private struct Note: View {
-  let text: LocalizedStringKey
-  let symbol: String
-
-  var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: symbol)
-        .foregroundStyle(Colors.limit.color)
-        .accessibilityHidden(true)
-      Text(text)
-        .inter(15, .regular, .subheadline)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
-    .frame(maxWidth: .infinity)
-    .background(Colors.chip.color, in: RoundedRectangle(cornerRadius: 14))
-    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Colors.limit.color))
-    .padding(.horizontal, 20)
-    .padding(.top, 8)
   }
 }

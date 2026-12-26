@@ -1,0 +1,210 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import SwiftUI
+import Testing
+
+@testable import HapticsStudio
+
+private nonisolated let sizes = [
+  CGSize(width: 375, height: 667), CGSize(width: 390, height: 844),
+  CGSize(width: 466, height: 678), CGSize(width: 951, height: 669),
+]
+
+/// A screen of this part, with something on it that shows it is there.
+private enum State: CaseIterable {
+  case feel, volumeOff, choose, intro, find, none, address, code, refused, panel, paired, lost
+  case older, noClips, settings
+
+  var shown: String {
+    switch self {
+    case .feel, .volumeOff: "Skip"
+    case .choose: "Try the demos"
+    case .intro: "Continue"
+    case .find: "Type the address instead"
+    case .none: "Look again"
+    case .address: "address"
+    case .code: "code"
+    case .refused: "Open settings"
+    case .panel: "Disconnect"
+    case .paired: "length"
+    case .lost, .older: "note"
+    case .noClips: "No clips yet"
+    case .settings: "computer"
+    }
+  }
+}
+
+/// The screen of a state, over a recorded desktop.
+private func screen(_ state: State) -> (AnyView, Paired) {
+  let phone = Paired()
+  let model = phone.model
+  let flow = phone.pairing.connect
+  let studio = Computer(name: "Studio *v2*", host: "192.168.100.200", port: 19999)
+  func way(_ make: () -> Void) -> AnyView {
+    flow.begin()
+    flow.proceed()
+    make()
+    return AnyView(ConnectScreens(connect: flow, close: {}))
+  }
+  func shell() -> AnyView { AnyView(AppShell(model: model, pairing: phone.pairing)) }
+  func paired(_ ids: [String] = ["a", "b"], older: Bool = false) {
+    phone.connect(ids, older: older)
+  }
+  switch state {
+  case .feel, .volumeOff, .choose:
+    let welcome = Welcome(UserDefaults(suiteName: "screen-\(UUID().uuidString)")!)
+    if state == .volumeOff { model.forcedVolumeZero = true }
+    if state == .choose { welcome.next() }
+    return (AnyView(StartScreens(model: model, welcome: welcome)), phone)
+  case .intro:
+    flow.begin()
+    return (AnyView(ConnectScreens(connect: flow, close: {})), phone)
+  case .find: return (way { phone.desk.onFound?(studio) }, phone)
+  case .none: return (way { phone.desk.advance(Timing.searchMs) }, phone)
+  case .address:
+    return (
+      way {
+        flow.typeAddress()
+        flow.address = "studio.example.com"
+        flow.connectTyped()
+      }, phone
+    )
+  case .code:
+    return (
+      way {
+        flow.connect(to: studio)
+        phone.desk.emit("auth_required")
+        phone.desk.emit("auth_request", ["status": "error"])
+      }, phone
+    )
+  case .refused:
+    return (
+      way {
+        phone.desk.isRefused = true
+        flow.connect(to: studio)
+        phone.desk.close()
+      }, phone
+    )
+  case .panel:
+    paired()
+    phone.desk.update("a", clip: "clipTrimmed")
+    phone.desk.answerHaptics("a", clip: "clipTrimmed")
+    phone.desk.answerSound("a")
+    model.panel = .connect
+    phone.pairing.apply()
+    return (shell(), phone)
+  case .paired:
+    paired()
+    return (shell(), phone)
+  case .lost:
+    paired()
+    phone.lose()
+    phone.advance(Timing.lostNoteMs)
+    return (shell(), phone)
+  case .older:
+    paired(older: true)
+    return (shell(), phone)
+  case .noClips:
+    paired([])
+    return (shell(), phone)
+  case .settings:
+    paired()
+    model.tab = .settings
+    return (shell(), phone)
+  }
+}
+
+@Suite(.serialized)
+struct ScreenTests {
+  private static let largest = DynamicTypeSize.accessibility5
+
+  @Test(arguments: sizes, [false, true])
+  func nothingIsCutOffOrTooSmallToTouch(_ size: CGSize, _ large: Bool) async throws {
+    for state in State.allCases {
+      let (view, phone) = screen(state)
+      let window = try Hosted.window(
+        size, view.dynamicTypeSize(large ? Self.largest : .large).preferredColorScheme(.dark))
+      defer { window.isHidden = true }
+      let elements = try await Hosted.settled(window, state.shown)
+      if state == .panel {
+        #expect(!elements.contains { $0.id == "play.play" }, "a screen reader stays in the panel")
+      }
+      check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: large)
+      try Hosted.save(window, "\(state)-\(Int(size.width))\(large ? "-large" : "")")
+      withExtendedLifetime(phone) {}
+    }
+  }
+
+  private func check(
+    _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool
+  ) {
+    let tabs = ["Play", "Learn", "Settings"]
+    // What the panel covers is not there for a finger.
+    let found = elements.filter { !$0.frame.isEmpty && !tabs.contains($0.label) }
+    for element in found {
+      let frame = element.frame
+      let name = "\(what): \(element.label) \(frame)"
+      #expect(frame.minX >= -0.5 && frame.maxX <= size.width + 0.5, "\(name)")
+      if !scrolls { #expect(frame.maxY <= size.height + 0.5, "\(name)") }
+      // The scrim of the panel is the rest of the screen.
+      // A field's box takes the finger around it; a test of the screens taps beside its text.
+      if element.traits.contains(.button) {
+        #expect(frame.width >= 47.5 && frame.height >= 47.5, "\(name)")
+      }
+    }
+    guard !scrolls else { return }
+    let apart = found.filter { $0.label != "Close" || $0.frame.width < size.width }
+    for (index, one) in apart.enumerated() {
+      for other in apart.dropFirst(index + 1) {
+        if one.frame.insetBy(dx: -1, dy: -1).contains(other.frame)
+          || other.frame.insetBy(dx: -1, dy: -1).contains(one.frame)
+        {
+          continue
+        }
+        let both = one.frame.intersection(other.frame)
+        #expect(
+          both.isNull || both.width < 1 || both.height < 1,
+          "\(what): \(one.label) overlaps \(other.label)")
+      }
+    }
+  }
+
+  @Test func theCountingSecondsRedrawNoRing() async throws {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.desk.update("a", clip: "clipTrimmed")
+    phone.desk.answerHaptics("a", clip: "clipTrimmed")
+    phone.desk.answerSound("a")
+    phone.pairing.apply()
+    // The change as of now, on the clock the screen reads.
+    phone.model.desk.change?.at = Date()
+    let window = try Hosted.window(
+      CGSize(width: 390, height: 844), AppShell(model: phone.model, pairing: phone.pairing))
+    defer { window.isHidden = true }
+    func line() -> String {
+      Hosted.elements(window).first { $0.id == "length" }?.label ?? ""
+    }
+    _ = try await Hosted.settled(window, "play.play")
+    let drawn = phone.model.ringsDrawn
+    #expect(drawn > 0)
+    let first = line()
+    try await Hosted.until("a later age") { line() != first && line().contains("updated") }
+    let second = line()
+    try await Hosted.until("a later age still") { line() != second }
+    #expect(phone.model.ringsDrawn == drawn)
+  }
+
+  /// Every word a person sees is in the catalog, which the app's folder holds.
+  @Test func theAppNamesNoOtherPhonePlatform() throws {
+    let catalog = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../HapticsStudio/Localizable.xcstrings")
+    let words = try String(contentsOf: catalog, encoding: .utf8)
+    #expect(words.contains("Find your computer"))
+    #expect(!words.localizedCaseInsensitiveContains("android"))
+  }
+}

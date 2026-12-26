@@ -11,12 +11,14 @@ import Observation
 /// The connection to the desktop, its project and the project's clips. A clip is in `clips`
 /// only when all of it is on the phone. `DesktopProject.swift` holds what the project does.
 @Observable final class Desktop {
-  struct Change: Equatable {
+  nonisolated struct Change: Equatable, Sendable {
     var clipID, name: String
     var at: Date
   }
 
   private(set) var state = ConnectionState.idle
+  /// The computer this phone was last let in by; only another one takes its place.
+  private(set) var paired: Computer?
   var project: Message.ProjectData?
   var clips: [String: RenderedClip] = [:]
   /// The clip the desktop has open, or the one picked here.
@@ -48,6 +50,9 @@ import Observation
   @ObservationIgnored private let makeLink: MakeLink
   @ObservationIgnored private let finder: any Finder
   @ObservationIgnored private let refusal: Refusal
+  @ObservationIgnored private let memory: PairedComputer
+  /// The app connects by itself: a computer that does not answer is tried again.
+  @ObservationIgnored private var isResuming = false
   /// Counts the attempts, retries and project requests, so that an old timer does nothing.
   @ObservationIgnored private var attempts = 0
   @ObservationIgnored private var retries = 0
@@ -55,7 +60,7 @@ import Observation
   init(
     finder: any Finder, cache: ClipCache, makeLink: @escaping MakeLink,
     refusal: @escaping Refusal, wait: @escaping Player.Wait = Player.sleep,
-    now: @escaping () -> Date = Date.init
+    now: @escaping () -> Date = Date.init, memory: PairedComputer = PairedComputer(defaults: nil)
   ) {
     self.finder = finder
     self.cache = cache
@@ -63,7 +68,10 @@ import Observation
     self.refusal = refusal
     self.wait = wait
     self.now = now
+    self.memory = memory
+    paired = memory.computer
     fetcher = Fetcher(wait: wait)
+    if memory.isOff, let paired { state = .disconnected(paired) }
     fetcher.send = { [weak self] in self?.link?.send($0, $1) }
     fetcher.order = { [weak self] in self?.interest() ?? [] }
     fetcher.onFetched = { [weak self] in self?.hold($0) ?? true }
@@ -87,7 +95,17 @@ import Observation
     if case .looking = state { state = .idle }
   }
 
+  /// At the start of the app: a paired phone connects again by itself, unless the person
+  /// disconnected it.
+  func resume() {
+    guard state == .idle, let paired else { return }
+    connect(to: paired)
+    isResuming = true
+  }
+
   func connect(to computer: Computer) {
+    if computer == paired { memory.isOff = false }
+    isResuming = false
     finder.stop()
     drop()
     if state.computer != computer { removeProject() }
@@ -110,12 +128,19 @@ import Observation
     }
   }
 
-  /// By the person: the project's clips go and nothing is tried again.
+  /// By the person: the project's clips go, nothing is tried again, and the app does not
+  /// connect by itself until the person connects.
   func disconnect() {
+    memory.isOff = true
+    cancel()
+  }
+
+  /// Gives up what is being tried. What the app does at its next start stays as it was.
+  func cancel() {
     finder.stop()
     drop()
     removeProject()
-    state = state.computer.map { .disconnected($0) } ?? .idle
+    state = (paired ?? state.computer).map { .disconnected($0) } ?? .idle
   }
 
   /// The app came to the front or the network is back.
@@ -167,7 +192,7 @@ import Observation
   private func failed(_ computer: Computer) {
     drop()
     // With a project on the phone, the connection was there once: it is lost, not unreachable.
-    if state.isConnected || state == .lost(computer) || project != nil {
+    if state.isConnected || state == .lost(computer) || project != nil || isResuming {
       state = .lost(computer)
       retry(computer)
       askWhether(refused: computer)
@@ -215,6 +240,9 @@ import Observation
     case .authGranted, .authResult(ok: true):
       attempts += 1
       retries = 0
+      paired = computer
+      memory.computer = computer
+      memory.isOff = false
       state = .connected(computer)
       askProject(tries: Timing.tries)
     case .authResult:
@@ -241,4 +269,12 @@ import Observation
     attempts += 1
     state = older ? .older(computer) : .connected(computer)
   }
+
+  #if DEBUG
+    /// A state for a picture: nothing connects.
+    func pretend(_ state: ConnectionState, paired: Computer?) {
+      self.state = state
+      self.paired = paired
+    }
+  #endif
 }
