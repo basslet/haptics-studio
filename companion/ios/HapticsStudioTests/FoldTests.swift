@@ -118,7 +118,10 @@ struct FoldTests {
     let column = all.filter { right.contains($0.id) || modes.contains($0.label) }
     #expect(column.count == right.count + modes.count)
     for (index, one) in column.enumerated() {
-      #expect(one.frame.minX >= size.width / 2 && one.frame.maxX <= size.width, "\(one.label)")
+      // Beside the list and centred in the right half. A tab bar at the side, which a folded
+      // iPhone Duo keeps in this window, moves the line between them off the middle.
+      #expect(rows.allSatisfy { $0.frame.maxX <= one.frame.minX }, "\(one.label)")
+      #expect(one.frame.midX > size.width / 2 && one.frame.maxX <= size.width, "\(one.label)")
       #expect(one.frame.maxY <= size.height, "\(one.label)")
       if one.id != "length" { #expect(one.frame.height >= 47.5, "\(one.label)") }
       for other in column.dropFirst(index + 1) {
