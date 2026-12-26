@@ -14,6 +14,8 @@ struct PlayButton: View {
   let diameter: CGFloat
   /// What a screen reader calls it beside Play or Stop.
   var name: LocalizedStringResource?
+  /// A word on the button in place of the triangle, as it is written.
+  var caption: String?
   /// The fingers on the button, a second one too.
   @State private var fingers: Set<Int> = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,12 +28,22 @@ struct PlayButton: View {
     let pressed = !reduceMotion && !empty && (!fingers.isEmpty || playing)
     ZStack {
       Circle().fill(empty ? Colors.chip.color : Colors.touch.color)
-      Image(systemName: halted ? "stop.fill" : "play.fill")
-        .resizable()
-        .scaledToFit()
-        .frame(width: diameter * (halted ? 0.22 : 0.2))
-        .offset(x: halted ? 0 : diameter * 0.03)
-        .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
+      if let caption, !halted {
+        Text(verbatim: caption)
+          .inter(20, .semibold, .title3)
+          .lineLimit(2)
+          .multilineTextAlignment(.center)
+          .minimumScaleFactor(0.4)
+          .padding(diameter * 0.12)
+          .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
+      } else {
+        Image(systemName: halted ? "stop.fill" : "play.fill")
+          .resizable()
+          .scaledToFit()
+          .frame(width: diameter * (halted ? 0.22 : 0.2))
+          .offset(x: halted ? 0 : diameter * 0.03)
+          .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
+      }
     }
     .scaleEffect(pressed ? 0.96 : 1)
     .overlay {
@@ -61,6 +73,7 @@ struct PlayButton: View {
 
   private var label: Text {
     let action = playing ? Text("Stop") : Text("Play")
+    if let caption { return Text("\(action), \(Text(verbatim: caption))") }
     return name.map { Text("\(action), \(Text($0))") } ?? action
   }
 }

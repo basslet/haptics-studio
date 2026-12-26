@@ -11,6 +11,13 @@
   /// Launch arguments of debug builds, so that a test reaches a state and a picture of it is
   /// the same every time. `UserDefaults` reads `-name value` from the arguments.
   enum DebugLaunch {
+    /// `-reset YES` starts as a phone that never ran the app: a simulator keeps what earlier
+    /// tests set.
+    static func reset(_ defaults: UserDefaults = .standard) {
+      guard defaults.bool(forKey: "reset"), let id = Bundle.main.bundleIdentifier else { return }
+      defaults.removePersistentDomain(forName: id)
+    }
+
     static func apply(to model: PlayModel, _ arguments: UserDefaults = .standard) {
       // A test's motor: a simulator has none, and its volume is the Mac's.
       if arguments.bool(forKey: "uiTest") {
@@ -35,7 +42,7 @@
     }
 
     /// Lengths the demos do not have: none, 50 ms and 30 s.
-    private static func testClips(_ demo: RenderedClip?) -> [RenderedClip] {
+    static func testClips(_ demo: RenderedClip?) -> [RenderedClip] {
       [("empty", "new_clip", 0), ("toggle", "toggle", 50), ("engine", "engine_run", 30000)].map {
         id, name, ms in
         var clip = RenderedClip(

@@ -13,18 +13,29 @@ private let logger = Logger(subsystem: "io.github.basslet.hapticsstudio.companio
 @main
 struct HapticsStudioApp: App {
   @UIApplicationDelegateAdaptor(Orientation.self) private var orientation
-  @State private var model: PlayModel? = Self.makeModel()
+  /// Made once, for the life of the app.
+  @State private var parts: Parts? = Parts.make()
 
   var body: some Scene {
     WindowGroup {
-      if let model { AppShell(model: model) }
+      if let parts {
+        RootScreen(model: parts.model, pairing: parts.pairing, welcome: parts.welcome)
+      }
     }
   }
+}
 
-  private static func makeModel() -> PlayModel? {
+/// What the screens show and the one connection to the desktop.
+struct Parts {
+  let model: PlayModel
+  let pairing: Pairing
+  let welcome: Welcome
+
+  static func make() -> Parts? {
     #if DEBUG
       // The unit tests bring their own motor and sound; a second audio engine gets in their way.
       if NSClassFromString("XCTestCase") != nil { return nil }
+      DebugLaunch.reset()
     #endif
     var demos: [RenderedClip] = []
     do { demos = try ClipLibrary().demos } catch {
@@ -33,10 +44,21 @@ struct HapticsStudioApp: App {
     let model = PlayModel(
       player: Player(motor: HapticMotor(), sound: EngineSound()), phones: SimplerPhones(),
       sections: [ClipSection(title: nil, clips: demos)])
+    var desktop: Desktop?
     #if DEBUG
+      desktop = DebugDesktop.desktop(demos: demos)
+    #endif
+    let pairing = Pairing(desktop: desktop ?? .live(), model: model)
+    pairing.watch()
+    // A paired phone connects by itself; any other touches no network until Connect.
+    pairing.desktop.resume()
+    #if DEBUG
+      DebugDesktop.pair(pairing.desktop)
+      // So that a launch argument finds the project's clips.
+      pairing.apply()
       DebugLaunch.apply(to: model)
     #endif
-    return model
+    return Parts(model: model, pairing: pairing, welcome: Welcome())
   }
 }
 

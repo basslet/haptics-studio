@@ -42,6 +42,10 @@ jobs:
       - name: Audit dependencies for high/critical CVEs
         run: yarn audit:ci
 
+      # The build stops at a type error; the tests do not check types.
+      - name: Check the types of the main process
+        run: yarn main:typecheck
+
       - name: Run tests
         run: yarn test:all
 

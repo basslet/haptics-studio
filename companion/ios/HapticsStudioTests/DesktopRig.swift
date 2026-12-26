@@ -39,6 +39,7 @@ final class DesktopRig: Finder {
 
   var onFound: ((Computer) -> Void)?
   private(set) var isLooking = false
+  private(set) var starts = 0
   private(set) var links: [FakeLink] = []
   private(set) var changed: [RenderedClip] = []
   var isRefused = false
@@ -50,6 +51,11 @@ final class DesktopRig: Finder {
   private(set) lazy var desktop = makeDesktop()
 
   var link: FakeLink { links[links.count - 1] }
+  /// Set before the first use of `desktop`; `nil` keeps nothing.
+  var memory: UserDefaults?
+
+  /// A timer of what stands beside `Desktop`, on the same clock.
+  func after(_ ms: Int, _ then: @escaping @MainActor () -> Void) { timers.append((now + ms, then)) }
 
   private func makeDesktop() -> Desktop {
     let desktop = Desktop(
@@ -60,12 +66,16 @@ final class DesktopRig: Finder {
       },
       refusal: { [unowned self] _, answer in answer(isRefused) },
       wait: { [unowned self] ms, then in timers.append((now + ms, then)) },
-      now: { [unowned self] in Date(timeIntervalSince1970: Double(now) / 1000) })
+      now: { [unowned self] in Date(timeIntervalSince1970: Double(now) / 1000) },
+      memory: PairedComputer(defaults: memory))
     desktop.onClip = { [unowned self] in changed.append($0) }
     return desktop
   }
 
-  func start() { isLooking = true }
+  func start() {
+    isLooking = true
+    starts += 1
+  }
   func stop() { isLooking = false }
 
   func advance(_ ms: Int) {

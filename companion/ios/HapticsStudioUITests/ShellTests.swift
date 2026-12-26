@@ -86,13 +86,29 @@ final class ShellTests: AppTestCase {
   }
 
   func testEveryPanelStopsTheClip() {
-    for panel in ["clipName", "simpler", "connect"] {
+    for panel in ["clipName", "simpler"] {
       startLongClip()
       element(panel).tap()
       XCTAssert(app.buttons["Done"].firstMatch.waitForExistence(timeout: 10))
       closePanel()
       assertStopped(panel)
     }
+  }
+
+  func testTheConnectionPanelAndTheWayInStopTheClip() {
+    launch(["desktop": "paired", "clip": "engine_run"])
+    play.tap()
+    assertPlaying()
+    element("connect").tap()
+    XCTAssert(app.buttons["Done"].firstMatch.waitForExistence(timeout: 10))
+    closePanel()
+    assertStopped("panel")
+    startLongClip()
+    element("connect").tap()
+    XCTAssert(app.buttons["Continue"].waitForExistence(timeout: 10))
+    app.swipeDown(velocity: .fast)
+    XCTAssert(app.buttons["Continue"].waitForNonExistence(timeout: 10))
+    assertStopped("way in")
   }
 
   func testAnotherClipStopsTheClip() {

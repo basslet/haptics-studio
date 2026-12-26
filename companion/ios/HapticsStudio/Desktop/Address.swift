@@ -8,7 +8,7 @@
 import Foundation
 
 /// A computer that runs the desktop app.
-nonisolated struct Computer: Equatable, Sendable {
+nonisolated struct Computer: Hashable, Sendable {
   var name: String
   var host: String
   var port: Int

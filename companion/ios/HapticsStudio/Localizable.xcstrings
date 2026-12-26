@@ -1,6 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@" : {},
+    "%@ did not answer." : {},
     "%@ of %@ s" : {
       "localizations" : {
         "en" : {
@@ -11,7 +13,56 @@
         }
       }
     },
+    "%@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ on %2$@"
+          }
+        }
+      }
+    },
     "%@ s" : {},
+    "%@ shows four digits. You need them once." : {},
+    "%@, %@" : {},
+    "%@, no sound" : {},
+    "%@, the change could not be loaded" : {},
+    "%@, trying again" : {},
+    "%@, updated %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, updated %2$@"
+          }
+        }
+      }
+    },
+    "%@, volume off" : {},
+    "%lld %%" : {},
+    "%lld clips" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clip"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clips"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld ms" : {},
     "%lld s ago" : {},
     "%lld seconds ago" : {
@@ -36,6 +87,18 @@
         }
       }
     },
+    "%lld to %lld %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld to %2$lld %%"
+          }
+        }
+      }
+    },
+    "**Mac:** System Settings, Wi-Fi, Details" : {},
+    "**Windows:** Settings, Network, Wi‑Fi properties" : {},
     ">%lld days ago" : {
       "localizations" : {
         "en" : {
@@ -104,8 +167,122 @@
         }
       }
     },
+    "Add a clip to this project on your computer." : {},
+    "Address" : {},
+    "Are both on the same Wi-Fi? Guest networks often keep devices apart." : {},
+    "As designed" : {},
+    "Back" : {},
+    "Back to the demos" : {},
+    "Budget" : {},
+    "Choose a clip" : {},
+    "Close" : {},
+    "Code" : {},
+    "Computer" : {},
+    "Connect" : {},
+    "Connect to a computer" : {},
+    "Connect to another computer" : {},
+    "Connected" : {},
+    "Connected to %@" : {},
+    "Connected. Update the app on your computer." : {},
+    "Connecting" : {},
+    "Connection lost" : {},
+    "Connection lost. Clips still play." : {},
+    "Connection lost. Trying again." : {},
+    "Continue" : {},
+    "Demos" : {},
+    "Demos, lessons and phone details work without it." : {},
+    "Disconnect" : {},
+    "Disconnected" : {},
+    "Done" : {},
+    "Drag" : {},
+    "Emphasis points" : {},
     "Empty" : {},
+    "Enter the code" : {},
+    "Feel your clips while you edit" : {},
+    "Find your computer" : {},
+    "Fixed frequency" : {},
+    "Fixed strength" : {},
+    "Frequency range" : {},
+    "Haptics Studio" : {},
+    "Highest frequency" : {},
+    "Hold" : {},
+    "Is Haptics Studio open on the computer?" : {},
+    "Is network access allowed, on the computer and under Local Network on the phone?" : {},
+    "Is another phone paired? Then open the Devices panel on the computer." : {},
+    "Last change from the computer" : {},
+    "Learn" : {},
+    "Like a budget phone" : {},
+    "Like a mid-range phone" : {},
+    "Like an old phone" : {},
+    "Look again" : {},
+    "Looking for computers" : {},
+    "Loop" : {},
+    "Lowest frequency" : {},
+    "Mid-range" : {},
+    "Network access is off" : {},
+    "Network access is off." : {},
+    "Next clip" : {},
+    "No answer" : {},
+    "No answer from the computer. Trying again." : {},
+    "No answer. Is Haptics Studio open on the computer?" : {},
+    "No clips yet" : {},
+    "No computer found" : {},
+    "No haptics on this device, only sound." : {},
+    "Not connected" : {},
+    "Nothing answered there. Is Haptics Studio open on the computer?" : {},
+    "Of names with dots, only those ending in .local work." : {},
+    "Off" : {},
+    "Old" : {},
+    "One-shot" : {},
+    "Open Haptics Studio on the computer." : {},
+    "Open a project on the computer to feel its clips." : {},
+    "Open settings" : {},
+    "Pair this phone with Haptics Studio on your computer, or start with the demos. You can pair at any time." : {},
+    "Pick a phone to feel what is left of your clip on simpler hardware. You can change each of the three, and your settings are kept." : {},
+    "Picking a clip here also opens it on the computer." : {},
+    "Play" : {},
+    "Press and hold to stop, tap to restart" : {},
+    "Press the button.\nThis is haptics." : {},
+    "Previous clip" : {},
+    "Project" : {},
+    "Put the phone and the computer on the same Wi-Fi." : {},
+    "Reaching %@." : {},
+    "Reset" : {},
+    "Ring" : {},
+    "Scroll" : {},
+    "Settings" : {},
+    "Simpler phone" : {},
+    "Simulate a simpler phone" : {},
+    "Skip" : {},
+    "Still looking for others." : {},
+    "Stop" : {},
+    "That code is not right." : {},
+    "That code is not right. Type it again." : {},
+    "That needs four numbers from 0 to 255, such as 192.168.1.20." : {},
+    "The computer asks for its code." : {},
+    "The number after the colon is from 1 to 65535." : {},
+    "The sound stays the same." : {},
+    "Try again" : {},
+    "Try the demos" : {},
+    "Trying again to reach %@." : {},
+    "Type only a name or an address, without spaces or http://." : {},
+    "Type the address" : {},
+    "Type the address instead" : {},
+    "Type the address of your computer." : {},
+    "Update the app on your computer." : {},
+    "Updated" : {},
+    "Updated %@" : {},
+    "Without it the phone cannot reach your computer. Turn on Local Network for this app in the phone’s settings." : {},
+    "You can connect again without a code." : {},
+    "Your computer" : {},
+    "Your computer’s network settings show it." : {},
+    "Your phone now asks whether this app may find devices on your network. The app uses it only to reach your computer." : {},
+    "Your volume is off. Turn it up with the side buttons to hear the clip too." : {},
+    "between hits" : {},
+    "could not be loaded" : {},
+    "in “%@”" : {},
     "just now" : {},
+    "loading" : {},
     "more than %lld days ago" : {
       "localizations" : {
         "en" : {
@@ -217,51 +394,8 @@
       }
     },
     "no haptics yet" : {},
-    "%@, %@" : {},
-    "%@ %@" : {},
-    "%lld %" : {},
-    "%lld to %lld %" : {},
-    "As designed" : {},
-    "Budget" : {},
-    "Choose a clip" : {},
-    "Connect" : {},
-    "Demos" : {},
-    "Done" : {},
-    "Drag" : {},
-    "Emphasis points" : {},
-    "Fixed frequency" : {},
-    "Fixed strength" : {},
-    "Frequency range" : {},
-    "Highest frequency" : {},
-    "Hold" : {},
-    "Learn" : {},
-    "Like a budget phone" : {},
-    "Like a mid-range phone" : {},
-    "Like an old phone" : {},
-    "Loop" : {},
-    "Lowest frequency" : {},
-    "Mid-range" : {},
-    "Next clip" : {},
-    "No haptics on this device, only sound." : {},
-    "Off" : {},
-    "Old" : {},
-    "One-shot" : {},
-    "Pick a phone to feel what is left of your clip on simpler hardware. You can change each of the three, and your settings are kept." : {},
-    "Play" : {},
-    "Press and hold to stop, tap to restart" : {},
-    "Previous clip" : {},
-    "Reset" : {},
-    "Ring" : {},
-    "Scroll" : {},
-    "Settings" : {},
-    "Simpler phone" : {},
-    "Simulate a simpler phone" : {},
-    "Stop" : {},
-    "The sound stays the same." : {},
-    "between hits" : {},
     "the ring around" : {},
-    "%@, no sound" : {},
-    "%@, volume off" : {}
+    "…" : {}
   },
   "version" : "1.0"
 }
