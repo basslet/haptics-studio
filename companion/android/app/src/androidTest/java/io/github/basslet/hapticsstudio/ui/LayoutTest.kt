@@ -216,11 +216,20 @@ class LayoutTest {
     if (words) wholeWords(state) else check(state)
   }
 
-  /** Scrolls until [tag] is on the screen: what a scroll has moved away is not there to be found. */
-  private fun reach(tag: String) {
+  /** A node that is there now, not one the cache still holds of a screen before. */
+  private fun there(tag: String) =
+      Ui.nodes(fresh = true, hidden = true).firstOrNull { it.viewIdResourceName == tag && it.refresh() }
+
+  /**
+   * Scrolls until [tag] is in the tree, and then does [with] it until that is taken: what a scroll
+   * has moved away is not there to be found.
+   */
+  private fun reach(tag: String, with: (AccessibilityNodeInfo) -> Boolean = { it.isVisibleToUser }) {
     var scrolls = 0
     Device.until("$tag on the screen", 30_000) {
-      if (Ui.find(tag) != null) return@until true
+      val node = there(tag)
+      node?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
+      if (node != null && with(node)) return@until true
       val way = if (scrolls++ % 12 < 6) back else on
       Ui.nodes(fresh = true).firstOrNull { it.can(way) }?.performAction(way.id)
       Thread.sleep(300)
@@ -228,18 +237,8 @@ class LayoutTest {
     }
   }
 
-  /**
-   * A screen reader's tap. The tree is read anew: screens share names, and a cached node of the one
-   * before takes no action.
-   */
-  private fun press(tag: String) {
-    reach(tag)
-    Device.until("$tag to take a press", 30_000) {
-      Ui.nodes(fresh = true)
-          .firstOrNull { it.viewIdResourceName == tag }
-          ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
-    }
-  }
+  /** A screen reader's tap, also on what the keyboard or a scroll has taken out of view. */
+  private fun press(tag: String) = reach(tag) { it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
 
   private fun arrives(title: String) = Device.until("the screen $title", 30_000) { Ui.says(title) }
 
