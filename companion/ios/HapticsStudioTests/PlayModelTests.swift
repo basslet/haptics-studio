@@ -150,6 +150,14 @@ struct PlayModelTests {
     #expect(table.rig.take().filter { $0.contains(" play ") } == [])
   }
 
+  @Test func theListAndTheOpenClipArePlainValues() {
+    let table = Table(three())
+    #expect(table.model.source == "Demos")
+    let groups = [ClipSection(title: "Doors", clips: [clip("open", ms: 100)])]
+    table.model.show(groups, open: "open", project: "Objects")
+    #expect(table.model.source == "Objects" && table.model.clip?.id == "open")
+  }
+
   @Test func theListWrapsAround() {
     let table = Table(three())
     table.model.step(-1)

@@ -131,7 +131,7 @@ private struct PlayColumn: View {
 
   @ViewBuilder private var source: some View {
     if !wide {
-      Text("Demos")
+      Text(model.source)
         .inter(17, .semibold, .headline)
         .lineLimit(1)
         .fixedSize()
@@ -159,17 +159,20 @@ private struct PlayColumn: View {
 
   /// There while a long one-shot plays. For such a clip its room is held in every mode, so that
   /// the play button stays in place.
-  private var stopHint: some View {
-    let shown = model.mode == .oneshot && (model.playing == .play || model.halted == .play)
-    return Text("Press and hold to stop, tap to restart")
+  @ViewBuilder private var stopHint: some View {
+    let line = Text("Press and hold to stop, tap to restart")
       .inter(15, .regular, .subheadline)
       .foregroundStyle(Colors.dimText.color)
       .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, 20)
       .padding(.bottom, 8)
-      .opacity(shown ? 1 : 0)
-      .accessibilityHidden(!shown)
+    // Not there for a screen reader either while it is not to be seen.
+    if model.mode == .oneshot, model.playing == .play || model.halted == .play {
+      line
+    } else {
+      line.hidden()
+    }
   }
 }
 

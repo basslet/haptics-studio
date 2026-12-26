@@ -47,6 +47,8 @@ nonisolated struct ClipSection: Equatable, Sendable {
     didSet { if panel != oldValue { leave() } }
   }
   var sections: [ClipSection]
+  /// The open project's name; `nil` while the clips are the demos.
+  var project: String?
   var openID: String?
   var playing: Voice?
   /// The button that a finger silenced and has not let go.
@@ -68,6 +70,8 @@ nonisolated struct ClipSection: Equatable, Sendable {
   /// Counts the starts, so that the end of an earlier one does not darken the ring.
   @ObservationIgnored var starts = 0
 
+  /// What the clips are, above Play and the list.
+  var source: String { project ?? String(localized: "Demos") }
   var clips: [RenderedClip] { sections.flatMap(\.clips) }
   var clip: RenderedClip? { clips.first { $0.id == openID } }
 
@@ -90,7 +94,8 @@ nonisolated struct ClipSection: Equatable, Sendable {
   }
 
   /// Other clips, or the same ones after an edit.
-  func show(_ sections: [ClipSection], open: String?) {
+  func show(_ sections: [ClipSection], open: String?, project: String? = nil) {
+    self.project = project
     let id = open ?? sections.first?.clips.first?.id
     if id != openID { leave() }
     self.sections = sections

@@ -31,6 +31,48 @@ final class ShellTests: AppTestCase {
     XCTAssert(app.buttons["Done"].waitForNonExistence(timeout: 10))
   }
 
+  func testALineSaysHowToStopAPlayingLongOneShot() {
+    let hint = app.staticTexts["Press and hold to stop, tap to restart"]
+    launch(["clip": "engine"])
+    XCTAssertFalse(hint.exists)
+    play.tap()
+    XCTAssert(hint.waitForExistence(timeout: 5))
+    app.buttons["Loop"].tap()
+    XCTAssertFalse(hint.exists)
+  }
+
+  func testScrollHasNoPlayButtonButARing() {
+    launch(["clip": "switch", "mode": "scroll"])
+    XCTAssertFalse(play.exists)
+    let dial = element("dial")
+    XCTAssertEqual(dial.label, "Ring")
+    XCTAssertEqual(dial.value as? String, "Drag the ring around")
+    // Along the bottom of the ring, through more than one step.
+    let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+    start.press(
+      forDuration: 0.1,
+      thenDragTo: dial.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
+    XCTAssertNotEqual(dial.value as? String, "Drag the ring around")
+  }
+
+  func testAClipPickedInTheListIsOpened() {
+    launch(["clip": "kick"])
+    element("clipName").tap()
+    element("row.gear").tap()
+    XCTAssert(app.buttons["Done"].waitForNonExistence(timeout: 10))
+    XCTAssertEqual(element("clipName").label, "Gear")
+  }
+
+  func testAScreenReaderGoesThroughPlayFromTopToBottom() {
+    launch(["clip": "kick"])
+    let order = app.buttons.allElementsBoundByIndex.map(\.label)
+    let expected = [
+      "Connect", "Previous clip", "Kick", "Next clip", "Play", "One-shot", "Hold", "Loop",
+      "Scroll", "Simulate a simpler phone",
+    ]
+    XCTAssertEqual(order.filter(expected.contains).prefix(expected.count), expected[...])
+  }
+
   func testAnotherTabStopsTheClip() {
     for tab in ["Learn", "Settings"] {
       startLongClip()
@@ -90,6 +132,8 @@ final class ShellTests: AppTestCase {
     XCUIDevice.shared.appearance = before
     XCUIDevice.shared.orientation = .landscapeLeft
     assertPlaying()
+    let window = app.windows.firstMatch.frame
+    XCTAssertLessThan(window.width, window.height, "a phone that is not unfolded stays upright")
     XCUIDevice.shared.orientation = .portrait
     assertPlaying()
   }

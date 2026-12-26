@@ -14,8 +14,13 @@ struct AppShell: View {
 
   var body: some View {
     GeometryReader { window in
-      // An unfolded phone: the clip list stands beside Play.
-      let wide = min(window.size.width, window.size.height) >= 600
+      // An unfolded phone: the clip list stands beside Play. The screen's shorter side counts,
+      // so what the system keeps at its edges belongs to it.
+      let edges = window.safeAreaInsets
+      let wide =
+        min(
+          window.size.width + edges.leading + edges.trailing,
+          window.size.height + edges.top + edges.bottom) >= 600
       TabView(selection: $model.tab) {
         PlayScreen(model: model, wide: wide)
           .tabItem { Label("Play", systemImage: "play.circle") }

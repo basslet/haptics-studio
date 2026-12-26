@@ -17,9 +17,9 @@ struct ClipList: View {
   var body: some View {
     VStack(spacing: 0) {
       if let done {
-        PanelHeader(title: "Demos", done: done)
+        PanelHeader(title: LocalizedStringKey(model.source), done: done)
       } else {
-        Text("Demos")
+        Text(model.source)
           .inter(20, .semibold, .title3)
           .accessibilityAddTraits(.isHeader)
           .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
