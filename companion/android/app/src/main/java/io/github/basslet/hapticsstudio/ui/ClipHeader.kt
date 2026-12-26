@@ -50,6 +50,7 @@ import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.ui.theme.DimText
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
+import io.github.basslet.hapticsstudio.ui.theme.tabular
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
@@ -70,7 +71,7 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
       Text(
           lengthLine(model),
           Modifier.testTag("length"),
-          style = inter(15),
+          style = inter(15).tabular,
           color = DimText,
           textAlign = TextAlign.Center)
     }

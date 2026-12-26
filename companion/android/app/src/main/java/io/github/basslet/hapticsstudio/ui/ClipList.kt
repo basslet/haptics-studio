@@ -43,6 +43,7 @@ import io.github.basslet.hapticsstudio.ui.theme.DimText
 import io.github.basslet.hapticsstudio.ui.theme.TextColor
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
+import io.github.basslet.hapticsstudio.ui.theme.tabular
 
 /** The clips under their headings: in a panel, or beside Play, where [done] is `null`. */
 @Composable
@@ -102,6 +103,6 @@ private fun ClipRow(clip: RenderedClip, open: Boolean, pick: () -> Unit) {
   ) {
     Canvas(Modifier.size(44.dp).clearAndSetSemantics {}) { ring(ring, null, RingStyle.ROW) }
     Text(clip.name, Modifier.weight(1f), style = inter(17, FontWeight.Medium), color = TextColor)
-    Text(Length.of(clip.shape.lengthMs, null).listText(words), style = inter(15), color = DimText)
+    Text(Length.of(clip.shape.lengthMs, null).listText(words), style = inter(15).tabular, color = DimText)
   }
 }

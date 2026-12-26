@@ -147,8 +147,19 @@ object Ui {
     }
   }
 
+  /** The frame of a node that has stopped moving: a panel slides in. */
+  private fun still(tag: String): Rect {
+    var last = Rect()
+    Device.until("$tag to stand still", 10_000) {
+      val now = bounds(tag)
+      Thread.sleep(100)
+      (now == last).also { last = now }
+    }
+    return last
+  }
+
   fun touch(tag: String): Finger {
-    val box = bounds(tag)
+    val box = still(tag)
     return Finger(box.exactCenterX(), box.exactCenterY())
   }
 

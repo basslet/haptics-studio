@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.ui
+
+import io.github.basslet.hapticsstudio.playback.Device
+import io.github.basslet.hapticsstudio.units.Method
+import io.github.basslet.hapticsstudio.units.Phone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The panel that simulates a simpler phone. */
+class SimplerPanelTest {
+  private fun until(what: String, done: () -> Boolean) = Device.until(what, 10_000, done)
+
+  // The replacement of isChecked is not there before Android 16.
+  @Suppress("DEPRECATION")
+  private fun switch(tag: String, checked: Boolean, enabled: Boolean) =
+      until("$tag checked $checked, enabled $enabled") {
+        val node = Ui.node(tag)
+        node.isChecked == checked && node.isEnabled == enabled
+      }
+
+  @Test
+  fun offShowsWhatItIsForAndOnlyTheClipAsDesigned() =
+      Ui.play {
+        Ui.activate("simpler")
+        Ui.node("play.designed")
+        assertNull(Ui.find("play.simpler"))
+        assertNull(Ui.find("strength"))
+        until("what it is for") {
+          Ui.nodes().any { it.text?.startsWith("Pick a phone to feel") == true }
+        }
+      }
+
+  @Test
+  fun midRangeIsShownAsWhatThisPhoneDoesAlready() =
+      Ui.play {
+        Ui.activate("simpler")
+        assertFalse(Ui.node("phone.MID_RANGE").isEnabled)
+        assertTrue(Ui.says("Mid-range: this is what your phone does."))
+        assertNull(Ui.find("method.ENVELOPE"))
+      }
+
+  @Test
+  fun aMethodFixesWhatItCannotDo() =
+      Ui.play { activity ->
+        Ui.activate("simpler")
+        Ui.tap("phone.BUDGET")
+        until("Budget") { Ui.model(activity).phones.selected == Phone.BUDGET }
+        until("Waveform") { Ui.node("method.WAVEFORM").isSelected }
+        switch("strength", checked = false, enabled = true)
+        switch("frequency", checked = true, enabled = false)
+        switch("emphasis", checked = false, enabled = true)
+        assertFalse(Ui.node("range").isEnabled)
+        assertTrue(Ui.says("None"))
+        Ui.tap("method.ONOFF")
+        until("On/off") { Ui.model(activity).phones.active?.method == Method.ONOFF }
+        switch("strength", checked = true, enabled = false)
+      }
+
+  @Test
+  fun changedSettingsSurviveARestartAndResetBringsOursBack() {
+    Ui.play {
+      Ui.activate("simpler")
+      Ui.tap("phone.BUDGET")
+      assertNull(Ui.find("reset"))
+      Ui.tap("emphasis")
+      switch("emphasis", checked = true, enabled = true)
+      Ui.node("reset")
+    }
+    Ui.play(keep = true) { activity ->
+      Ui.reads("simpler", "Like a budget phone")
+      assertEquals(true, Ui.model(activity).phones.active?.emphasis)
+      Ui.activate("simpler")
+      switch("emphasis", checked = true, enabled = true)
+      Ui.tap("reset")
+      switch("emphasis", checked = false, enabled = true)
+      Ui.gone("reset")
+      Ui.tap("phone.OFF")
+      Ui.tap("done")
+      Ui.reads("simpler", "Simulate a simpler phone")
+    }
+  }
+
+  @Test
+  fun bothButtonsPlayOneAtATimeAndClosingStops() =
+      Ui.play("clip" to "rain", "phone" to "OLD") { activity ->
+        val model = Ui.model(activity)
+        Ui.activate("simpler")
+        Ui.reads("play.designed", "Play, As designed")
+        Ui.reads("play.simpler", "Play, Old")
+        Ui.tap("play.designed")
+        until("as designed") { model.playing == Trigger.DESIGNED }
+        Ui.tap("play.simpler")
+        until("the old phone") { model.playing == Trigger.SIMPLER }
+        Ui.tap("done")
+        until("a stop") { model.playing == null }
+      }
+}

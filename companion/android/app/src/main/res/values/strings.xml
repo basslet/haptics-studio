@@ -40,6 +40,25 @@
     <string name="like_budget">Like a budget phone</string>
     <string name="like_old">Like an old phone</string>
 
+    <string name="phone_off">Off</string>
+    <string name="phone_mid_range">Mid-range</string>
+    <string name="phone_budget">Budget</string>
+    <string name="phone_old">Old</string>
+    <string name="mid_range_note">Mid-range: this is what your phone does.</string>
+    <string name="simpler_help">Pick a phone to feel what is left of your clip on simpler hardware. You can change each of the three, and your settings are kept.</string>
+    <string name="as_designed">As designed</string>
+    <string name="method">Vibration method</string>
+    <string name="method_waveform">Waveform</string>
+    <string name="method_onoff">On/off</string>
+    <string name="fixed_strength">Fixed strength</string>
+    <string name="fixed_frequency">Fixed frequency</string>
+    <string name="emphasis_points">Emphasis points</string>
+    <string name="frequency_range">Frequency range</string>
+    <string name="range_none">None</string>
+    <string name="range_percent">%1$d to %2$d %%</string>
+    <string name="sound_stays">The sound stays the same.</string>
+    <string name="reset">Reset</string>
+
     <!-- How long a clip is -->
     <string name="length_empty">no haptics yet</string>
     <string name="length_empty_in_list">Empty</string>

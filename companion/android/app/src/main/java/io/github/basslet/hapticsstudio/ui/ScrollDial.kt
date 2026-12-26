@@ -49,6 +49,7 @@ import io.github.basslet.hapticsstudio.ui.theme.LabelOnSelected
 import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
+import io.github.basslet.hapticsstudio.ui.theme.tabular
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -105,7 +106,7 @@ fun ScrollDial(model: PlayModel, side: Dp) {
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
-      Text(value, style = inter(34, FontWeight.SemiBold), color = Touch, textAlign = TextAlign.Center)
+      Text(value, style = inter(34, FontWeight.SemiBold).tabular, color = Touch, textAlign = TextAlign.Center)
       Text(unit, style = inter(15), color = DimText, textAlign = TextAlign.Center)
     }
   }

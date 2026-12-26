@@ -119,8 +119,7 @@ private fun Panels(model: PlayModel) {
     val close = { model.panel = null }
     when (panel) {
       Panel.CLIPS -> ClipList(model, tagged.fillMaxHeight(0.72f), close)
-      Panel.SIMPLER ->
-          Column(tagged.padding(12.dp)) { PanelHeader(stringResource(R.string.simpler_open), close) }
+      Panel.SIMPLER -> SimplerPanel(model, tagged, close)
       Panel.CONNECT ->
           Column(tagged.padding(12.dp)) { PanelHeader(stringResource(R.string.connect), close) }
     }

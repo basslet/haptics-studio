@@ -29,15 +29,18 @@ private fun weight(weight: FontWeight) =
 private val Inter =
     FontFamily(weight(FontWeight.Normal), weight(FontWeight.Medium), weight(FontWeight.SemiBold))
 
-/** Inter with tabular figures, at a size that follows the system's text size. */
+/** Inter at a size that follows the system's text size. */
 fun inter(size: Int, weight: FontWeight = FontWeight.Normal) =
     TextStyle(
         fontFamily = Inter,
         fontWeight = weight,
         fontSize = size.sp,
         lineHeight = (size * 1.3).sp,
-        fontFeatureSettings = "tnum",
     )
+
+/** For values: tabular figures, so that a number that counts does not jump. */
+val TextStyle.tabular
+  get() = copy(fontFeatureSettings = "tnum")
 
 /** For what the system's own controls write; nothing is smaller than 14. */
 val Typography =
