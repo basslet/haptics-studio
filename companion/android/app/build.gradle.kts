@@ -21,7 +21,7 @@ tasks.named("preBuild") { dependsOn(copyLicense) }
 
 android {
   namespace = "com.example.hapticsstudio"
-  compileSdk = 35
+  compileSdk = 36
 
   sourceSets["main"].assets.srcDir(licenseAssets)
 
@@ -78,4 +78,5 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.socket.io.client)
   debugImplementation(libs.androidx.ui.tooling)
+  testImplementation(libs.junit)
 }

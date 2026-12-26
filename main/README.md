@@ -40,3 +40,19 @@ The app stores configuration and logs in the following locations:
 | macOS       | `~/Library/Application Support/Haptics Studio/` |
 | Windows     | `%APPDATA%/Haptics Studio/`                     |
 | Development | The `logs` and `configs` folders inside `main/`, in the working directory; crash dumps and Electron's own data go to the path above with a `-development` suffix |
+
+## Experimental Features
+
+Experimental features are hidden by default. To enable them, place a `flags.json` file in the application data folder (see above) with the following format:
+
+```json
+{
+  "featureName": true
+}
+```
+
+The file is parsed at application launch only. When testing in development, put the file in `main/`.
+
+| Key    | Description                             |
+| :----: | :-------------------------------------: |
+| `pwle` | Enable the "Android PWLE" export format |
