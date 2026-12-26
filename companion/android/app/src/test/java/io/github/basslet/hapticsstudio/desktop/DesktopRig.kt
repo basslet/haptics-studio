@@ -56,6 +56,7 @@ class FakeLink : Link {
 class DesktopRig(
     cacheLimit: Long = Limits.CACHED_SOUNDS,
     kept: MutableMap<String, Any> = mutableMapOf(),
+    envelopes: Boolean = false,
 ) : Finder {
   override var onFound: ((Computer) -> Unit)? = null
   var isLooking = false
@@ -83,6 +84,7 @@ class DesktopRig(
                       if (value == null) kept.remove(name) else kept[name] = value
                     }
                   },
+              wantsEnvelopes = envelopes,
           )
           .also { it.project.onClip = changed::add }
 

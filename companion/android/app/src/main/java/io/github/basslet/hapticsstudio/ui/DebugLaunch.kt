@@ -26,6 +26,7 @@ internal fun PlayModel.launch(extras: Bundle) {
   // A test says what the device is: an emulator's volume and motor are the Mac's.
   if (extras.getBoolean("uiTest")) {
     hasHaptics = !extras.getBoolean("noHaptics")
+    hasFrequency = extras.getBoolean("envelopes")
     forcedVolumeZero = extras.getBoolean("volumeOff")
   }
   if (extras.getBoolean("testClips")) {

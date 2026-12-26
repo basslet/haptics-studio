@@ -79,6 +79,12 @@ function rendered(sdk, haptic) {
   };
 }
 
+// An envelope has no emphasis, so there is one for both renderings.
+function envelope(sdk, haptic) {
+  const {control_points} = sdk.renderHapticDataToPwle(haptic, sdk.defaultPwleRenderSettings());
+  return {control_points};
+}
+
 function withoutEmphasis(haptic) {
   const copy = structuredClone(haptic);
   copy.signals.continuous.envelopes.amplitude.forEach((point) => delete point.emphasis);
@@ -108,6 +114,7 @@ function writeClips(dir, sdk) {
       lengthMs: shape(haptic).lengthMs,
       sound: soundName,
       ...rendered(sdk, haptic),
+      envelope: envelope(sdk, haptic),
       withoutEmphasis: rendered(sdk, withoutEmphasis(haptic)),
     };
     fs.writeFileSync(path.join(dir, `${id}.json`), `${JSON.stringify(stable(clip))}\n`);

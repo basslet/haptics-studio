@@ -124,3 +124,43 @@ data class AndroidWaveform(
     }
   }
 }
+
+/**
+ * A pre-rendered envelope: at each index the strength and the frequency, both 0 to 1, of a control
+ * point, and the milliseconds from the point before. It has no emphasis.
+ */
+class AndroidPwle(
+    val amplitudes: FloatArray,
+    val frequencies: FloatArray,
+    val durationsMs: LongArray,
+) {
+  val size: Int
+    get() = amplitudes.size
+
+  val durationMs: Long
+    get() = durationsMs.sum()
+
+  /** By content, like [AndroidWaveform]. */
+  override fun equals(other: Any?): Boolean =
+      other is AndroidPwle &&
+          amplitudes.contentEquals(other.amplitudes) &&
+          frequencies.contentEquals(other.frequencies) &&
+          durationsMs.contentEquals(other.durationsMs)
+
+  override fun hashCode(): Int =
+      31 * (31 * amplitudes.contentHashCode() + frequencies.contentHashCode()) +
+          durationsMs.contentHashCode()
+
+  companion object {
+    /** The envelope of a clip the app carries; a desktop's is checked in `Message`. */
+    fun fromJson(data: JSONObject): AndroidPwle {
+      val points = data.getJSONArray("control_points")
+      fun values(key: String) =
+          FloatArray(points.length()) { points.getJSONObject(it).getDouble(key).toFloat() }
+      return AndroidPwle(
+          values("amplitude"),
+          values("frequency"),
+          LongArray(points.length()) { points.getJSONObject(it).getLong("duration_ms") })
+    }
+  }
+}

@@ -47,14 +47,16 @@ class PictureTest {
       picture("Short-Loop", "testClips" to true, "clip" to "toggle", "mode" to "LOOP")
       picture("Long-Playing", "testClips" to true, "clip" to "engine", "elapsedMs" to 12400)
       picture("Long-Stop", "testClips" to true, "clip" to "engine", "elapsedMs" to 12400, "halt" to true)
-      picture("Simpler", "clip" to "rowing", open = sheet("simpler"))
-      picture("Simpler-2", "clip" to "rowing", "phone" to "BUDGET") {
+      picture("Simpler", "clip" to "rowing", "envelopes" to true, open = sheet("simpler"))
+      picture("Simpler-2", "clip" to "rowing", "phone" to "BUDGET", "envelopes" to true) {
         sheet("simpler")()
         // As in the mockup: changed, so that Reset is there.
         Ui.activate("method.ONOFF")
         Ui.node("reset")
       }
-      picture("Simpler-Android", "clip" to "rowing", "phone" to "OLD", open = sheet("simpler"))
+      picture(
+          "Simpler-Android", "clip" to "rowing", "phone" to "OLD", "envelopes" to true,
+          open = sheet("simpler"))
     }
   }
 

@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.desktop
 
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.Project
 import io.github.basslet.hapticsstudio.playback.RenderedClip
 import io.github.basslet.hapticsstudio.playback.SoundSource
@@ -26,6 +27,7 @@ class DesktopProject(
     private val wait: (ms: Int, then: () -> Unit) -> Unit,
     private val now: () -> Long,
     private val send: (event: String, fields: JSONObject) -> Unit,
+    wantsEnvelopes: Boolean = false,
 ) {
   private val mutableProject = MutableStateFlow<Project?>(null)
   private val mutableClips = MutableStateFlow<Map<String, RenderedClip>>(emptyMap())
@@ -67,7 +69,11 @@ class DesktopProject(
   /** Points and steps held, by clip, and the most of them all together. */
   private val weights = mutableMapOf<String, Int>()
   internal var heldLimit = Limits.HELD
-  private val fetcher = Fetcher(wait, send, ::interest, ::hold) { mutableFailed.value = it }
+  private val fetcher =
+      Fetcher(wait, wantsEnvelopes, send, ::interest, ::hold) { mutableFailed.value = it }
+
+  /** By clip; a clip is complete without one. */
+  private val envelopes = mutableMapOf<String, AndroidPwle>()
 
   private fun has(id: String) = mutableProject.value?.clips?.any { it.clipId == id } == true
 
@@ -81,7 +87,15 @@ class DesktopProject(
         else take(new, message.isOlder)
       }
       is Message.ClipReply -> fetcher.receiveClip(message.id, message.data)
-      is Message.ClipUpdate -> if (has(message.id)) fetcher.updated(message.id, message.data)
+      is Message.ClipUpdate ->
+          if (has(message.id)) {
+            envelopes.remove(message.id)
+            fetcher.updated(message.id, message.data)
+          }
+      is Message.Envelope -> {
+        keep(message.id, message.envelope)
+        fetcher.receiveEnvelope(message.id)
+      }
       is Message.Rendering ->
           fetcher.receiveRendering(message.id, message.waveform, message.plain)
       is Message.SoundReply -> fetcher.receiveSound(message.id, message.bytes)
@@ -136,6 +150,7 @@ class DesktopProject(
     mutableOpen.value = null
     mutableChange.value = null
     weights.clear()
+    envelopes.clear()
     picks.clear()
     pendingPick = null
     passedOver = null
@@ -165,6 +180,11 @@ class DesktopProject(
   }
 
   private fun take(new: Project, isOlder: Boolean) {
+    // What changed while nothing was heard of it has another envelope.
+    for (clip in new.clips) {
+      val before = mutableProject.value?.clipById(clip.clipId)
+      if (before?.lastUpdate != clip.lastUpdate) envelopes.remove(clip.clipId)
+    }
     // An updated desktop knows the same project better: trims, renderings without emphasis.
     if (new.id != mutableProject.value?.id || isOlder != this.isOlder) remove()
     this.isOlder = isOlder
@@ -173,6 +193,7 @@ class DesktopProject(
     fetcher.isOlder = isOlder
     val names = new.clips.associate { it.clipId to it.name }
     fetcher.keep(names.keys)
+    envelopes.keys.retainAll(names.keys)
     mutableClips.value.keys.filterNot { it in names }.forEach(::drop)
     mutableClips.value =
         mutableClips.value.mapValues { (id, clip) -> clip.copy(name = names.getValue(id)) }
@@ -193,6 +214,25 @@ class DesktopProject(
     return (near + ids).distinct()
   }
 
+  /** A clip that is here takes its envelope at once, one on its way when it arrives. */
+  private fun keep(id: String, envelope: AndroidPwle?) {
+    if (!has(id)) return
+    val others = held() - (envelopes[id]?.size ?: 0)
+    if (envelope == null || others + envelope.size > heldLimit) envelopes.remove(id)
+    else envelopes[id] = envelope
+    val old = mutableClips.value[id]?.takeUnless { fetcher.isFetching(id) } ?: return
+    val clip = withEnvelope(old)
+    if (clip == old) return
+    mutableClips.value = mutableClips.value + (id to clip)
+    onClip?.invoke(clip)
+  }
+
+  /** One longer than the clip is of another version of it, and could not be stopped. */
+  private fun withEnvelope(clip: RenderedClip) =
+      clip.copy(envelope = envelopes[clip.id]?.takeIf { it.durationMs <= clip.shape.lengthMs })
+
+  private fun held() = weights.values.sum() + envelopes.values.sumOf { it.size }
+
   /**
    * Haptics and sound of a clip change here together. `false` when something of it could not be
    * loaded: then a clip that had a sound stays as it was.
@@ -205,7 +245,7 @@ class DesktopProject(
             shape.frequency.size +
             (fetched.waveform?.timings?.size ?: 0) +
             (fetched.plain?.timings?.size ?: 0)
-    if (weights.values.sum() - (weights[entry.clipId] ?: 0) + weight > heldLimit) return false
+    if (held() - (weights[entry.clipId] ?: 0) + weight > heldLimit) return false
     val old = mutableClips.value[entry.clipId]
     val oldSound = old?.sound?.let { File(it.path) }
     val sound =
@@ -226,7 +266,7 @@ class DesktopProject(
             withoutEmphasis = fetched.plain,
             sound = sound?.let { SoundSource(it.path, inAssets = false) },
             trimAt = fetched.data?.trimAt,
-        )
+        ).let(::withEnvelope)
     weights[entry.clipId] = weight
     if (clip == old) return complete
     mutableClips.value = mutableClips.value + (clip.id to clip)
@@ -241,6 +281,7 @@ class DesktopProject(
     mutableClips.value[id]?.sound?.let { cache.remove(File(it.path)) }
     mutableClips.value = mutableClips.value - id
     weights.remove(id)
+    envelopes.remove(id)
     if (mutableChange.value?.clipId == id) mutableChange.value = null
   }
 }

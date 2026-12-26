@@ -9,9 +9,11 @@ package io.github.basslet.hapticsstudio.playback
 
 import android.os.Handler
 import android.os.Looper
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Limits
+import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Settings
 import io.github.basslet.hapticsstudio.units.Simpler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +60,7 @@ class Player(
                 designed.takeIf { value != null },
                 old.sound)
           }
+      tellEmphasis()
     }
 
   /** Haptics and sound of the last start are both over: send `Ended` to `PlayLogic`. */
@@ -75,6 +78,13 @@ class Player(
   /** Whether the open clip has a sound that can be read. */
   val hasSound: StateFlow<Boolean> = soundThere.asStateFlow()
   val isVolumeZero: StateFlow<Boolean> = volumeZero.asStateFlow()
+
+  private val emphasisOut = MutableStateFlow(false)
+
+  /** Whether the open clip has emphasis that a press does not play. */
+  val leavesEmphasisOut: StateFlow<Boolean> = emphasisOut.asStateFlow()
+  val hasFrequency: Boolean
+    get() = motor.hasFrequency
   val hasHaptics: Boolean
     get() = motor.isAvailable
 
@@ -108,6 +118,7 @@ class Player(
             .associate { it.id to (before[it.id]?.takeIf { old -> old.clip == it } ?: load(it)) }
     retire(before.values)
     soundThere.value = ready[clip.id]?.sound != null
+    tellEmphasis()
     // Not every way the volume changes is reported.
     volumeZero.value = sound.isVolumeZero
   }
@@ -121,6 +132,7 @@ class Player(
     ready = ready + (clip.id to load(clip))
     retire(listOf(old))
     if (clip.id == openId) soundThere.value = ready[clip.id]?.sound != null
+    tellEmphasis()
   }
 
   /** Every start cuts off the play that runs. [asDesigned] leaves the simpler phone out. */
@@ -164,6 +176,13 @@ class Player(
     openId = null
     retire(before.values)
     soundThere.value = false
+    tellEmphasis()
+  }
+
+  private fun tellEmphasis() {
+    val open = ready[openId]
+    emphasisOut.value =
+        open?.motor?.leavesEmphasisOut == true && open.clip.shape.emphasis.isNotEmpty()
   }
 
   private fun over(half: Half, number: Int) {
@@ -209,8 +228,17 @@ class Player(
   private fun motorVoice(clip: RenderedClip, simpler: Settings?): MotorVoice? {
     val lengthMs = clip.shape.lengthMs
     if (lengthMs == 0) return null
-    return rendering(clip, simpler)?.let { motor.prepare(it, lengthMs) }
+    return rendering(clip, simpler)?.let { motor.prepare(it, envelope(clip, simpler), lengthMs) }
   }
+
+  /** A simpler phone has one only if it is given envelopes. */
+  private fun envelope(clip: RenderedClip, settings: Settings?): AndroidPwle? =
+      when {
+        settings == null -> clip.envelope
+        settings.method == Method.ENVELOPE ->
+            clip.envelope?.let { Simpler.envelope(it, settings) }
+        else -> null
+      }
 
   /** A phone without emphasis starts from the rendering without it. */
   private fun rendering(clip: RenderedClip, settings: Settings?): AndroidWaveform? {

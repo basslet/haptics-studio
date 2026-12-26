@@ -34,6 +34,7 @@ A clip file holds:
 | `haptic` | The clip's `haptic` JSON: times in seconds, values 0 to 1 |
 | `ahap` | `continuous` and `transients`, each an AHAP pattern; `transients` may be `null` |
 | `waveform` | `amplitudes` 0 to 255 and `timings` in ms |
+| `envelope` | `control_points`, each `amplitude` and `frequency` 0 to 1 and `duration_ms` from the point before; it has no emphasis |
 | `withoutEmphasis` | `haptic`, `ahap` and `waveform` rendered with the emphasis taken out |
 
 ## Reading a Case

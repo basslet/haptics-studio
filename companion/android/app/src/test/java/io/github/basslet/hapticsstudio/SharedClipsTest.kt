@@ -7,6 +7,9 @@
 
 package io.github.basslet.hapticsstudio
 
+import io.github.basslet.hapticsstudio.model.AndroidPwle
+import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
+import io.github.basslet.hapticsstudio.playback.fitEnvelope
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -44,5 +47,17 @@ class SharedClipsTest {
       assertThere(clip.getString("file"))
       if (!clip.isNull("sound")) assertThere(clip.getString("sound"))
     }
+  }
+
+  /** The first point of a rendered envelope takes no time, which the system refuses. */
+  @Test
+  fun theEnvelopeOfARealClipIsFitted() {
+    val kick = JSONObject(File(folder, "kick.json").readText())
+    val envelope = AndroidPwle.fromJson(kick.getJSONObject("envelope"))
+    assertEquals(0L, envelope.durationsMs.first())
+    val fitted = fitEnvelope(envelope, 785, EnvelopeLimits(16, 20, 1000, 10_000))!!
+    assertEquals(785L, fitted.points.sumOf { it.durationMs })
+    assertTrue(fitted.points.all { it.durationMs >= 20 })
+    assertEquals(0f, fitted.points.last().amplitude, 0f)
   }
 }

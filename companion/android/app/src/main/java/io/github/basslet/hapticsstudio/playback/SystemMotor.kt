@@ -14,6 +14,8 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.annotation.RequiresApi
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 
 private fun vibrator(context: Context): Vibrator =
@@ -38,12 +40,43 @@ private fun Vibrator.play(wave: AndroidWaveform, repeat: Int) {
   }
 }
 
-/** The phone's vibrator. [vibrate] takes a waveform and its repeat index, -1 for once. */
-class SystemMotor(
+/** An envelope repeats as a whole, so Loop plays it like a waveform, without a timer of the app. */
+@RequiresApi(36)
+private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean) {
+  val builder = VibrationEffect.BasicEnvelopeBuilder()
+  builder.setInitialSharpness(envelope.initialSharpness)
+  envelope.points.forEach { builder.addControlPoint(it.amplitude, it.frequency, it.durationMs) }
+  val once = builder.build()
+  vibrate(
+      if (repeats) VibrationEffect.createRepeatingEffect(once) else once,
+      VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA),
+  )
+}
+
+/** What the vibrator takes as an envelope, `null` where it takes none. */
+private fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
+  if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
+  val info = vibrator.envelopeEffectInfo
+  return EnvelopeLimits(
+      info.maxSize,
+      info.minControlPointDurationMillis,
+      info.maxControlPointDurationMillis,
+      info.maxDurationMillis,
+  )
+}
+
+/**
+ * The phone's vibrator. [vibrate] takes a waveform and its repeat index, -1 for once;
+ * [vibrateEnvelope] takes an envelope and whether it repeats.
+ */
+class SystemMotor
+internal constructor(
     override val isAvailable: Boolean,
     private val hasAmplitudeControl: Boolean,
     private val vibrate: (AndroidWaveform, Int) -> Unit,
     private val cancel: () -> Unit,
+    private val limits: EnvelopeLimits? = null,
+    private val vibrateEnvelope: (FittedEnvelope, Boolean) -> Unit = { _, _ -> },
 ) : Motor {
   private constructor(
       vibrator: Vibrator
@@ -52,15 +85,31 @@ class SystemMotor(
       vibrator.hasAmplitudeControl(),
       vibrator::play,
       vibrator::cancel,
+      envelopeLimits(vibrator),
+      { envelope, repeats ->
+        if (Build.VERSION.SDK_INT >= 36) vibrator.play(envelope, repeats)
+      },
   )
 
   constructor(context: Context) : this(vibrator(context))
 
-  override fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice? {
+  override val hasFrequency = isAvailable && limits != null
+
+  override fun prepare(
+      waveform: AndroidWaveform,
+      envelope: AndroidPwle?,
+      lengthMs: Int,
+  ): MotorVoice? {
     if (!isAvailable || lengthMs <= 0) return null
     val wave = fitted(waveform, lengthMs, hasAmplitudeControl)
+    val fittedEnvelope =
+        limits?.let { of -> envelope?.let { fitEnvelope(it, lengthMs.toLong(), of) } }
     return object : MotorVoice {
-      override fun play(repeats: Boolean) = vibrate(wave, if (repeats) 0 else -1)
+      override val leavesEmphasisOut = fittedEnvelope != null
+
+      override fun play(repeats: Boolean) =
+          if (fittedEnvelope != null) vibrateEnvelope(fittedEnvelope, repeats)
+          else vibrate(wave, if (repeats) 0 else -1)
 
       override fun stop() = cancel()
     }

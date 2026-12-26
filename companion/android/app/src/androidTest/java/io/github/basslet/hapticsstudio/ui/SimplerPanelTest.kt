@@ -54,6 +54,21 @@ class SimplerPanelTest {
       }
 
   @Test
+  fun aPhoneWithEnvelopesOffersThemAndMidRangeIsOne() =
+      Ui.play("envelopes" to true) { activity ->
+        Ui.activate("simpler")
+        until("Mid-range") { Ui.node("phone.MID_RANGE").isEnabled }
+        Ui.tap("phone.MID_RANGE")
+        until("Envelope") { Ui.node("method.ENVELOPE").isSelected }
+        assertFalse(Ui.says("Mid-range: this is what your phone does."))
+        switch("strength", checked = false, enabled = true)
+        switch("frequency", checked = false, enabled = true)
+        switch("emphasis", checked = false, enabled = false)
+        assertTrue(Ui.says("25 to 75 %"))
+        assertEquals(Method.ENVELOPE, Ui.model(activity).phones.active?.method)
+      }
+
+  @Test
   fun aMethodFixesWhatItCannotDo() =
       Ui.play { activity ->
         Ui.activate("simpler")

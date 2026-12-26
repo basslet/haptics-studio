@@ -7,8 +7,10 @@
 
 package io.github.basslet.hapticsstudio.units
 
+import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /** How a phone is given a vibration. */
 enum class Method { ENVELOPE, WAVEFORM, ONOFF }
@@ -133,6 +135,44 @@ object Simpler {
               Emphasis(it.ms, strength, tune(it.frequency))
             }
     return Shape(input.lengthMs, amplitude, frequency, emphasis)
+  }
+
+  /** Strength and frequency, as for a shape; an envelope has no emphasis to take out. */
+  fun envelope(input: AndroidPwle, settings: Settings): AndroidPwle {
+    val limits = Limits(settings)
+    var at = 0.0
+    val times = input.durationsMs.map { duration -> (at + duration).also { at = it } }
+    fun points(values: FloatArray) = times.mapIndexed { i, ms -> Point(ms, values[i].toDouble()) }
+    var amplitude = points(input.amplitudes)
+    if (limits.fixedStrength) amplitude = fullOrNothing(amplitude, Constants.fullStrengthFrom)
+    var frequency = points(input.frequencies)
+    frequency =
+        if (limits.fixedFrequency) frequency.map { Point(it.ms, limits.middle) }
+        else clamp(frequency, limits.low, limits.high)
+    return joined(amplitude, frequency)
+  }
+
+  /** One envelope with a control point wherever one of the two curves has one. */
+  private fun joined(amplitude: List<Point>, frequency: List<Point>): AndroidPwle {
+    val strengths = amplitude.groupBy({ it.ms }, { it.value })
+    val tones = frequency.groupBy({ it.ms }, { it.value })
+    val joined =
+        (strengths.keys + tones.keys).sorted().flatMap { ms ->
+          val strength = strengths[ms] ?: listOf(amplitude.valueAt(ms))
+          val tone = tones[ms] ?: listOf(frequency.valueAt(ms))
+          // At a step one curve has two values and the other one.
+          List(maxOf(strength.size, tone.size)) {
+            Triple(ms, strength.getOrElse(it) { strength.last() }, tone.getOrElse(it) { tone.last() })
+          }
+        }
+    var before = 0L
+    return AndroidPwle(
+        FloatArray(joined.size) { joined[it].second.toFloat() },
+        FloatArray(joined.size) { joined[it].third.toFloat() },
+        LongArray(joined.size) {
+          val ms = joined[it].first.roundToLong()
+          (ms - before).also { before = ms }
+        })
   }
 
   /** Only strength applies to a waveform; give it the rendering without emphasis. */
