@@ -28,6 +28,8 @@ nonisolated struct ClipSection: Equatable, Sendable {
   /// The ring of a play that started, also for a moment after it ended.
   struct Lit: Equatable {
     var voice: Voice
+    /// As it started: an edit does not change a play that runs.
+    var clip: RenderedClip
     var startedAt: Double
   }
 
@@ -160,7 +162,12 @@ nonisolated struct ClipSection: Equatable, Sendable {
     return Simpler.apply(settings, to: clip.shape)
   }
 
-  func ring(_ voice: Voice) -> Ring {
+  /// The clip of a button's ring: the one that started while it is lit, else the open one.
+  func shown(_ voice: Voice) -> RenderedClip? {
+    if let lit, lit.voice == voice { lit.clip } else { clip }
+  }
+
+  func ring(_ voice: Voice, of clip: RenderedClip?) -> Ring {
     let empty = Shape(lengthMs: 0, amplitude: [], frequency: [], emphasis: [])
     return Ring(shape: clip.map { shape(of: $0, voice) } ?? empty, mode: mode(of: voice))
   }
@@ -170,7 +177,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
     voice != .play && mode == .scroll ? .oneshot : mode
   }
 
-  /// The length of the open clip, counting while it plays, and what is missing of it.
+  /// The length of the clip, counting while it plays, and what is missing of it.
   var lengthLine: LocalizedStringResource {
     line(elapsedMs: mode == .scroll || playing != .play ? nil : elapsed(.play))
   }
@@ -179,8 +186,10 @@ nonisolated struct ClipSection: Equatable, Sendable {
   var spokenLength: LocalizedStringResource { line(elapsedMs: nil) }
 
   private func line(elapsedMs elapsed: Double?) -> LocalizedStringResource {
-    let lengthMs = clip?.shape.lengthMs ?? 0
-    let length = Length.text(lengthMs: lengthMs, elapsedMs: elapsed)
+    let lengthMs = shown(.play)?.shape.lengthMs ?? 0
+    let inTurn =
+      mode == .loop ? elapsed?.truncatingRemainder(dividingBy: Double(lengthMs)) : elapsed
+    let length = Length.text(lengthMs: lengthMs, elapsedMs: inTurn)
     guard lengthMs > 0 else { return length }
     if !player.hasSound { return "\(String(localized: length)), no sound" }
     if forcedVolumeZero ?? player.isVolumeZero {

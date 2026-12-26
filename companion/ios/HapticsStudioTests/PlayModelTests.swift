@@ -210,6 +210,31 @@ struct PlayModelTests {
     #expect(String(localized: long.model.lengthLine) == "30.0 s")
   }
 
+  @Test func inLoopTheLineCountsEveryTurn() {
+    let table = Table([clip("a", ms: 4000)])
+    table.model.mode = .loop
+    table.press()
+    table.rig.advance(3000)
+    #expect(String(localized: table.model.lengthLine) == "3.0 of 4.0 s")
+    table.rig.advance(2500)
+    #expect(String(localized: table.model.lengthLine) == "1.5 of 4.0 s")
+  }
+
+  @Test(arguments: [500, 30000])
+  func anEditDuringAPlayLeavesItsRingAndItsEndAsTheyStarted(_ ms: Int) {
+    let table = Table([clip("a", ms: 2000)])
+    table.press()
+    table.release()
+    let started = table.model.ring(.play, of: table.model.clip)
+    table.rig.advance(1000)
+    table.model.show([ClipSection(title: nil, clips: [clip("a", ms: ms)])], open: "a")
+    #expect(table.model.ring(.play, of: table.model.shown(.play)) == started)
+    #expect(String(localized: table.model.lengthLine) == "1.0 of 2.0 s")
+    table.rig.advance(1000 + Double(Constants.minLitMs))
+    #expect(table.model.playing == nil && table.model.elapsed(.play) == nil)
+    #expect(table.model.ring(.play, of: table.model.shown(.play)) != started)
+  }
+
   @Test func theGripMovesByWhatTheFingerMovedAndEveryStepHits() {
     let table = Table([clip("a", ms: 460)])
     table.model.mode = .scroll
@@ -224,6 +249,12 @@ struct PlayModelTests {
     #expect(table.model.gapMs == 120)
     table.model.turn(30, finger: 2)
     #expect(table.model.gripDeg == 150)
+    // Nor does a second finger lose the time since the last hit.
+    table.model.send(.press(finger: 2))
+    table.model.send(.release(finger: 2))
+    table.rig.advance(200)
+    table.model.turn(30, finger: 1)
+    #expect(table.model.gapMs == 200)
     _ = table.rig.take()
     table.release()
     #expect(table.rig.take() == ["motor stop a", "sound stop a.wav"])
@@ -387,10 +418,10 @@ struct PlayModelTests {
     var loud = three()[0]
     loud.shape.emphasis = [.init(ms: 0, amplitude: 1, frequency: 1)]
     table.model.show([ClipSection(title: nil, clips: [loud])], open: "a")
-    #expect(table.model.ring(.play).dots.count == 1)
+    #expect(table.model.ring(.play, of: table.model.clip).dots.count == 1)
     table.model.pick(.budget)
-    #expect(table.model.ring(.play).dots.isEmpty)
-    #expect(table.model.ring(.designed).dots.count == 1)
+    #expect(table.model.ring(.play, of: table.model.clip).dots.isEmpty)
+    #expect(table.model.ring(.designed, of: table.model.clip).dots.count == 1)
   }
 }
 

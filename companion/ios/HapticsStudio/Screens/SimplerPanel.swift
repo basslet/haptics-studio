@@ -72,7 +72,7 @@ struct SimplerPanel: View {
   private func side(_ voice: PlayModel.Voice, _ name: LocalizedStringResource) -> some View {
     VStack(spacing: 2) {
       ZStack {
-        LiveRing(model: model, voice: voice, ring: model.ring(voice), style: .panel)
+        LiveRing(model: model, voice: voice, style: .panel)
         PlayButton(model: model, voice: voice, diameter: 72, name: name)
       }
       .frame(width: 156, height: 156)

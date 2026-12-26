@@ -15,8 +15,10 @@ extension PlayModel {
     let presses: Bool
     switch event {
     case .press(let finger):
-      if finger != Self.readerFinger { dropReader() }
-      lastHitAt = nil
+      if finger != Self.readerFinger {
+        dropReader()
+        if logics[voice]?.finger == nil { lastHitAt = nil }
+      }
       presses = true
     case .activate:
       presses = true
@@ -38,7 +40,7 @@ extension PlayModel {
     }
     let command = logic.on(event, atMs: now())
     logics[voice] = logic
-    if let command { perform(command, voice) }
+    if let command { perform(command, voice, clip) }
     switch event {
     case .press where command == .stop: halted = voice
     // A second finger's release is not the one that holds the clip stopped.
@@ -47,18 +49,18 @@ extension PlayModel {
     }
   }
 
-  private func perform(_ command: PlayLogic.Command, _ voice: Voice) {
+  private func perform(_ command: PlayLogic.Command, _ voice: Voice, _ clip: RenderedClip) {
     player.perform(command, repeats: mode(of: voice) == .loop, asDesigned: voice == .designed)
     switch command {
     // An edit took the haptics away while the logic still played: nothing started.
-    case .start where (clip?.shape.lengthMs ?? 0) == 0:
+    case .start where clip.shape.lengthMs == 0:
       _ = logics[voice]?.on(.ended, atMs: now())
       playing = nil
       lit = nil
     case .start:
       starts += 1
       playing = voice
-      lit = Lit(voice: voice, startedAt: now())
+      lit = Lit(voice: voice, clip: clip, startedAt: now())
     case .stop:
       playing = nil
       lit = nil
@@ -72,14 +74,14 @@ extension PlayModel {
     send(.ended, to: voice)
     dropReader()
     let number = starts
-    let lengthMs = Double(clip?.shape.lengthMs ?? 0)
-    let left = lengthMs + Constants.minLitMs - (lit.map { now() - $0.startedAt } ?? 0)
+    guard let lit else { return }
+    let left = lit.startedAt + Double(lit.clip.shape.lengthMs) + Constants.minLitMs - now()
     guard left > 0 else {
-      lit = nil
+      self.lit = nil
       return
     }
     wait(Int(left.rounded(.up))) { [weak self] in
-      if let self, number == starts { lit = nil }
+      if let self, number == starts { self.lit = nil }
     }
   }
 
@@ -114,11 +116,7 @@ extension PlayModel {
   /// is heard to its end.
   func adjust(_ steps: Int) {
     guard mode == .scroll else { return }
-    let previous = lastHitAt
-    if logics[.play]?.finger != Self.readerFinger {
-      send(.press(finger: Self.readerFinger))
-      lastHitAt = previous
-    }
+    if logics[.play]?.finger != Self.readerFinger { send(.press(finger: Self.readerFinger)) }
     turn(Double(steps) * 360 / Double(Constants.scrollStepsPerTurn), finger: Self.readerFinger)
   }
 
@@ -132,7 +130,8 @@ extension PlayModel {
   extension PlayModel {
     func stop(at elapsedMs: Double, halted: Bool) {
       frozenMs = elapsedMs
-      lit = halted ? nil : Lit(voice: .play, startedAt: now() - elapsedMs)
+      lit =
+        halted ? nil : clip.map { Lit(voice: .play, clip: $0, startedAt: now() - elapsedMs) }
       playing = halted ? nil : .play
       self.halted = halted ? .play : nil
     }

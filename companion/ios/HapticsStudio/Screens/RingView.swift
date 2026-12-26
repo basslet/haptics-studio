@@ -78,11 +78,11 @@ nonisolated enum RingDrawing {
 struct LiveRing: View {
   let model: PlayModel
   let voice: PlayModel.Voice
-  let ring: Ring
   let style: RingStyle
 
   var body: some View {
     let playing = model.lit?.voice == voice && model.frozenMs == nil
+    let ring = model.ring(voice, of: model.shown(voice))
     TimelineView(.animation(paused: !playing)) { _ in
       let lit = model.elapsed(voice).map { ring.lit(elapsedMs: $0) }
       Canvas { context, size in
@@ -103,10 +103,12 @@ struct RingArea: View {
       Group {
         if model.mode == .scroll {
           // Worked out here, which does not follow the grip: it reads every point of the clip.
-          ScrollDial(model: model, side: side, colour: ScrollDial.colour(of: model.ring(.play)))
+          ScrollDial(
+            model: model, side: side,
+            colour: ScrollDial.colour(of: model.ring(.play, of: model.clip)))
         } else {
           ZStack {
-            LiveRing(model: model, voice: .play, ring: model.ring(.play), style: .large)
+            LiveRing(model: model, voice: .play, style: .large)
             PlayButton(model: model, voice: .play, diameter: side * 170 / 364)
           }
         }
