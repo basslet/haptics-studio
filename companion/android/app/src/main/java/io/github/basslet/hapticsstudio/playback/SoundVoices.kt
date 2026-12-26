@@ -13,11 +13,13 @@ import android.media.AudioTrack
 import android.media.MediaExtractor
 import android.media.MediaPlayer
 import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.FutureTask
+import kotlin.concurrent.thread
 
 /** What every sound does around its playing: the audio focus, and the timers of one play. */
 internal abstract class Voice(
@@ -181,6 +183,16 @@ internal class DecodedVoice(
   }
 
   override fun awaitReady() = track() != null
+
+  override fun whenReady(then: (Boolean) -> Unit) {
+    if (task.isDone) return then(awaitReady())
+    val caller = Handler(Looper.myLooper()!!)
+    // A thread of its own: the worker may be busy with another sound before this one.
+    thread {
+      val ready = awaitReady()
+      caller.post { then(ready) }
+    }
+  }
 
   override fun play(everyMs: Int?, done: () -> Unit) = track()?.play(everyMs, done) == true
 

@@ -1,0 +1,261 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+package io.github.basslet.hapticsstudio.ui
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.basslet.hapticsstudio.MainActivity
+import io.github.basslet.hapticsstudio.playback.Device
+
+/**
+ * The screen as a screen reader sees it, and touches as the system sends them. A node is named by
+ * its test tag.
+ */
+object Ui {
+  private val automation =
+      InstrumentationRegistry.getInstrumentation().uiAutomation.apply {
+        serviceInfo =
+            serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
+      }
+
+  /** Starts Play with the launch arguments of debug builds, after nothing was kept. */
+  fun play(
+      vararg extras: Pair<String, Any>,
+      keep: Boolean = false,
+      run: (ActivityScenario<MainActivity>) -> Unit,
+  ) {
+    if (!keep) {
+      Device.context.getSharedPreferences("play", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+    val intent = Intent(Device.context, MainActivity::class.java).putExtra("uiTest", true)
+    for ((name, value) in extras) {
+      when (value) {
+        is Boolean -> intent.putExtra(name, value)
+        is Int -> intent.putExtra(name, value)
+        else -> intent.putExtra(name, value.toString())
+      }
+    }
+    ActivityScenario.launch<MainActivity>(intent).use {
+      node("tab.play")
+      run(it)
+    }
+  }
+
+  fun model(activity: ActivityScenario<MainActivity>): PlayModel {
+    var model: PlayModel? = null
+    activity.onActivity { model = ViewModelProvider(it)[PlayViewModel::class.java].model }
+    return model!!
+  }
+
+  /**
+   * Every node on the screen, in the order a screen reader takes them. [fresh] asks the app for
+   * each again, which takes long: what is cached may be from before a panel stopped sliding.
+   */
+  fun nodes(fresh: Boolean = false, hidden: Boolean = false): List<AccessibilityNodeInfo> {
+    val out = mutableListOf<AccessibilityNodeInfo>()
+    fun add(node: AccessibilityNodeInfo) {
+      if (fresh) node.refresh()
+      if (hidden || node.isVisibleToUser) out.add(node)
+      for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
+    }
+    automation.rootInActiveWindow?.let(::add)
+    return out
+  }
+
+  /** Whether a line of the screen reads exactly this. */
+  fun says(text: String) = nodes().any { it.text?.toString() == text }
+
+  fun find(tag: String) = nodes().firstOrNull { it.viewIdResourceName == tag }
+
+  fun node(tag: String): AccessibilityNodeInfo {
+    var found: AccessibilityNodeInfo? = null
+    Device.until("the node $tag", 10_000) {
+      found = find(tag)
+      found != null
+    }
+    return found!!
+  }
+
+  /** A node that a screen reader skips, too. */
+  fun hidden(tag: String): AccessibilityNodeInfo {
+    var found: AccessibilityNodeInfo? = null
+    Device.until("the node $tag", 10_000) {
+      found = nodes(hidden = true).firstOrNull { it.viewIdResourceName == tag }
+      found != null
+    }
+    return found!!
+  }
+
+  /** Whether every letter of the text of [node] is drawn, and no word is broken. */
+  fun whole(node: AccessibilityNodeInfo): Boolean {
+    node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
+    Thread.sleep(500)
+    node.refresh()
+    val text = node.text.toString()
+    val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
+    val range =
+        Bundle().apply {
+          putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 0)
+          putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, text.length)
+        }
+    check(node.refreshWithExtraData(key, range)) { "no places of $text" }
+    @Suppress("DEPRECATION")
+    val letters = node.extras.getParcelableArray(key)!!.map { it as RectF? }
+    val tallest = letters.maxOf { it?.height() ?: 0f }
+    return Regex("\\S+").findAll(text).all { word ->
+      val boxes = word.range.map { letters[it] }
+      boxes.all { it != null && it.height() > 0.9 * tallest && it.top == boxes.first()?.top }
+    }
+  }
+
+  /** The keyboard goes from control to control until it is on [tag]. */
+  fun tabTo(tag: String) {
+    repeat(20) {
+      Device.shell("input keyevent KEYCODE_TAB")
+      Thread.sleep(200)
+      if (find(tag)?.also { it.refresh() }?.isFocused == true) return
+    }
+    error("the keyboard does not reach $tag")
+  }
+
+  fun screen(): Bitmap = automation.takeScreenshot()
+
+  fun gone(tag: String) = Device.until("$tag to go") { find(tag) == null }
+
+  /** What a screen reader reads of a node and of what it holds. */
+  fun words(node: AccessibilityNodeInfo): String {
+    val own = listOfNotNull(node.contentDescription, node.text, node.stateDescription)
+    val held = (0 until node.childCount).mapNotNull { node.getChild(it) }.map(::words)
+    return (own.map { it.toString() } + held).filter { it.isNotEmpty() }.joinToString(" ")
+  }
+
+  fun reads(tag: String, expected: String) =
+      Device.until("$tag to read $expected, not ${find(tag)?.let(::words)}") {
+        find(tag)?.let(::words)?.contains(expected) == true
+      }
+
+  /** As a screen reader activates it. */
+  fun activate(tag: String) =
+      check(node(tag).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "no action on $tag" }
+
+  /** As a screen reader turns an adjustable control. */
+  fun adjust(tag: String, to: Float) {
+    val arguments =
+        Bundle().apply {
+          putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, to)
+        }
+    val action = AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id
+    check(node(tag).performAction(action, arguments)) { "$tag cannot be adjusted" }
+  }
+
+  fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
+
+  fun bounds(tag: String) = bounds(node(tag))
+
+  /** One finger on the screen. */
+  class Finger(x: Float, y: Float) {
+    private val down = SystemClock.uptimeMillis()
+    private var x = x
+    private var y = y
+
+    init {
+      send(MotionEvent.ACTION_DOWN)
+    }
+
+    fun move(toX: Float, toY: Float) {
+      x = toX
+      y = toY
+      send(MotionEvent.ACTION_MOVE)
+    }
+
+    fun up() = send(MotionEvent.ACTION_UP)
+
+    fun cancel() = send(MotionEvent.ACTION_CANCEL)
+
+    /** A second finger touches [otherX], [otherY] and lifts again while this one stays. */
+    fun second(otherX: Float, otherY: Float) {
+      val fingers =
+          Array(2) { i ->
+            MotionEvent.PointerProperties().apply {
+              id = i
+              toolType = MotionEvent.TOOL_TYPE_FINGER
+            }
+          }
+      val places =
+          arrayOf(x to y, otherX to otherY)
+              .map { (atX, atY) ->
+                MotionEvent.PointerCoords().apply {
+                  this.x = atX
+                  this.y = atY
+                  pressure = 1f
+                  size = 1f
+                }
+              }
+              .toTypedArray()
+      for (action in listOf(MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP)) {
+        inject(
+            MotionEvent.obtain(
+                down, SystemClock.uptimeMillis(),
+                action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, fingers, places,
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0))
+      }
+    }
+
+    private fun send(action: Int) {
+      val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+      event.source = InputDevice.SOURCE_TOUCHSCREEN
+      inject(event)
+    }
+  }
+
+  private fun inject(event: MotionEvent) {
+    val action = MotionEvent.actionToString(event.action)
+    check(automation.injectInputEvent(event, true)) { "the system did not take $action" }
+    event.recycle()
+  }
+
+  /** The frame of a node that has stopped moving: a panel slides in. */
+  private fun still(tag: String): Rect {
+    var last = Rect()
+    Device.until("$tag to stand still", 10_000) {
+      val now = bounds(node(tag).also { it.refresh() })
+      Thread.sleep(100)
+      (now == last).also { last = now }
+    }
+    return last
+  }
+
+  fun touch(tag: String): Finger {
+    val box = still(tag)
+    return Finger(box.exactCenterX(), box.exactCenterY())
+  }
+
+  fun tap(tag: String) = touch(tag).up()
+
+  fun swipe(tag: String, dx: Float, dy: Float = 0f) {
+    val box = bounds(tag)
+    val finger = Finger(box.exactCenterX(), box.exactCenterY())
+    for (step in 1..10) finger.move(box.exactCenterX() + dx * step / 10, box.exactCenterY() + dy * step / 10)
+    finger.up()
+  }
+
+  val density: Float
+    get() = Device.context.resources.displayMetrics.density
+}

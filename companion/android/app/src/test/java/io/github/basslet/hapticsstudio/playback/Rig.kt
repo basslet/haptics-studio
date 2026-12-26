@@ -44,6 +44,10 @@ class Rig : Motor, Sound {
   /** Sounds that turn out unreadable only when a press waits for them. */
   val unready = mutableSetOf<String>()
 
+  /** Sounds still being decoded, and the presses that wait for them. */
+  val decoding = mutableSetOf<String>()
+  val waitingForSound = mutableListOf<() -> Unit>()
+
   /** How many calls had been made when the last press waited for its sound. */
   var callsWhenReady: Int? = null
 
@@ -76,6 +80,10 @@ class Rig : Motor, Sound {
         return name !in unready
       }
 
+      override fun whenReady(then: (Boolean) -> Unit) {
+        if (name in decoding) waitingForSound.add { then(awaitReady()) } else then(awaitReady())
+      }
+
       override fun play(everyMs: Int?, done: () -> Unit): Boolean {
         if (!soundStarts) return false
         calls.add("sound play $name${everyMs?.let { " every $it" } ?: ""}")
@@ -104,6 +112,10 @@ class Rig : Motor, Sound {
       next.second()
     }
     now = end
+  }
+
+  fun after(ms: Int, then: () -> Unit) {
+    timers.add(now + ms to then)
   }
 
   /** The calls since the last time this was asked. */

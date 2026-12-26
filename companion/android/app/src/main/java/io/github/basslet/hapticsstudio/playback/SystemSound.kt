@@ -107,6 +107,12 @@ class SystemSound(context: Context) : Sound, AutoCloseable {
         }
       }
 
+  /** A call holds no focus against a clip without sound; the audio mode says that one is on. */
+  private val calls =
+      AudioManager.OnModeChangedListener { mode ->
+        if (mode != AudioManager.MODE_NORMAL) onInterrupted?.invoke()
+      }
+
   /** Each output has its own volume. */
   private val outputs =
       object : AudioDeviceCallback() {
@@ -131,12 +137,14 @@ class SystemSound(context: Context) : Sound, AutoCloseable {
     // The volumes are system settings; this also fires for others, which changes nothing.
     this.context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volume)
     audio.registerAudioDeviceCallback(outputs, handler)
+    audio.addOnModeChangedListener(this.context.mainExecutor, calls)
   }
 
   override fun close() {
     context.unregisterReceiver(broadcasts)
     context.contentResolver.unregisterContentObserver(volume)
     audio.unregisterAudioDeviceCallback(outputs)
+    audio.removeOnModeChangedListener(calls)
     handler.removeCallbacks(giveFocusBack)
     giveFocusBack.run()
     worker.shutdown()

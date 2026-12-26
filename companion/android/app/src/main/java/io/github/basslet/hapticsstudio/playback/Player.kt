@@ -34,19 +34,37 @@ class Player(
     private val wait: (ms: Int, then: () -> Unit) -> Unit = ::onMain,
 ) {
   /** A clip with its motor and sound made ready. */
-  private class Ready(val clip: RenderedClip, val motor: MotorVoice?, val sound: SoundVoice?)
+  private class Ready(
+      val clip: RenderedClip,
+      val motor: MotorVoice?,
+      /** The clip as designed, held beside [motor] while a simpler phone is played. */
+      val designed: MotorVoice?,
+      val sound: SoundVoice?,
+  )
 
   private enum class Half { HAPTICS, SOUND }
 
   /** The simpler phone to play like, or `null`. A running play keeps what it began with. */
   var simpler: Settings? = null
     set(value) {
+      val before = field
       field = value
-      ready = ready.mapValues { Ready(it.value.clip, motorVoice(it.value.clip), it.value.sound) }
+      ready =
+          ready.mapValues { (_, old) ->
+            val designed = if (before == null) old.motor else old.designed
+            Ready(
+                old.clip,
+                motorVoice(old.clip, value),
+                designed.takeIf { value != null },
+                old.sound)
+          }
     }
 
   /** Haptics and sound of the last start are both over: send `Ended` to `PlayLogic`. */
   var onEnded: (() -> Unit)? = null
+
+  /** A start is now heard and felt: at once, or once its sound is decoded. */
+  var onStarted: (() -> Unit)? = null
 
   /** The system cut the running play off: send `Leave` to `PlayLogic`. */
   var onCut: (() -> Unit)? = null
@@ -105,20 +123,32 @@ class Player(
     if (clip.id == openId) soundThere.value = ready[clip.id]?.sound != null
   }
 
-  /** Every start cuts off the play that runs. */
-  fun perform(command: Command, repeats: Boolean) {
+  /** Every start cuts off the play that runs. [asDesigned] leaves the simpler phone out. */
+  fun perform(command: Command, repeats: Boolean, asDesigned: Boolean = false) {
     stop()
     if (command != Command.START) return
     val next = ready[openId] ?: return
-    val lengthMs = next.clip.shape.lengthMs
-    if (lengthMs == 0) return
+    if (next.clip.shape.lengthMs == 0) return
     val number = ++playNumber
-    running = next
+    val motorVoice = if (asDesigned && simpler != null) next.designed else next.motor
+    running = Ready(next.clip, motorVoice, null, next.sound)
     waiting.addAll(Half.entries)
-    // Before the motor starts, so that haptics and sound begin together.
-    val voice = next.sound?.takeIf { it.awaitReady() }
+    val voice = next.sound
+    if (voice == null) begin(null, repeats, number)
+    else {
+      // Before the motor starts, so that haptics and sound begin together.
+      voice.whenReady { ready ->
+        if (number == playNumber) begin(voice.takeIf { ready }, repeats, number)
+      }
+    }
+  }
+
+  private fun begin(voice: SoundVoice?, repeats: Boolean, number: Int) {
+    val now = running ?: return
+    val lengthMs = now.clip.shape.lengthMs
     soundThere.value = voice != null
-    next.motor?.play(repeats)
+    onStarted?.invoke()
+    now.motor?.play(repeats)
     val heard = voice?.play(if (repeats) lengthMs else null) { over(Half.SOUND, number) } == true
     if (repeats) return
     // A clip is as long as its haptics, also where there is no motor.
@@ -171,19 +201,20 @@ class Player(
   private fun load(clip: RenderedClip) =
       Ready(
           clip,
-          motorVoice(clip),
+          motorVoice(clip, simpler),
+          if (simpler == null) null else motorVoice(clip, null),
           clip.sound?.let { sound.prepare(it, clip.trimAt, clip.shape.lengthMs) },
       )
 
-  private fun motorVoice(clip: RenderedClip): MotorVoice? {
+  private fun motorVoice(clip: RenderedClip, simpler: Settings?): MotorVoice? {
     val lengthMs = clip.shape.lengthMs
     if (lengthMs == 0) return null
-    return rendering(clip)?.let { motor.prepare(it, lengthMs) }
+    return rendering(clip, simpler)?.let { motor.prepare(it, lengthMs) }
   }
 
   /** A phone without emphasis starts from the rendering without it. */
-  private fun rendering(clip: RenderedClip): AndroidWaveform? {
-    val settings = simpler ?: return clip.waveform
+  private fun rendering(clip: RenderedClip, settings: Settings?): AndroidWaveform? {
+    if (settings == null) return clip.waveform
     val source = if (Limits(settings).emphasis) clip.waveform else clip.withoutEmphasis
     return source?.let { Simpler.waveform(it, settings) }
   }

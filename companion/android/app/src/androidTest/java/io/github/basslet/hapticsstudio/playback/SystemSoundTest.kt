@@ -7,12 +7,14 @@
 
 package io.github.basslet.hapticsstudio.playback
 
+import android.Manifest
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -32,10 +34,7 @@ class SystemSoundTest {
   private val audio = Device.context.getSystemService(AudioManager::class.java)
   private val kick = SoundSource("clips/kick.wav", inAssets = true)
 
-  @After
-  fun close() {
-    sound.close()
-  }
+  @After fun close() = sound.close()
 
   /** A 16 bit WAV file of silence. */
   private fun wav(name: String, seconds: Int, rate: Int = 8000, channels: Int = 1): SoundSource {
@@ -262,6 +261,23 @@ class SystemSoundTest {
     assertThrows(IllegalStateException::class.java) {
       TrackVoice(
           floats, 500, AudioAttributes.Builder().build(), focus, Handler(Looper.getMainLooper()))
+    }
+  }
+
+  /** Also where no sound holds the focus: the audio mode says it. */
+  @Test
+  fun aCallIsAnInterruption() {
+    var interrupted = false
+    Device.onMain { sound.onInterrupted = { interrupted = true } }
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    // Only an app that may change the audio settings sets the mode; the shell may.
+    automation.adoptShellPermissionIdentity(Manifest.permission.MODIFY_AUDIO_SETTINGS)
+    try {
+      audio.mode = AudioManager.MODE_RINGTONE
+      Device.until("the interruption") { interrupted }
+    } finally {
+      audio.mode = AudioManager.MODE_NORMAL
+      automation.dropShellPermissionIdentity()
     }
   }
 

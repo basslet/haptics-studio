@@ -7,30 +7,25 @@
 
 package io.github.basslet.hapticsstudio.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
-private val DarkColors = darkColorScheme(
-    primary = Accent,
-    onPrimary = TextColor,
-    background = Background,
-    onBackground = TextColor,
-    surface = LightBackground,
-    onSurface = TextColor,
-    surfaceVariant = LightBackground,
-    onSurfaceVariant = TextColor,
-)
+private val DarkColors =
+    darkColorScheme(
+        primary = Touch,
+        onPrimary = LabelOnSelected,
+        background = Background,
+        onBackground = TextColor,
+        surface = Card,
+        onSurface = TextColor,
+        surfaceVariant = Chip,
+        onSurfaceVariant = DimText,
+        surfaceContainer = Background,
+    )
 
+/** The app is dark, whatever the system's setting. */
 @Composable
-fun HapticsStudioTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-  MaterialTheme(
-      colorScheme = DarkColors,
-      typography = Typography,
-      content = content,
-  )
+fun HapticsStudioTheme(content: @Composable () -> Unit) {
+  MaterialTheme(colorScheme = DarkColors, typography = Typography, content = content)
 }

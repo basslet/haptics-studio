@@ -167,6 +167,48 @@ class PlayerTest {
   }
 
   @Test
+  fun aSoundStillDecodedDoesNotHoldTheCallerAndBothStartTogether() {
+    val screen = Screen(Mode.ONESHOT, clip("kick", 500))
+    var started = 0
+    screen.rig.player.onStarted = { started++ }
+    screen.rig.decoding.add("kick.wav")
+    screen.press()
+    assertEquals(emptyList<String>(), screen.rig.take())
+    assertEquals(0, started)
+    screen.rig.waitingForSound.single()()
+    assertEquals(START, screen.rig.take())
+    assertEquals(1, started)
+  }
+
+  @Test
+  fun aPressThatIsOverBeforeItsSoundIsDecodedPlaysNothing() {
+    val screen = Screen(Mode.HOLD, clip("kick", 500))
+    screen.rig.decoding.add("kick.wav")
+    screen.press()
+    screen.release()
+    screen.rig.take()
+    screen.rig.waitingForSound.single()()
+    assertEquals(emptyList<String>(), screen.rig.take())
+  }
+
+  @Test
+  fun asDesignedLeavesTheSimplerPhoneOut() {
+    val screen = Screen(Mode.ONESHOT, clip("kick", 500, motor = "full"))
+    val strong = clip("kick", 500, motor = "full").copy(withoutEmphasis = clip("x", 1, motor = "bare").waveform)
+    screen.rig.player.open(clip("gear", 500))
+    screen.rig.player.open(strong)
+    screen.rig.player.simpler = Simpler.preset(Phone.BUDGET, Column.WAVEFORM)
+    screen.rig.take()
+    screen.rig.player.perform(Command.START, repeats = false)
+    assertEquals("motor play bare", screen.rig.take().first())
+    screen.rig.player.perform(Command.START, repeats = false, asDesigned = true)
+    assertEquals("motor play full", screen.rig.take()[2])
+    screen.rig.player.simpler = null
+    screen.rig.player.perform(Command.START, repeats = false, asDesigned = true)
+    assertEquals("motor play full", screen.rig.take()[2])
+  }
+
+  @Test
   fun aSoundThatTurnsOutUnreadableLeavesTheHaptics() {
     val screen = Screen(Mode.ONESHOT, clip("kick", 500))
     screen.rig.unready.add("kick.wav")
