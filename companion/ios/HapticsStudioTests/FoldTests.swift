@@ -58,7 +58,7 @@ extension Screens {
       defer { window.isHidden = true }
       let button = try await shown(window) { $0.minX >= size.width / 2 }
       #expect(button.width >= 48 && button.maxX <= size.width && button.maxY <= size.height)
-      let all = Hosted.elements(window)
+      let all = try await Hosted.settled(window, "row.gear")
       let rows = all.filter { $0.id.hasPrefix("row.") }
       #expect(rows.count > 3)
       for row in rows {
@@ -91,7 +91,7 @@ extension Screens {
       // Not exactly in the middle where the system keeps room for a tab bar at the side.
       let button = try await shown(window) { abs($0.midX - size.width / 2) <= 50 }
       #expect(button.width >= 48 && button.maxY <= size.height)
-      let all = Hosted.elements(window)
+      let all = try await Hosted.settled(window, "clipName")
       #expect(!all.contains { $0.id.hasPrefix("row.") })
       #expect(all.first { $0.id == "clipName" }?.traits.contains(.button) == true)
       try Hosted.save(window, "Folded-\(Int(size.width))")
@@ -101,7 +101,8 @@ extension Screens {
       let window = try window(CGSize(width: 951, height: 669), try demos())
       defer { window.isHidden = true }
       try await shown(window) { $0.minX >= 951 / 2 }
-      let name = try #require(Hosted.elements(window).first { $0.id == "clipName" })
+      let all = try await Hosted.settled(window, "clipName")
+      let name = try #require(all.first { $0.id == "clipName" })
       #expect(name.traits.contains(.header) && !name.traits.contains(.button))
     }
 
@@ -153,7 +154,14 @@ extension Screens {
       try await Hosted.until("the playing button") {
         Hosted.elements(window).contains { $0.id == "play.play" && $0.label == "Stop" }
       }
-      #expect(try reachesItsEdge(window, button) == reduced)
+      if reduced {
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(try reachesItsEdge(window, button))
+      } else {
+        try await Hosted.until("the smaller button") {
+          (try? reachesItsEdge(window, button)) == false
+        }
+      }
     }
 
     @Test func unfoldedWithTheLargestText() async throws {
