@@ -165,7 +165,7 @@ private fun SettingsCard(model: PlayModel, settings: Settings) {
     Toggle("strength", R.string.fixed_strength, limits.fixedStrength, !onOff) {
       model.change(settings.copy(fixedStrength = it))
     }
-    Toggle("frequency", R.string.fixed_frequency, limits.fixedFrequency, false) {
+    Toggle("frequency", R.string.fixed_frequency, limits.fixedFrequency, method == Method.ENVELOPE) {
       model.change(settings.copy(fixedFrequency = it))
     }
     Toggle("emphasis", R.string.emphasis_points, limits.emphasis, method != Method.ENVELOPE) {
