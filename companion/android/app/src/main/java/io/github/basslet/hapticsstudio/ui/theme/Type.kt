@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import io.github.basslet.hapticsstudio.R
 
@@ -46,8 +47,14 @@ fun inter(
     )
 
 /** The paragraphs of a screen of their own, and the looser text of a lesson. */
-val ParagraphText = inter(17, line = 25.0)
-val LessonText = inter(18, line = 27.0)
+val ParagraphText = inter(17, line = 25.0).open()
+val LessonText = inter(18, line = 27.0).open()
+
+/** As the mockups space lines: the first and the last are as high as the others. */
+private fun TextStyle.open() =
+    copy(
+        lineHeightStyle =
+            LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
 /** For values: tabular figures, so that a number that counts does not jump. */
 val TextStyle.tabular

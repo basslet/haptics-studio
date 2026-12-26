@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -126,6 +127,9 @@ private fun CardGivesWay(
 
 private val LARGEST_CARD = 364.dp
 private val PAIR_DIAMETER = 124.dp
+private val PAIR_GAP = 20.dp
+private val SMALLEST_BARS = 56.dp
+private val LARGEST_BARS = 88.dp
 
 @Composable
 private fun StepCard(model: PlayModel, step: Lesson.Step) {
@@ -145,16 +149,20 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
         LessonButton(model, single, side * (170 / 364f), "play")
       }
     } else {
-      Row(Modifier.fillMaxWidth()) {
+      BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
+        // The bars give way, the buttons keep their size.
+        val bars = (maxHeight - PAIR_DIAMETER - PAIR_GAP).coerceIn(SMALLEST_BARS, LARGEST_BARS)
+        Row(Modifier.fillMaxWidth()) {
         for (clip in clips) {
           Column(
               Modifier.weight(1f),
-              Arrangement.spacedBy(20.dp),
+              Arrangement.spacedBy(PAIR_GAP),
               Alignment.CenterHorizontally,
           ) {
-            LessonBars(model, clip, Modifier.widthIn(max = 152.dp).fillMaxWidth().heightIn(56.dp, 104.dp))
+            LessonBars(model, clip, Modifier.widthIn(max = 152.dp).fillMaxWidth().height(bars))
             LessonButton(model, clip, PAIR_DIAMETER, "play.${clip.id}")
           }
+        }
         }
       }
     }
@@ -170,15 +178,17 @@ private fun LessonButton(model: PlayModel, clip: RenderedClip, diameter: Dp, tag
 /** What the phone cannot show of a step, from what the motor reports. */
 @Composable
 private fun Notes(model: PlayModel, step: Lesson.Step) {
+  val apart = Modifier.padding(top = 12.dp)
   if (!model.hasHaptics) {
     // Clips without a sound leave nothing at all.
     val silent = model.library.filter { it.id in step.clips }.all { it.sound == null }
     NoteLine(
         stringResource(if (silent) R.string.no_haptics_silent else R.string.no_haptics_device),
         Icons.Outlined.MobileOff,
+        apart,
         limit = true)
   } else if (!model.hasFrequency) {
-    step.noFrequency?.let { NoteLine(stringResource(it), Icons.Outlined.GraphicEq, limit = true) }
+    step.noFrequency?.let { NoteLine(stringResource(it), Icons.Outlined.GraphicEq, apart, limit = true) }
   }
 }
 
@@ -192,7 +202,8 @@ fun LessonBars(model: PlayModel, clip: RenderedClip, modifier: Modifier = Modifi
   val playing = model.lit?.let { it.on == Trigger.LESSON && it.clip.id == clip.id } == true
   var frame by remember { mutableLongStateOf(0L) }
   LaunchedEffect(playing, model.lit) { while (playing) withFrameNanos { frame = it } }
-  Canvas(modifier.heightIn(min = 56.dp).clearAndSetSemantics {}) {
+  // The caller gives a fixed height: a canvas with none draws into nothing.
+  Canvas(modifier.clearAndSetSemantics {}) {
     // Read while drawing, so that a frame redraws the bars and composes nothing.
     frame.let {}
     val lit =

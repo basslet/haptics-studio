@@ -120,6 +120,49 @@ class PictureTest {
     }
   }
 
+  private fun then(vararg tags: String): () -> Unit = { tags.forEach(Ui::activate) }
+
+  /** To the step [number] of [lesson]. */
+  private fun step(lesson: String, number: Int): () -> Unit = {
+    Ui.activate("tab.learn")
+    Ui.activate("learn.$lesson")
+    // Each step is waited for: a second tap on the one before adds nothing.
+    for (at in 2..number) {
+      Ui.activate("next")
+      Device.until("step $at", 10_000) { Ui.nodes().any { it.text?.startsWith("$at of ") == true } }
+    }
+  }
+
+  @Test
+  fun learn() {
+    Device.shell("mkdir -p $FOLDER")
+    atSize(390, 844) {
+      picture("Learn", open = then("tab.learn"))
+      "abcde".forEachIndexed { i, letter -> picture("Learn-1$letter", open = step("basics", i + 1)) }
+      "abcd".forEachIndexed { i, letter -> picture("Learn-2$letter", open = step("tips", i + 1)) }
+      picture("Learn-3", open = then("tab.learn", "learn.own"))
+      picture("Learn-NoFrequency", "noFrequency" to true, open = step("basics", 4))
+      picture("Learn-NoHaptics", "noHaptics" to true, open = step("basics", 2))
+    }
+  }
+
+  @Test
+  fun settingsAndThisPhone() {
+    Device.shell("mkdir -p $FOLDER")
+    atSize(390, 844) {
+      picture("Settings", open = then("tab.settings"))
+      picture("Settings-Paired", "desktop" to "paired") {
+        Ui.reads("connect", "MacBook Pro")
+        Ui.activate("tab.settings")
+      }
+      picture("Settings-Licences", open = then("tab.settings", "licences"))
+      picture("Phone-Android", "madeUpPhone" to true, open = then("tab.settings", "thisPhone"))
+      // What this device itself reports.
+      picture("Phone-Device", open = then("tab.settings", "thisPhone"))
+      picture("Phone-NoHaptics", "noHaptics" to true, open = then("tab.settings", "thisPhone"))
+    }
+  }
+
   @Test
   fun unfolded() {
     Device.shell("mkdir -p $FOLDER")

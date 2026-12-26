@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +55,8 @@ fun LearnScreen(model: PlayModel) {
   BackHandler(model.learnPath.isNotEmpty() && model.panel == null) { back() }
   when (val route = model.learnPath.lastOrNull()) {
     null -> Cards(model)
-    is LearnRoute.Step -> LessonScreen(model, route, back)
+    // Each step starts at its top.
+    is LearnRoute.Step -> key(route) { LessonScreen(model, route, back) }
     LearnRoute.MakeYourOwn -> MakeYourOwn(back)
   }
 }
