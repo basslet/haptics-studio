@@ -103,9 +103,9 @@ class LayoutTest {
   private val on = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
   private val back = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
 
-  private fun scrollers() = Ui.nodes().filter { it.isScrollable || it.can(on) || it.can(back) }
+  private fun scrollers() = Ui.nodes(fresh = true).filter { it.isScrollable || it.can(on) || it.can(back) }
 
-  private fun forward() = Ui.nodes().firstOrNull { it.can(on) }
+  private fun forward() = Ui.nodes(fresh = true).firstOrNull { it.can(on) }
 
   /** The frames once nothing moves: a panel slides in. */
   private fun still(): List<Item> {

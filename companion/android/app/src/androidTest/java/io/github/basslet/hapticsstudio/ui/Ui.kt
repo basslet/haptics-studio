@@ -62,12 +62,14 @@ object Ui {
     return model!!
   }
 
-  /** Every node on the screen, in the order a screen reader takes them. */
-  fun nodes(): List<AccessibilityNodeInfo> {
+  /**
+   * Every node on the screen, in the order a screen reader takes them. [fresh] asks the app for
+   * each again, which takes long: what is cached may be from before a panel stopped sliding.
+   */
+  fun nodes(fresh: Boolean = false): List<AccessibilityNodeInfo> {
     val out = mutableListOf<AccessibilityNodeInfo>()
     fun add(node: AccessibilityNodeInfo) {
-      // What is cached may be from before a panel stopped sliding.
-      node.refresh()
+      if (fresh) node.refresh()
       if (node.isVisibleToUser) out.add(node)
       for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
     }
@@ -153,7 +155,7 @@ object Ui {
   private fun still(tag: String): Rect {
     var last = Rect()
     Device.until("$tag to stand still", 10_000) {
-      val now = bounds(tag)
+      val now = bounds(node(tag).also { it.refresh() })
       Thread.sleep(100)
       (now == last).also { last = now }
     }

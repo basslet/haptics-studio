@@ -134,6 +134,15 @@ fun LiveRing(model: PlayModel, on: Trigger, style: RingStyle, modifier: Modifier
   }
 }
 
+private fun pressed(model: PlayModel, on: Trigger, touched: Touched) {
+  when (touched) {
+    is Touched.Down -> model.send(PlayEvent.Press(touched.finger), on)
+    is Touched.Move -> Unit
+    is Touched.Up -> model.send(PlayEvent.Release(touched.finger), on)
+    is Touched.Cancel -> model.send(PlayEvent.Cancel(touched.finger), on)
+  }
+}
+
 /** The white button. The press starts on touch down; a system cancel is a release. */
 @Composable
 fun PlayButton(
@@ -149,26 +158,13 @@ fun PlayButton(
   val halted = model.halted == on
   val playing = model.playing == on
   // Reduce Motion, which Android calls "remove animations", drops the press.
-  val pressed = ValueAnimator.areAnimatorsEnabled() && !empty && (down || playing)
+  val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
   val label = name?.let { stringResource(R.string.action_of, action, it) } ?: action
   val touched by
       rememberUpdatedState<(Touched) -> Unit> {
-        when (it) {
-          is Touched.Down -> {
-            down = true
-            model.send(PlayEvent.Press(it.finger), on)
-          }
-          is Touched.Move -> Unit
-          is Touched.Up -> {
-            down = false
-            model.send(PlayEvent.Release(it.finger), on)
-          }
-          is Touched.Cancel -> {
-            down = false
-            model.send(PlayEvent.Cancel(it.finger), on)
-          }
-        }
+        if (it !is Touched.Move) down = it is Touched.Down
+        pressed(model, on, it)
       }
   Box(
       Modifier.size(diameter)
@@ -184,7 +180,7 @@ fun PlayButton(
               true
             }
           }
-          .scale(if (pressed) 0.96f else 1f)
+          .scale(if (shrunk) 0.96f else 1f)
           .background(if (empty) Chip else Touch, CircleShape),
       contentAlignment = Alignment.Center,
   ) {
