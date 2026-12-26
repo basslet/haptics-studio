@@ -63,7 +63,7 @@ private const val TAB_TEXT_SCALE = 1.5f
 
 /** The three tabs, and the panel that is open over them. */
 @Composable
-fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop) {
+fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: () -> Unit) {
   BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
     // An unfolded phone: the clip list stands beside Play.
     val wide = minOf(maxWidth, maxHeight) >= WIDE_FROM_DP.dp
@@ -82,12 +82,14 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop) {
                 }
               }
               .focusGroup()
-      Scaffold(covered, bottomBar = { Tabs(model) }) { inside ->
+      // The mockups show no tabs on a lesson's steps and on Make your own.
+      val overLearn = model.tab == Tab.LEARN && model.learnPath.isNotEmpty()
+      Scaffold(covered, bottomBar = { if (!overLearn) Tabs(model) }) { inside ->
         Column(Modifier.padding(inside).fillMaxSize()) {
           when (model.tab) {
             Tab.PLAY -> PlayScreen(model, wide)
-            Tab.LEARN -> EmptyTab(R.string.tab_learn, "title.learn")
-            Tab.SETTINGS -> SettingsScreen(model, desktop)
+            Tab.LEARN -> LearnScreen(model)
+            Tab.SETTINGS -> SettingsScreen(model, desktop, showStart)
           }
         }
       }
@@ -144,16 +146,6 @@ private fun LightIcons() {
       isAppearanceLightNavigationBars = false
     }
   }
-}
-
-/** A tab whose part is still to come. */
-@Composable
-private fun EmptyTab(title: Int, tag: String) {
-  Text(
-      stringResource(title),
-      Modifier.padding(24.dp).testTag(tag).semantics { heading() },
-      style = inter(30, FontWeight.SemiBold),
-      color = Touch)
 }
 
 /** A sheet of the system's: a swipe, a tap beside it and the back gesture close it. */

@@ -77,6 +77,8 @@ class Player(
   val isVolumeZero: StateFlow<Boolean> = volumeZero.asStateFlow()
   val hasHaptics: Boolean
     get() = motor.isAvailable
+  val hasFrequency: Boolean
+    get() = motor.hasFrequency
 
   /** The open clip and its neighbours, by id. */
   private var ready: Map<String, Ready> = emptyMap()

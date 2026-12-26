@@ -148,12 +148,14 @@ object Ui {
     }
   }
 
-  /** The keyboard goes from control to control until it is on [tag]. */
+  /** The keyboard goes from control to control, and back, until it is on [tag]. */
   fun tabTo(tag: String) {
-    repeat(20) {
-      Device.shell("input keyevent KEYCODE_TAB")
+    repeat(40) {
+      val back = if (it < 20) "" else "combination KEYCODE_SHIFT_LEFT "
+      Device.shell("input key${back.ifEmpty { "event " }}KEYCODE_TAB")
       Thread.sleep(200)
-      if (find(tag)?.also { it.refresh() }?.isFocused == true) return
+      // Fresh: a screen before may have had a node of the same tag.
+      if (nodes(fresh = true).any { it.viewIdResourceName == tag && it.isFocused }) return
     }
     error("the keyboard does not reach $tag")
   }

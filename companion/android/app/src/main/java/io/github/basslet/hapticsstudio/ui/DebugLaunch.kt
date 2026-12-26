@@ -27,6 +27,9 @@ internal fun PlayModel.launch(extras: Bundle) {
   if (extras.getBoolean("uiTest")) {
     hasHaptics = !extras.getBoolean("noHaptics")
     forcedVolumeZero = extras.getBoolean("volumeOff")
+    // As the mockups have it; a phone of this build plays no frequency.
+    hasFrequency = !extras.getBoolean("noFrequency")
+    if (extras.getBoolean("madeUpPhone")) madeUpReport = madeUpPhone
   }
   if (extras.getBoolean("testClips")) {
     show(listOf(ClipSection(null, clips + testClips(clips.first()))), clip?.id)
@@ -77,3 +80,26 @@ private fun testClips(demo: RenderedClip) =
                   )
           RenderedClip(id, name, shape, demo.waveform, demo.withoutEmphasis, demo.sound.takeIf { id != "silent" })
         }
+
+/** A phone that reports most things, as in the mockup: an emulator reports little. */
+private val madeUpPhone =
+    PhoneReport(
+        model = "Google Pixel 9",
+        release = "16",
+        sdk = 36,
+        isSaving = false,
+        hasVibrator = true,
+        hasStrengthControl = true,
+        hasHapticSound = true,
+        resonanceHz = 150f,
+        qFactor = Float.NaN,
+        envelopes = Envelopes(true, 16, 20, 1000, 16000),
+        output =
+            Output(
+                60f,
+                300f,
+                1.2f,
+                (60..300 step 10).map { it to 1.2f / (1 + ((it - 150) / 40f) * ((it - 150) / 40f)) }),
+        effects = List(4) { EFFECT_YES },
+        primitives = List(8) { true },
+    )

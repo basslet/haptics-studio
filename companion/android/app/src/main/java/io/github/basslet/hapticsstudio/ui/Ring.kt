@@ -46,6 +46,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -166,45 +169,40 @@ fun PlayButton(
     name: String? = null,
     /** A word on the button in place of the triangle. */
     caption: String? = null,
+    /** The clip of this button, where the screen has more than one: it is put on before a press. */
+    clipId: String? = null,
 ) {
   // The finger that counts; a second one that lifts changes nothing.
   var down by remember { mutableStateOf<Int?>(null) }
-  val empty = (model.clip?.shape?.lengthMs ?: 0) == 0
-  val halted = model.halted == on
-  val playing = model.playing == on
+  // The clips of lessons are never empty.
+  val empty = clipId == null && (model.clip?.shape?.lengthMs ?: 0) == 0
+  val mine = clipId == null || model.stagedId == clipId
+  val halted = mine && model.halted == on
+  val playing = mine && model.playing == on
   // Reduce Motion, which Android calls "remove animations", drops the press.
   val shrunk = ValueAnimator.areAnimatorsEnabled() && !empty && (down != null || playing)
   val action = stringResource(if (playing) R.string.stop else R.string.play)
   val label = (name ?: caption)?.let { stringResource(R.string.action_of, action, it) } ?: action
-  val touched by
-      rememberUpdatedState<(Touched) -> Unit> {
-        when (it) {
-          is Touched.Down -> down = down ?: it.finger
-          is Touched.Up -> if (down == it.finger) down = null
-          is Touched.Cancel -> if (down == it.finger) down = null
-          is Touched.Move -> Unit
-        }
-        pressed(model, on, it)
-      }
+  val activate = {
+    clipId?.let(model::stage)
+    model.send(PlayEvent.Activate, on)
+  }
+  val touched by rememberUpdatedState<(Touched) -> Unit> {
+    down = down.after(it)
+    if (it is Touched.Down) clipId?.let(model::stage)
+    // A finger on another button than the one that plays changes nothing by lifting.
+    if (clipId == null || model.stagedId == clipId) pressed(model, on, it)
+  }
   Box(
       Modifier.size(diameter)
           .testTag(tag)
           .keys {
             val press = it in PRESS_KEYS
-            if (press) model.send(PlayEvent.Activate, on)
+            if (press) activate()
             press
           }
           .fingers({ it <= 0.5f }) { touched }
-          .clearAndSetSemantics {
-            testTag = tag
-            contentDescription = label
-            stateDescription = line
-            role = Role.Button
-            onClick {
-              model.send(PlayEvent.Activate, on)
-              true
-            }
-          }
+          .spoken(tag, label, line, activate)
           .scale(if (shrunk) 0.96f else 1f)
           .background(if (empty) Chip else Touch, CircleShape),
       contentAlignment = Alignment.Center,
@@ -213,6 +211,28 @@ fun PlayButton(
   }
 }
 
+/** The finger that counts after [touched], where this one did. */
+private fun Int?.after(touched: Touched): Int? =
+    when (touched) {
+      is Touched.Down -> this ?: touched.finger
+      is Touched.Up -> takeUnless { it == touched.finger }
+      is Touched.Cancel -> takeUnless { it == touched.finger }
+      is Touched.Move -> this
+    }
+
+/** What a screen reader says of a button, and what its tap does. */
+private fun Modifier.spoken(tag: String, label: String, line: String, activate: () -> Unit) =
+    clearAndSetSemantics {
+      testTag = tag
+      contentDescription = label
+      stateDescription = line
+      role = Role.Button
+      onClick {
+        activate()
+        true
+      }
+    }
+
 /** The triangle or the square on the button, or a word in their place. */
 @Composable
 private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diameter: Dp) {
@@ -220,8 +240,8 @@ private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diamet
   if (caption != null) {
     Text(
         caption,
-        Modifier.padding(horizontal = diameter * 0.12f),
-        style = inter(20, FontWeight.SemiBold),
+        Modifier.padding(horizontal = diameter * CAPTION_PADDING),
+        style = captionStyle(caption, diameter),
         color = color,
         textAlign = TextAlign.Center)
   } else {
@@ -231,4 +251,31 @@ private fun ButtonFace(caption: String?, halted: Boolean, empty: Boolean, diamet
         Modifier.fillMaxSize(if (halted) 0.4f else 0.52f),
         color)
   }
+}
+
+private const val CAPTION_PADDING = 0.1f
+
+/** As large as the person's text is, but never so large that a word breaks: then it shrinks. */
+@Composable
+private fun captionStyle(caption: String, diameter: Dp): TextStyle {
+  val measurer = rememberTextMeasurer()
+  val room = with(LocalDensity.current) { (diameter * (1 - 2 * CAPTION_PADDING)).toPx() }
+  fun style(size: Int) = inter(size, FontWeight.SemiBold)
+  // Large text does not grow in a straight line, so each size is measured.
+  val size =
+      captionSize(caption, room * 0.95f) { word, size ->
+        measurer.measure(word, style(size), softWrap = false).size.width.toFloat()
+      }
+  return style(size)
+}
+
+private const val CAPTION_SIZE = 20
+private const val SMALLEST_CAPTION_SIZE = 8
+
+/** The largest size at which every word of [caption] is at most [room] wide. */
+fun captionSize(caption: String, room: Float, widthOf: (word: String, size: Int) -> Float): Int {
+  val words = caption.split(' ')
+  return (CAPTION_SIZE downTo SMALLEST_CAPTION_SIZE).firstOrNull { size ->
+    words.all { widthOf(it, size) <= room }
+  } ?: SMALLEST_CAPTION_SIZE
 }

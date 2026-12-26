@@ -299,7 +299,8 @@ class LayoutTest {
           press("done")
           Ui.gone("panel")
           press("tab.settings")
-          Ui.node("computer")
+          // Below This phone, where the screen is small or the text large.
+          reach("computer")
           screen("$size settings", words)
           if (minOf(width, height) < 600) {
             press("tab.play")
@@ -307,6 +308,90 @@ class LayoutTest {
             Ui.node("row.drawer_open")
             screen("$size project's list", words)
           }
+        }
+      }
+
+  /** Learn, Settings and every screen behind them; each control is scrolled to. */
+  private fun learning(width: Int, height: Int, fontScale: Float = 1f, words: Boolean = false) =
+      atSize(width, height, fontScale) {
+        val size = "${width}x$height at $fontScale"
+        // A step arrives at its top, where its place in the lesson is.
+        fun at(step: String) = Device.until("$size: step $step", 30_000) { Ui.says(step) }
+        for ((extra, lesson, count) in
+            listOf(
+                Triple("uiTest", "basics", 5),
+                Triple("uiTest", "tips", 4),
+                Triple("noHaptics", "basics", 5),
+                Triple("noFrequency", "basics", 5))) {
+          Ui.play(extra to true) {
+            press("tab.learn")
+            if (extra == "uiTest" && lesson == "basics") screen("$size learn", words)
+            press("learn.$lesson")
+            for (step in 1..count) {
+              at("$step of $count")
+              screen("$size $extra $lesson $step", words)
+              reach("next")
+              if (step < count) press("next")
+            }
+          }
+        }
+        Ui.play {
+          press("tab.learn")
+          press("learn.own")
+          reach("own.open")
+          screen("$size make your own", words)
+          press("back")
+          press("tab.settings")
+          reach("licences")
+          screen("$size settings", words)
+          press("thisPhone")
+          reach("tap")
+          screen("$size this phone", words)
+          press("back")
+          press("licences")
+          reach("licence.licences/guava.txt")
+          screen("$size licences", words)
+          press("licence.LICENSE")
+          reach("back")
+          if (!words) check("$size a licence")
+        }
+        Ui.play("noHaptics" to true) {
+          press("tab.settings")
+          press("thisPhone")
+          at("This device has no haptics.")
+          screen("$size this phone without haptics", words)
+        }
+      }
+
+  @Test fun learningSmallPhone() = learning(375, 667)
+
+  @Test fun learningAsThePictures() = learning(390, 844)
+
+  @Test fun learningDuoFolded() = learning(466, 678)
+
+  @Test fun learningDuoUnfolded() = learning(951, 669)
+
+  @Test fun learningUnfolded() = learning(841, 701)
+
+  @Test fun learningSmallPhoneWithLargestText() = learning(375, 667, 2f)
+
+  @Test fun learningNarrowWithLargestText() = learning(320, 568, 2f)
+
+  // Where a word breaks depends on the width alone: on a screen so tall nothing has to scroll.
+  @Test fun lessonsKeepWordsWholeOnANarrowScreen() = learning(320, 1800, 2f, words = true)
+
+  @Test
+  fun unfoldedLearnAndSettingsStayOneColumn() =
+      atSize(951, 669) {
+        Ui.play {
+          val widest = (561 * Ui.density).toInt()
+          Ui.activate("tab.learn")
+          val card = Ui.bounds("learn.basics")
+          assertTrue("$card", card.width() <= widest)
+          assertEquals(card.left, Ui.bounds("learn.tips").left)
+          Ui.activate("tab.settings")
+          val row = Ui.bounds("thisPhone")
+          assertTrue("$row", row.width() <= widest)
         }
       }
 
