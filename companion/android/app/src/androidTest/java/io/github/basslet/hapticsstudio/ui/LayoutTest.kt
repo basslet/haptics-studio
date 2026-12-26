@@ -228,11 +228,16 @@ class LayoutTest {
     }
   }
 
-  /** A screen reader's tap, on the button as it is now: screens share names. */
+  /**
+   * A screen reader's tap. The tree is read anew: screens share names, and a cached node of the one
+   * before takes no action.
+   */
   private fun press(tag: String) {
     reach(tag)
     Device.until("$tag to take a press", 30_000) {
-      Ui.find(tag)?.also { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+      Ui.nodes(fresh = true)
+          .firstOrNull { it.viewIdResourceName == tag }
+          ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
   }
 

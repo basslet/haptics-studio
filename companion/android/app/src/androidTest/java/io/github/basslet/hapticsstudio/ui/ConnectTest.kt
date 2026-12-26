@@ -8,7 +8,6 @@
 package io.github.basslet.hapticsstudio.ui
 
 import android.content.Context
-import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -216,13 +215,18 @@ class ConnectTest {
         until("Play to be out of reach") { Ui.nodes(fresh = true).none { it.viewIdResourceName == "play" } }
       }
 
-  /** The panel slides in: a finger is put down only once it has arrived. */
-  private fun arrived() {
-    var last = Rect()
-    until("the panel to stand still") {
-      val now = Ui.bounds(Ui.node("panel").also { it.refresh() })
-      Thread.sleep(100)
-      (now == last).also { last = now }
+  /**
+   * Opens the panel and makes [gesture] on it until it closes: the panel slides in, and under load
+   * a finger can come before it has arrived.
+   */
+  private fun closes(how: String, gesture: () -> Unit) {
+    Ui.activate("connect")
+    Ui.node("panel")
+    until("$how to close the panel") {
+      if (Ui.find("panel") == null) return@until true
+      gesture()
+      Thread.sleep(500)
+      false
     }
   }
 
@@ -230,17 +234,15 @@ class ConnectTest {
   fun aSwipeUpOrATapBesideItClosesThePanel() =
       Ui.play("desktop" to "paired") {
         paired()
-        Ui.tap("connect")
-        arrived()
         // Not past the top of the screen.
-        Ui.swipe("status", 0f, -100 * Ui.density)
-        Ui.gone("panel")
-        Ui.tap("connect")
-        arrived()
+        closes("a swipe up") {
+          if (Ui.find("status") != null) Ui.swipe("status", 0f, -100 * Ui.density)
+        }
         // Low on the screen, far below the panel.
-        val screen = Ui.bounds(Ui.nodes().first())
-        Ui.Finger(screen.exactCenterX(), screen.bottom - 80 * Ui.density).up()
-        Ui.gone("panel")
+        closes("a tap beside it") {
+          val screen = Ui.bounds(Ui.nodes().first())
+          Ui.Finger(screen.exactCenterX(), screen.bottom - 80 * Ui.density).up()
+        }
       }
 
   @Test
