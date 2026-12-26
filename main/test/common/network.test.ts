@@ -30,7 +30,8 @@ const ipv6 = (address: string): os.NetworkInterfaceInfo => ({
   scopeid: 0,
 });
 
-// Names and families as the systems report them, with addresses made up
+// Addresses are made up. The Mac's names and families are as a Mac reports them;
+// the Linux and Windows lists below are written down, not recorded.
 const loopback = {lo0: [ipv4('127.0.0.1', true)]};
 const mac: Interfaces = {
   ...loopback,
@@ -73,6 +74,21 @@ describe('phoneAddresses', () => {
         'Loopback Pseudo-Interface 1': [ipv4('127.0.0.1', true)],
       },
       ['192.168.1.40'],
+    ],
+    [
+      'the adapters of Parallels and ZeroTier',
+      {
+        en0: [ipv4('192.168.1.50')],
+        vnic0: [ipv4('10.211.55.2')],
+        feth1234: [ipv4('10.147.17.1')],
+        ztabcdef12: [ipv4('10.147.18.1')],
+      },
+      ['192.168.1.50'],
+    ],
+    [
+      'two adapters with the same address',
+      {en0: [ipv4('192.168.1.60')], en1: [ipv4('192.168.1.60')]},
+      ['192.168.1.60'],
     ],
     [
       'only a VPN and a link-local address left',

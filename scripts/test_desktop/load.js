@@ -63,7 +63,7 @@ function stubs(folder, fail, handlers) {
     },
     // Announces nothing
     dgram: {
-      createSocket: () => ({bind: quiet, on: quiet, send: quiet}),
+      createSocket: () => ({bind: quiet, on: quiet, send: quiet, close: quiet}),
     },
     application: module({instance: window, HapticsSdkNapi: napi}),
     logger: module({

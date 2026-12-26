@@ -30,7 +30,6 @@ export const IpcInvokeChannel = {
   DevicesStatusRequest: 'devices_status_request',
   DisconnectDevice: 'disconnect_device',
   WsAuthCodeRequest: 'ws_auth_code_request',
-  ToggleDevicePanel: 'toggle_device_panel',
   NetworkAddresses: 'network_addresses',
 
   // Menu

@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import {uniq} from 'lodash';
 import os from 'os';
 
 /** The port a person need not type */
@@ -12,7 +13,7 @@ const USUAL_PORT = 9999;
 
 // VPNs, containers and virtual machines, by the names the systems give them
 const VIRTUAL =
-  /^(utun|tun|tap|ppp|ipsec|wg|docker|br-|bridge|veth|virbr|vmnet|vboxnet)|vethernet|virtualbox|vmware|tailscale|wireguard|zerotier|vpn/i;
+  /^(utun|tun|tap|ppp|ipsec|wg|docker|br-|bridge|veth|virbr|vmnet|vboxnet|vnic|feth|zt)|vethernet|virtualbox|vmware|tailscale|wireguard|zerotier|vpn/i;
 
 /**
  * What a person types on a phone to reach this computer: its IPv4 addresses,
@@ -32,7 +33,9 @@ export function phoneAddresses(
       })),
   );
   const likely = all.filter(({doubtful}) => !doubtful);
-  return (likely.length > 0 ? likely : all).map(({address}) =>
-    port === USUAL_PORT ? address : `${address}:${port}`,
+  return uniq(
+    (likely.length > 0 ? likely : all).map(({address}) =>
+      port === USUAL_PORT ? address : `${address}:${port}`,
+    ),
   );
 }

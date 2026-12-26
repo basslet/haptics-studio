@@ -156,11 +156,17 @@ struct TypedComputerTests {
     #expect(rig.desktop.state.computer?.name == "studio.local")
     rig.close()
     #expect(rig.desktop.state == .lost(rig.desktop.paired!), "as the paired one is")
+
+    rig.desktop.disconnect()
+    try rig.desktop.connect(address: "\(typed.host):19120")
+    #expect(rig.desktop.state.computer?.name == typed.host, "another port is another computer")
   }
 
-  @Test func aNameAlreadyKnownStays() {
-    let found = Computer(name: "Studio", host: "192.168.1.20", port: 9999)
-    #expect(connected(to: found, hostname: "other.local").desktop.paired == found)
+  @Test func theNameTheDesktopSaysReplacesAnOlderOne() {
+    let old = Computer(name: "Studio A", host: "192.168.1.20", port: 9999)
+    let named = Computer(name: "Studio B", host: old.host, port: old.port)
+    let rig = connected(to: old, hostname: "Studio B")
+    #expect(rig.desktop.state == .connected(named) && rig.desktop.paired == named)
   }
 
   @Test func withoutAUsableNameTheAddressStays() {

@@ -49,17 +49,6 @@ function requestNetworkAddresses(): void {
   );
 }
 
-function toggleDevicePanel(): void {
-  createIPCHandler<{open: boolean}>(
-    IpcInvokeChannel.ToggleDevicePanel,
-    ({open}) => {
-      if (open) {
-        WSServer.instance.startUdpAdvertising();
-      }
-    },
-  );
-}
-
 /**
  * Bind IPC messages
  */
@@ -68,5 +57,4 @@ export default function (): void {
   requestAuthorizationCode();
   requestDevicesStatus();
   requestNetworkAddresses();
-  toggleDevicePanel();
 }

@@ -306,9 +306,9 @@ import Observation
     }
   }
 
-  /// A computer called only by its typed address takes the name the desktop says.
+  /// The name the desktop says wins: it replaces a typed address or an older name.
   func named(_ computer: Computer, _ name: String) -> Computer {
-    guard !name.isEmpty, computer.name == computer.host else { return computer }
+    guard !name.isEmpty, computer.name != name else { return computer }
     var known = computer
     known.name = name
     if paired == computer {

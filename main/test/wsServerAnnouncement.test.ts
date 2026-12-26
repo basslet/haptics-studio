@@ -13,6 +13,7 @@ import Constants from '../src/common/constants';
 import Configs from '../src/common/configs';
 import MainApplication from '../src/application';
 import WSServer from '../src/wsServer';
+import Logger from '../src/common/logger';
 import {freePort} from './ports';
 import dgramMock from './mocks/dgram';
 
@@ -48,14 +49,12 @@ describe('the announcement of the desktop', () => {
 
   beforeAll(async () => {
     Constants.WS.PORT = await freePort();
-    Constants.UDP.ADVERTISING_PORT = await freePort();
     Constants.UDP.ADVERTISING_TIMEOUT = 20;
     Constants.UDP.BROADCAST_ADDRESS = '127.0.0.1';
     listener = createSocket('udp4');
     listener.on('message', message => heard.push(message.toString()));
-    await new Promise<void>(resolve =>
-      listener.bind(Constants.UDP.ADVERTISING_PORT, resolve),
-    );
+    await new Promise<void>(resolve => listener.bind(0, resolve));
+    Constants.UDP.ADVERTISING_PORT = listener.address().port;
   });
 
   afterAll(async () => {
@@ -77,6 +76,18 @@ describe('the announcement of the desktop', () => {
     jest.spyOn(Configs.instance, 'isDeviceKnown').mockReturnValue(true);
     jest.spyOn(Configs.instance, 'addDeviceToKnownList').mockReturnValue();
     jest.spyOn(MainApplication.instance, 'sendToUI').mockReturnValue();
+  });
+
+  it('starts although another program holds its port', async () => {
+    // The listener holds the port, and the desktop's socket binds it for real
+    dgramMock.createSocket.mockImplementation(createSocket);
+    const error = jest.spyOn(Logger, 'error');
+
+    WSServer.instance.start();
+
+    expect(await another()).toBe(true);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('EADDRINUSE'));
+    await WSServer.instance.stop();
   });
 
   it('goes on with a phone connected, and stops with the server', async () => {

@@ -61,7 +61,7 @@ export default class WSServer {
 
   private httpServer!: HttpServer;
 
-  private udpClient!: dgram.Socket;
+  private udpClient?: dgram.Socket;
 
   private ioClients: {[deviceId: string]: SocketClientInfo} = {};
 
@@ -75,8 +75,6 @@ export default class WSServer {
 
   private authCodeTimeout!: ReturnType<typeof setTimeout>;
 
-  private isStopping = false;
-
   /**
    * Starts the UDP advertising that allows Studio to be discvered by HMD
    * Starts the Webscoket server
@@ -84,7 +82,6 @@ export default class WSServer {
    * that another one can find the desktop.
    */
   public start(): void {
-    this.isStopping = false;
     this.setupUdpAdvertising();
     this.setupWSServer();
   }
@@ -95,8 +92,6 @@ export default class WSServer {
    * Resolves once the server has fully closed.
    */
   public async stop(): Promise<void> {
-    // The socket may report `listening` later, which must not start it again
-    this.isStopping = true;
     clearTimeout(this.authCodeTimeout);
     this.stopUdpAdvertising();
     this.disconnectAllClients();
@@ -239,21 +234,6 @@ export default class WSServer {
     return this.roomId;
   }
 
-  public startUdpAdvertising(): void {
-    if (this.isStopping) {
-      return;
-    }
-    clearInterval(this.advertisingInterval);
-    this.advertisingInterval = setInterval(() => {
-      this.broadcastMessage();
-    }, Constants.UDP.ADVERTISING_TIMEOUT);
-  }
-
-  public stopUdpAdvertising(): void {
-    Logger.debug('Stopped UDP broadcasting');
-    clearInterval(this.advertisingInterval);
-  }
-
   constructor(enforcer: symbol) {
     if (enforcer !== singletonEnforcer) {
       throw new Error('Cannot construct singleton');
@@ -283,6 +263,20 @@ export default class WSServer {
     return 'unknown';
   }
 
+  private startUdpAdvertising(): void {
+    clearInterval(this.advertisingInterval);
+    this.advertisingInterval = setInterval(() => {
+      this.broadcastMessage();
+    }, Constants.UDP.ADVERTISING_TIMEOUT);
+  }
+
+  private stopUdpAdvertising(): void {
+    Logger.debug('Stopped UDP broadcasting');
+    clearInterval(this.advertisingInterval);
+    this.udpClient?.close();
+    this.udpClient = undefined;
+  }
+
   private stopAuthorizationWorkflow() {
     Logger.debug('Stopping Authorization handler');
     clearTimeout(this.authCodeTimeout);
@@ -299,22 +293,24 @@ export default class WSServer {
 
   private setupUdpAdvertising(): void {
     try {
-      this.udpClient = dgram.createSocket({
+      const socket = dgram.createSocket({
         type: 'udp4',
         reuseAddr: true,
       });
-      this.udpClient.bind(Constants.UDP.ADVERTISING_PORT);
+      this.udpClient = socket;
+      socket.bind(Constants.UDP.ADVERTISING_PORT);
 
-      this.udpClient.on('error', e => {
+      socket.on('error', e => {
         Logger.error(e.message);
       });
 
-      this.udpClient.on('listening', () => {
+      socket.on('listening', () => {
         Logger.debug('UDP communication started');
-        this.udpClient.setBroadcast(true);
-        this.udpClient.setMulticastTTL(128);
-        this.startUdpAdvertising();
+        socket.setBroadcast(true);
+        socket.setMulticastTTL(128);
       });
+      // Also if the port is taken: a send then takes another one by itself
+      this.startUdpAdvertising();
     } catch (error) {
       const err = error as Error;
       const message = 'Error setupping UDP communication';
@@ -494,6 +490,12 @@ export default class WSServer {
           'devices_status',
           this.getDevicesInfo(),
         );
+
+        // The code is used up: a device that still waits needs one on screen
+        const waits = Object.keys(this.ioClients).some(
+          id => this.getClientStatus(id) === 'connecting',
+        );
+        if (waits) this.runAuthorizationWorkflow();
       }
       client.emit('auth_request', {status});
     });

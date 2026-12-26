@@ -9,6 +9,7 @@ const dgram = {
   callback: {} as Record<string, () => undefined>,
   createSocket: jest.fn().mockReturnValue({
     bind: jest.fn(),
+    close: jest.fn(),
     send: jest.fn(),
     setBroadcast: jest.fn(),
     setMulticastTTL: jest.fn(),

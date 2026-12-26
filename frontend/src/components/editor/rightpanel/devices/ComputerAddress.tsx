@@ -48,8 +48,11 @@ function ComputerAddress() {
   React.useEffect(() => {
     let shown = true;
     const ask = async () => {
-      const {payload} = await typedInvoke(IpcInvokeChannel.NetworkAddresses);
-      if (shown && payload?.addresses) setAddresses(payload.addresses);
+      // A failed refresh shows nothing: an old address may be wrong by now
+      const response = await typedInvoke(
+        IpcInvokeChannel.NetworkAddresses,
+      ).catch(() => undefined);
+      if (shown) setAddresses(response?.payload?.addresses);
     };
     void ask();
     const timer = setInterval(() => void ask(), REFRESH_MS);
@@ -72,7 +75,7 @@ function ComputerAddress() {
               aria-label={lang('devices.address')}
               readOnly
               value={address}
-              onFocus={event => event.target.select()}
+              onClick={event => event.currentTarget.select()}
             />
           ))}
         </>

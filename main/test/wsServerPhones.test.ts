@@ -531,6 +531,44 @@ describe('Websocket Server, phones', () => {
       },
     );
 
+    it('gives the second of two waiting devices a new code the window shows', async () => {
+      const known = new Set<string>();
+      jest
+        .spyOn(Configs.instance, 'isDeviceKnown')
+        .mockImplementation(id => known.has(id));
+      jest
+        .spyOn(Configs.instance, 'addDeviceToKnownList')
+        .mockImplementation(id => void known.add(id));
+      let codes = 0;
+      jest
+        .spyOn(Utils, 'generateRandomDigits')
+        .mockImplementation(() => `${1000 + codes++}`);
+      const shown = (): string =>
+        jest
+          .mocked(MainApplication.instance.sendToUI)
+          .mock.calls.filter(([channel]) => channel === 'ws_auth_code')
+          .map(([, payload]) => (payload as {authCode: string}).authCode)
+          .pop()!;
+      // A code from an earlier test may still be in force
+      WSServer.instance.runAuthorizationWorkflow();
+
+      const one = await connect('one');
+      const two = await connect('two');
+      await ask(two, 'auth_request', {});
+      const first = shown();
+
+      expect(await ask(one, 'auth_request', {authCode: first})).toEqual({
+        status: 'ok',
+      });
+      expect(shown()).not.toBe(first);
+      expect(await ask(two, 'auth_request', {authCode: first})).toEqual({
+        status: 'error',
+      });
+      expect(await ask(two, 'auth_request', {authCode: shown()})).toEqual({
+        status: 'ok',
+      });
+    });
+
     it.each([undefined, null, 'x', {authCode: 42}])(
       'survives auth_request %j',
       async args => {

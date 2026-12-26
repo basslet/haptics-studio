@@ -404,10 +404,6 @@ export interface IpcInvokeMap {
     request: void;
     response: void;
   };
-  [IpcInvokeChannel.ToggleDevicePanel]: {
-    request: {open: boolean};
-    response: void;
-  };
   [IpcInvokeChannel.NetworkAddresses]: {
     request: void;
     response: {addresses: string[]};

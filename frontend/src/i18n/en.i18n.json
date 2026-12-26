@@ -196,8 +196,8 @@
     "action-connect-new-device": "Connect a new device",
     "cta-pair-new-device": "Install the Haptics Studio VR Application or a compatible companion app on your device to connect.",
     "headset-empty-name": "Headset Found",
-    "address": "To connect by address, type this on the phone:",
-    "address-none": "No address to type: this computer is not connected to a network.",
+    "address": "Or type the address on the phone:",
+    "address-none": "No address to type. Check this computer's network connection.",
     "auth-code-requested": "To establish a connection between Desktop and VR App please input the following code when prompted:"
   }
 }
