@@ -8,13 +8,16 @@
 package io.github.basslet.hapticsstudio.ui
 
 import io.github.basslet.hapticsstudio.playback.clip
+import io.github.basslet.hapticsstudio.ui.theme.Hues
 import io.github.basslet.hapticsstudio.units.Column
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.PlayEvent
+import io.github.basslet.hapticsstudio.units.Point
 import io.github.basslet.hapticsstudio.units.Simpler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What an edit, a list that changes, a second finger or an old store does to Play. */
@@ -56,6 +59,22 @@ class PlayModelFaultTest {
       assertNull("$edited", table.model.elapsed(Trigger.PLAY))
     }
   }
+
+  @Test
+  fun theScrollRingHasTheColourOfTheOpenClipAlsoWhileAnOlderOneIsLit() {
+    fun of(frequency: Double) =
+        clip("a", 2000).let {
+          it.copy(shape = it.shape.copy(amplitude = level(1.0), frequency = level(frequency)))
+        }
+    val table = Table(listOf(of(0.0)))
+    table.model.mode = Mode.SCROLL
+    table.press()
+    table.model.turn(30.0, 1)
+    table.model.show(listOf(ClipSection(null, listOf(of(1.0)))), "a")
+    assertEquals(Hues.last(), colourOf(table.model))
+  }
+
+  private fun level(value: Double) = listOf(Point(0.0, value), Point(2000.0, value))
 
   @Test
   fun aClipThatIsGoneFromTheListStops() {
@@ -108,6 +127,36 @@ class PlayModelFaultTest {
     table.rig.advance(80)
     table.model.turn(30.0, 1)
     assertEquals(200, table.model.gapMs)
+  }
+
+  @Test
+  fun hitsStayOnTheMarksWhateverMakesTheRulesAnew() {
+    val remade =
+        mapOf<String, (Table) -> Unit>(
+            "other clip" to { it.model.open("b") },
+            "other mode" to {
+              it.model.mode = Mode.HOLD
+              it.press()
+              it.release()
+              it.model.mode = Mode.SCROLL
+            },
+            "edited length" to { it.edit("a" to 900) },
+        )
+    for ((what, remake) in remade) {
+      val table = Table(three())
+      table.model.mode = Mode.SCROLL
+      table.press()
+      table.model.turn(15.0, 1)
+      table.release()
+      remake(table)
+      table.rig.advance(5000)
+      table.rig.take()
+      table.press()
+      table.model.turn(14.0, 1)
+      assertEquals(what, emptyList<String>(), table.rig.take())
+      table.model.turn(1.0, 1)
+      assertTrue(what, table.rig.take().any { it.startsWith("motor play") })
+    }
   }
 
   @Test

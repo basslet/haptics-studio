@@ -203,9 +203,9 @@ class PlayModel(
     else Simpler.shape(clip.shape, settings)
   }
 
-  fun ring(on: Trigger): Ring {
+  fun ring(on: Trigger, clip: RenderedClip? = shownClip(on)): Ring {
     val empty = Shape(0, emptyList(), emptyList(), emptyList())
-    return Ring(shownClip(on)?.let { shape(it, on) } ?: empty, modeOf(on))
+    return Ring(clip?.let { shape(it, on) } ?: empty, modeOf(on))
   }
 
   /** While its ring is lit, a play shows the clip it started with, also after an edit. */

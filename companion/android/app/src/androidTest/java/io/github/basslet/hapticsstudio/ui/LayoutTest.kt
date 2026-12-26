@@ -224,6 +224,16 @@ class LayoutTest {
       }
 
   @Test
+  fun aRingAboveItsWordsTakesTheRoomThereIs() =
+      atSize(320, 900, 2f) {
+        Ui.play("clip" to "switch", "mode" to "SCROLL") {
+          val dial = Ui.bounds("dial")
+          assertTrue(Ui.bounds(Ui.hidden("dial.value")).top >= dial.bottom)
+          assertTrue("$dial", dial.width() > (SMALLEST_RING.value + 20) * Ui.density)
+        }
+      }
+
+  @Test
   fun aDragThatStartsUpwardsScrollsThePageAndKeepsTheClip() =
       atSize(375, 667, 2f) {
         Ui.play("clip" to "rain") { activity ->

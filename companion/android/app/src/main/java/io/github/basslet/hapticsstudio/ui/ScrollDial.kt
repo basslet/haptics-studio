@@ -129,7 +129,7 @@ private fun Readout(
     unit: String,
     ring: @Composable (Dp) -> Unit,
 ) {
-  SubcomposeLayout { constraints ->
+  SubcomposeLayout {
     val words =
         subcompose("words") {
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -150,7 +150,7 @@ private fun Readout(
     val below = if (inside != null) null else words.measure(Constraints.fixedWidth(widest))
     val dial =
         inside
-            ?: minOf(widest, maxOf(SMALLEST_RING.roundToPx(), constraints.minHeight - below!!.height))
+            ?: minOf(widest, maxOf(SMALLEST_RING.roundToPx(), side.roundToPx() - below!!.height))
     val drawn = subcompose("ring") { ring(dial.toDp()) }.single().measure(Constraints.fixed(dial, dial))
     val middle = below ?: words.measure(Constraints.fixedWidth(dial / 2))
     val width = if (below == null) dial else widest
@@ -184,9 +184,10 @@ private fun touched(model: PlayModel, angles: MutableMap<Int, Double>, touched: 
   }
 }
 
-/** The colour of the clip's middle frequency, as it plays. */
-private fun colourOf(model: PlayModel): Color {
-  val hues = model.ring(Trigger.PLAY).bars.filterNotNull().filter { it.height > 0.05 }.map { it.hue }
+/** The colour of the open clip's middle frequency, as it plays. */
+internal fun colourOf(model: PlayModel): Color {
+  val bars = model.ring(Trigger.PLAY, model.clip).bars.filterNotNull()
+  val hues = bars.filter { it.height > 0.05 }.map { it.hue }
   return if (hues.isEmpty()) NoFrequency else Hues[hues.average().roundToInt()]
 }
 
