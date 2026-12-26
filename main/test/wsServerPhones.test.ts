@@ -246,6 +246,14 @@ describe('Websocket Server, phones', () => {
       expect(await pushed).toMatchObject({protocol: 2, currentClipId: 'plain'});
     });
 
+    it('names the computer as the announcement does', async () => {
+      const hostname = os.hostname();
+      expect(await ask(other, 'current_project')).toMatchObject({hostname});
+      const pushed = next(asker, 'current_project');
+      WSServer.instance.sendCurrentProject();
+      expect(await pushed).toMatchObject({hostname, name: 'phones'});
+    });
+
     it('sends what the desktop sends by itself to all', async () => {
       for (const [event, send] of [
         ['current_project', () => WSServer.instance.sendCurrentProject()],
@@ -522,6 +530,44 @@ describe('Websocket Server, phones', () => {
         expect(await ask(left, 'metadata')).toEqual({version: '1.2.3'});
       },
     );
+
+    it('gives the second of two waiting devices a new code the window shows', async () => {
+      const known = new Set<string>();
+      jest
+        .spyOn(Configs.instance, 'isDeviceKnown')
+        .mockImplementation(id => known.has(id));
+      jest
+        .spyOn(Configs.instance, 'addDeviceToKnownList')
+        .mockImplementation(id => void known.add(id));
+      let codes = 0;
+      jest
+        .spyOn(Utils, 'generateRandomDigits')
+        .mockImplementation(() => `${1000 + codes++}`);
+      const shown = (): string =>
+        jest
+          .mocked(MainApplication.instance.sendToUI)
+          .mock.calls.filter(([channel]) => channel === 'ws_auth_code')
+          .map(([, payload]) => (payload as {authCode: string}).authCode)
+          .pop()!;
+      // A code from an earlier test may still be in force
+      WSServer.instance.runAuthorizationWorkflow();
+
+      const one = await connect('one');
+      const two = await connect('two');
+      await ask(two, 'auth_request', {});
+      const first = shown();
+
+      expect(await ask(one, 'auth_request', {authCode: first})).toEqual({
+        status: 'ok',
+      });
+      expect(shown()).not.toBe(first);
+      expect(await ask(two, 'auth_request', {authCode: first})).toEqual({
+        status: 'error',
+      });
+      expect(await ask(two, 'auth_request', {authCode: shown()})).toEqual({
+        status: 'ok',
+      });
+    });
 
     it.each([undefined, null, 'x', {authCode: 42}])(
       'survives auth_request %j',
