@@ -44,6 +44,7 @@ private struct BackBar: ViewModifier {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .clearOfWindowControls()
         .padding(.horizontal, 24)
         .padding(.vertical, 4)
         .foregroundStyle(Colors.text.color)
@@ -63,6 +64,17 @@ private struct BackBar: ViewModifier {
       .inter(17, .semibold, .headline)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier("here")
+  }
+}
+
+extension View {
+  /// An iPad shows this app in a window, with the window's controls in its top left corner.
+  @ViewBuilder fileprivate func clearOfWindowControls() -> some View {
+    if #available(iOS 26.0, *) {
+      containerCornerOffset(.leading, sizeToFit: true)
+    } else {
+      self
+    }
   }
 }
 
