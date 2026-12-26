@@ -9,6 +9,13 @@ import SwiftUI
 
 /// The white button. The press starts on touch down; a system cancel is a release.
 struct PlayButton: View {
+  /// A button of a lesson that stands beside another.
+  static let pairDiameter: CGFloat = 124
+  /// The room left and right of a caption, as a part of the diameter.
+  static let captionPadding = 0.12
+  /// How far a caption shrinks to stay in one piece.
+  static let captionScale = 0.3
+
   let model: PlayModel
   let voice: PlayModel.Voice
   let diameter: CGFloat
@@ -22,8 +29,9 @@ struct PlayButton: View {
   @State private var fingers: Set<Int> = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// From the library, not the stage: a screen below shows its own during a swipe back.
   private var clip: RenderedClip? {
-    clipID.map { id in model.stage.first { $0.id == id } } ?? model.clip(of: voice)
+    clipID.map { id in model.library.first { $0.id == id } } ?? model.clip(of: voice)
   }
   /// Two buttons may share a voice: only the one whose clip is on shows what it does.
   private var mine: Bool { clipID == nil || clipID == model.stagedID }
@@ -38,10 +46,11 @@ struct PlayButton: View {
       if let caption, !halted {
         Text(verbatim: caption)
           .inter(20, .semibold, .title3)
-          .lineLimit(2)
+          // One word shrinks instead of breaking within.
+          .lineLimit(caption.contains(" ") ? 2 : 1)
           .multilineTextAlignment(.center)
-          .minimumScaleFactor(0.4)
-          .padding(diameter * 0.12)
+          .minimumScaleFactor(Self.captionScale)
+          .padding(diameter * Self.captionPadding)
           .foregroundStyle(empty ? Colors.dimText.color : Colors.ink.color)
       } else {
         Image(systemName: halted ? "stop.fill" : "play.fill")

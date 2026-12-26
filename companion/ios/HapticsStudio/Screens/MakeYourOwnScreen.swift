@@ -21,7 +21,7 @@ struct MakeYourOwnScreen: View {
           Haptics Studio is a free, open-source app for Mac and Windows. Start from a sound \
           or draw a clip by hand, and feel every change on this phone. Its tutorials go on \
           where these lessons end.
-          """))
+          """), isLesson: true)
     } buttons: {
       ShareLink(item: Links.download) {
         BigLabel(title: "Send the link to your computer", symbol: "square.and.arrow.up")
@@ -32,5 +32,6 @@ struct MakeYourOwnScreen: View {
       }
     }
     .backBar("Learn", Text(verbatim: ""))
+    .toolbar(.hidden, for: .tabBar)
   }
 }

@@ -55,11 +55,14 @@ struct PageTitle: View {
 
 struct Paragraph: View {
   let text: Text
+  /// The text of Learn is larger, lighter and more open than that of the way in.
+  var isLesson = false
 
   var body: some View {
     text
-      .inter(17)
-      .foregroundStyle(Colors.dimText.color)
+      .inter(isLesson ? 18 : 17)
+      .lineSpacing(isLesson ? 5 : 0)
+      .foregroundStyle(isLesson ? Colors.lessonText.color : Colors.dimText.color)
       .fixedSize(horizontal: false, vertical: true)
   }
 }

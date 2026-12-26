@@ -24,9 +24,9 @@ import Observation
 
   func press() { isFelt = true }
 
-  func next() {
+  func next(isPaired: Bool = false) {
     defaults.set(true, forKey: Self.key)
-    screen = .choose
+    screen = isPaired ? nil : .choose
   }
 
   func done() { screen = nil }

@@ -47,15 +47,31 @@ nonisolated struct ClipSection: Equatable, Sendable {
     didSet {
       guard tab != oldValue else { return }
       leave()
-      clearStage()
+      restage()
     }
   }
   /// Where Learn and Settings are. Leaving a screen there stops its clip.
   var learnPath: [LearnRoute] = [] {
-    didSet { if learnPath != oldValue { leave() } }
+    didSet {
+      guard learnPath != oldValue else { return }
+      leave()
+      restage()
+    }
   }
   var settingsPath: [SettingsRoute] = [] {
-    didSet { if settingsPath != oldValue { leave() } }
+    didSet {
+      guard settingsPath != oldValue else { return }
+      leave()
+      restage()
+    }
+  }
+  /// The first start's clip to feel shows in place of the tabs.
+  var isAtStart = false {
+    didSet {
+      guard isAtStart != oldValue else { return }
+      leave()
+      restage()
+    }
   }
   /// The demos and the lesson clips, for Learn and This phone.
   @ObservationIgnored var library: [RenderedClip] = []

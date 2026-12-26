@@ -70,11 +70,13 @@ private func screen(_ state: State) -> (AnyView, Paired) {
   func paired(_ ids: [String] = ["a", "b"], older: Bool = false) {
     phone.connect(ids, older: older)
   }
+  model.library = library
   switch state {
   case .feel, .volumeOff, .choose:
     let welcome = Welcome(UserDefaults(suiteName: "screen-\(UUID().uuidString)")!)
     if state == .volumeOff { model.forcedVolumeZero = true }
     if state == .choose { welcome.next() }
+    model.isAtStart = state != .choose
     return (AnyView(StartScreens(model: model, welcome: welcome)), phone)
   case .intro:
     flow.begin()
@@ -132,7 +134,6 @@ private func screen(_ state: State) -> (AnyView, Paired) {
     model.tab = .settings
     return (shell(), phone)
   case .learn, .step, .pair, .silent, .soundOnly, .own:
-    model.library = library
     model.tab = .learn
     model.hasHaptics = state != .silent && state != .soundOnly
     switch state {
@@ -143,7 +144,6 @@ private func screen(_ state: State) -> (AnyView, Paired) {
     }
     return (shell(), phone)
   case .thisPhone, .noHapticsPhone, .licences, .licence:
-    model.library = library
     model.tab = .settings
     model.hasHaptics = state != .noHapticsPhone
     switch state {
@@ -170,10 +170,17 @@ extension Screens {
         if state == .panel {
           #expect(!elements.contains { $0.id == "play.play" }, "a screen reader stays in the panel")
         }
-        // A licence text is long, and some tabs have more rows than a small phone holds.
-        let long: [State] = [.settings, .learn, .thisPhone]
+        // A licence text is long, some tabs have more rows than a small phone holds, and the
+        // larger text of Learn leaves no room there for a note or for two buttons at the end.
+        let long: [State] = [.settings, .learn, .thisPhone, .silent, .soundOnly, .own]
         let scrolls = large || state == .licence || size.height < 700 && long.contains(state)
-        check(elements, size, "\(state) at \(size) \(large ? "largest" : "")", scrolls: scrolls)
+        let scrollable = scrolls ? Self.scrolled(window) : []
+        check(
+          elements, size, "\(state) at \(size) \(large ? "largest" : "")",
+          scrolls: scrolls, within: scrollable)
+        if state == .noHapticsPhone {
+          #expect(!elements.contains { $0.label.contains("Sound inside") }, "no haptics, no row")
+        }
         // Learn and Settings stay one column when unfolded.
         if [State.learn, .settings].contains(state) {
           let row = state == .learn ? "learn.basics" : "computer"
@@ -186,7 +193,8 @@ extension Screens {
     }
 
     private func check(
-      _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool
+      _ elements: [Hosted.Element], _ size: CGSize, _ what: String, scrolls: Bool,
+      within: [CGRect]
     ) {
       let tabs = ["Play", "Learn", "Settings"]
       // What the panel covers is not there for a finger. A way back may carry a tab's name: it
@@ -198,7 +206,12 @@ extension Screens {
         let frame = element.frame
         let name = "\(what): \(element.label) \(frame)"
         #expect(frame.minX >= -0.5 && frame.maxX <= size.width + 0.5, "\(name)")
-        if !scrolls { #expect(frame.maxY <= size.height + 0.5, "\(name)") }
+        if !scrolls {
+          #expect(frame.maxY <= size.height + 0.5, "\(name)")
+        } else if frame.maxY > size.height + 0.5 {
+          let middle = CGPoint(x: frame.midX, y: frame.midY)
+          #expect(within.contains { $0.contains(middle) }, "\(name) cannot be scrolled to")
+        }
         // The scrim of the panel is the rest of the screen.
         // A field's box takes the finger around it; a test of the screens taps beside its text.
         if element.traits.contains(.button) {
@@ -220,6 +233,41 @@ extension Screens {
             "\(what): \(one.label) overlaps \(other.label)")
         }
       }
+    }
+
+    /// What each scroll view of the window can bring onto the screen.
+    private static func scrolled(_ view: UIView) -> [CGRect] {
+      let own = (view as? UIScrollView).map {
+        [$0.convert(CGRect(origin: .zero, size: $0.contentSize), to: nil)]
+      }
+      return (own ?? []) + view.subviews.flatMap(scrolled)
+    }
+
+    /// A swipe that begins while the next screen slides in stops the stack from answering.
+    @Test func theSwipeBackWaitsForTheSlide() async throws {
+      let phone = Paired()
+      let model = phone.model
+      model.library = library
+      model.tab = .learn
+      model.learnPath = [.step(.basics, 0)]
+      let window = try Hosted.window(
+        CGSize(width: 390, height: 844), AppShell(model: model, pairing: phone.pairing))
+      defer { window.isHidden = true }
+      _ = try await Hosted.settled(window, "lesson.kick")
+      func stack(_ controller: UIViewController?) -> UINavigationController? {
+        if let stack = controller as? UINavigationController { return stack }
+        return controller?.children.lazy.compactMap(stack).first
+      }
+      let navigation = try #require(stack(window.rootViewController))
+      let gesture = try #require(navigation.interactivePopGestureRecognizer)
+      func begins() -> Bool { gesture.delegate?.gestureRecognizerShouldBegin?(gesture) ?? false }
+      #expect(begins())
+      model.learnPath.append(.step(.basics, 1))
+      try await Hosted.until("the slide") { navigation.transitionCoordinator != nil }
+      #expect(!begins())
+      try await Hosted.until("the end of the slide") { navigation.transitionCoordinator == nil }
+      #expect(begins())
+      withExtendedLifetime(phone) {}
     }
 
     @Test func theCountingSecondsRedrawNoRing() async throws {

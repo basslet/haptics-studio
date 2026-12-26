@@ -25,6 +25,9 @@ struct RootScreen: View {
         StartScreens(model: model, welcome: welcome)
       }
     }
+    .onChange(of: welcome.screen == .feel, initial: true) { _, isAtStart in
+      model.isAtStart = isAtStart
+    }
     .tint(Colors.touch.color)
     .preferredColorScheme(.dark)
     .onChange(of: scenePhase) { _, phase in

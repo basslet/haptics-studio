@@ -6,6 +6,7 @@
  */
 
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import HapticsStudio
@@ -28,6 +29,28 @@ struct LessonTests {
     #expect(lessons.isSuperset(of: library.lessons.map(\.id)), "no lesson clip is left out")
   }
 
+  @Test func everyStepPlaysItsOwnClipsInOrder() {
+    #expect(
+      Lesson.basics.steps.map(\.clips) == [
+        ["kick"], ["strong", "subtle"], ["constant", "changing"], ["low", "high"],
+        ["three_clicks"],
+      ])
+    #expect(Lesson.tips.steps.map(\.clips) == [["button"], ["snow"], ["box"], ["oar"]])
+  }
+
+  /// A frame test cannot see a word cut short on a button.
+  @Test func withTheLargestTextEveryWordOnAButtonFits() throws {
+    let library = try ClipLibrary()
+    let ids = Lesson.allCases.flatMap(\.steps).filter { $0.clips.count > 1 }.flatMap(\.clips)
+    let font = Inter.uiFont(20, .semibold, .title3, .accessibility5)
+    let room = PlayButton.pairDiameter * (1 - 2 * PlayButton.captionPadding)
+    for clip in (library.demos + library.lessons) where ids.contains(clip.id) {
+      let width = (clip.name as NSString).size(withAttributes: [.font: font]).width
+      // With room to spare: a word that only just fits is still cut.
+      #expect(width * PlayButton.captionScale <= room * 0.9, "\(clip.name)")
+    }
+  }
+
   @Test func aPhoneWithoutHapticsIsToldSoAndGivesNoLimits() {
     let report = PhoneReport.read(hasHaptics: false)
     #expect(!report.hasHaptics && report.intensity == nil && report.sharpness == nil)
@@ -38,7 +61,8 @@ struct LessonTests {
 
   @Test func theVersionIsTheBuilds() {
     let built = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-    #expect(built?.isEmpty == false && SettingsScreen.version == built)
+    #expect(SettingsScreen.version == built)
+    #expect(SettingsScreen.version.wholeMatch(of: /\d+(\.\d+)*/) != nil)
   }
 
   /// A library added later fails here until its text is among the licences.
@@ -78,7 +102,7 @@ struct LessonTests {
       FileManager.default.enumerator(at: bundle, includingPropertiesForKeys: [.isRegularFileKey]))
     var searched: [String] = []
     for case let file as URL in files {
-      if ["PlugIns", "Frameworks"].contains(file.lastPathComponent) { files.skipDescendants() }
+      if file.lastPathComponent == "PlugIns" { files.skipDescendants() }
       guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
         continue
       }

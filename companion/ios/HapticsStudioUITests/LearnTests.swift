@@ -142,7 +142,24 @@ final class LearnTests: AppTestCase {
     wait(element("thisPhone"))
   }
 
-  func testAnotherStepAnotherTabAndTheBackgroundStopALesson() {
+  /// The step below shows during the swipe, and must not take the step's clips with it.
+  func testASwipeBackThatIsNotFinishedLeavesTheStepAsItWas() {
+    open("Learn", shows: "learn.basics")
+    tap("learn.basics", shows: "lesson.kick")
+    next(shows: "lesson.strong")
+    let strong = element("lesson.strong")
+    let length = strong.value as? String
+    let edge = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.6))
+    edge.press(
+      forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 70, dy: 0)),
+      withVelocity: .slow, thenHoldForDuration: 0.5)
+    wait(strong)
+    XCTAssertEqual(strong.value as? String, length)
+    strong.tap()
+    XCTAssertEqual(strong.label, "Stop, Strong")
+  }
+
+  func testAnotherStepAndTheBackgroundStopALesson() {
     open("Learn", shows: "learn.tips")
     tap("learn.tips", shows: "lesson.button")
     for id in tips.dropFirst() { next(shows: id) }
@@ -152,11 +169,10 @@ final class LearnTests: AppTestCase {
       oar.tap()
       XCTAssertEqual(oar.label, "Stop, Oar")
     }
+    XCTAssertFalse(app.tabBars.firstMatch.exists, "a step has no tab bar")
     start()
-    app.buttons["Play"].firstMatch.tap()
-    wait(play)
-    app.buttons["Learn"].firstMatch.tap()
-    wait(oar)
+    app.buttons["Back"].tap()
+    next(shows: "lesson.oar")
     start()
     XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
     XCTAssert(app.wait(for: .runningBackground, timeout: 10))
@@ -174,6 +190,7 @@ final class LearnTests: AppTestCase {
     wait(element("thisPhone"))
     element("thisPhone").tap()
     wait(app.staticTexts["This device has no haptics."])
+    XCTAssertFalse(app.staticTexts["Sound inside haptics"].exists)
     XCTAssertFalse(element("lesson.three_clicks").exists, "no button that does nothing")
     save("Phone-NoHaptics")
   }

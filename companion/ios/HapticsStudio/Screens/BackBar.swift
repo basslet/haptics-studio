@@ -90,7 +90,9 @@ private struct BackSwipe: UIViewControllerRepresentable {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+      // A swipe that begins while a screen still slides stops the stack from answering.
       (navigationController?.viewControllers.count ?? 0) > 1
+        && navigationController?.transitionCoordinator == nil
     }
   }
 }

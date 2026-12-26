@@ -30,8 +30,6 @@ extension PlayModel {
         send(.leave, to: other)
       }
     }
-    // Play is used again, so the player has to hold its clip.
-    if presses, voice != .lesson { clearStage() }
     guard let clip = clip(of: voice) else { return }
     let mode = mode(of: voice)
     let lengthMs = clip.shape.lengthMs

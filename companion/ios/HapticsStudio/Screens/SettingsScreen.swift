@@ -39,14 +39,16 @@ struct SettingsScreen: View {
         thisPhone
         RowGroup(title: "Computer") { computer }
         RowGroup(title: "Help") {
-          LinkRow(title: "Show the first screen again", action: showStart)
+          LinkRow(title: Text("Show the first screen again"), action: showStart)
           Divider()
-          LinkRow(title: "Report a problem", symbol: "arrow.up.right") { openURL(Links.report) }
+          LinkRow(title: Text("Report a problem"), symbol: "arrow.up.right") {
+            openURL(Links.report)
+          }
         }
         RowGroup(title: "About") {
-          LinkRow(title: "Licences") { model.settingsPath.append(.licences) }
+          LinkRow(title: Text("Licences")) { model.push(.licences, on: nil) }
           Divider()
-          LinkRow(title: "Source code", symbol: "arrow.up.right") { openURL(Links.source) }
+          LinkRow(title: Text("Source code"), symbol: "arrow.up.right") { openURL(Links.source) }
           Divider()
           InfoRow(name: "Version", value: Self.version)
         }
@@ -66,7 +68,7 @@ struct SettingsScreen: View {
 
   private var thisPhone: some View {
     Button {
-      model.settingsPath.append(.phone)
+      model.push(.phone, on: nil)
     } label: {
       HStack(spacing: 14) {
         if !typeSize.isAccessibilitySize,
@@ -143,14 +145,14 @@ struct RowGroup<Rows: View>: View {
 
 /// A row that leads somewhere: a chevron stays in the app, an arrow leaves it.
 struct LinkRow: View {
-  let title: LocalizedStringKey
+  let title: Text
   var symbol = "chevron.right"
   let action: () -> Void
 
   var body: some View {
     Button(action: action) {
       HStack(spacing: 12) {
-        Text(title)
+        title
           .inter(17)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)

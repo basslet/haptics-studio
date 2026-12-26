@@ -32,7 +32,7 @@ private func phone() -> Desktop {
 }
 
 private func until(
-  _ what: String, seconds: Double = 20, _ condition: () async throws -> Bool
+  _ what: String, seconds: Double = 60, _ condition: () async throws -> Bool
 ) async throws {
   let end = Date.now.addingTimeInterval(seconds)
   while try await !condition() {

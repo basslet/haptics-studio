@@ -21,13 +21,8 @@ struct StartScreens: View {
 }
 
 private struct FeelScreen: View {
-  /// The demo the first press plays.
-  private static let clip = "rowing"
-
   let model: PlayModel
   let welcome: Welcome
-  /// Play's clip before this screen, which may be shown again later.
-  @State private var before: String?
 
   var body: some View {
     ViewThatFits(in: .vertical) {
@@ -36,14 +31,6 @@ private struct FeelScreen: View {
     }
     .background(Colors.background.color.ignoresSafeArea())
     .foregroundStyle(Colors.text.color)
-    .onAppear {
-      before = model.openID
-      model.open(Self.clip)
-    }
-    .onDisappear {
-      model.leave()
-      if let before { model.open(before) }
-    }
   }
 
   /// `button` fixes the size of the button where the screen scrolls.
@@ -77,7 +64,8 @@ private struct FeelScreen: View {
 
   private var next: some View {
     Button {
-      welcome.next()
+      // A paired phone has its computer: there is nothing left to choose.
+      welcome.next(isPaired: model.desk.isPaired)
     } label: {
       Text(welcome.isFelt ? "Continue" : "Skip")
         .inter(16, .semibold, .headline)
@@ -94,16 +82,22 @@ private struct FeelScreen: View {
       let diameter = button ?? max(96, min(240, area.size.width * 0.7, area.size.height - 16))
       let side = diameter * 2.5
       ZStack {
-        LiveRing(model: model, voice: .play, style: .start)
+        LiveRing(model: model, voice: .lesson, style: .start)
           .frame(width: side, height: side)
           .allowsHitTesting(false)
-        PlayButton(model: model, voice: .play, diameter: diameter, caption: model.clip?.name)
+        PlayButton(
+          model: model, voice: .lesson, diameter: diameter, caption: name,
+          clipID: PlayModel.startClip)
       }
       .frame(width: diameter, height: diameter)
       .position(x: area.size.width / 2, y: area.size.height - diameter / 2 - 16)
     }
     .frame(minHeight: button.map { $0 + 120 } ?? 200)
-    .onChange(of: model.playing) { if model.playing == .play { welcome.press() } }
+    .onChange(of: model.playing) { if model.playing == .lesson { welcome.press() } }
+  }
+
+  private var name: String? {
+    model.library.first { $0.id == PlayModel.startClip }?.name
   }
 }
 

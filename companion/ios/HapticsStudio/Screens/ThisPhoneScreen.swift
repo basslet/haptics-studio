@@ -36,10 +36,7 @@ struct ThisPhoneScreen: View {
     }
     .foregroundStyle(Colors.text.color)
     .backBar("Settings", Text("This phone"))
-    .onAppear {
-      model.put(onStage: [Self.tap])
-      read()
-    }
+    .onAppear { read() }
     .task {
       let changes = NotificationCenter.default.notifications(
         named: .NSProcessInfoPowerStateDidChange
@@ -79,9 +76,9 @@ struct ThisPhoneScreen: View {
     }
     RowGroup(title: "Haptics") {
       InfoRow(name: "Custom haptics", value: report.hasHaptics ? yes : no)
-      Divider()
-      InfoRow(name: "Sound inside haptics", value: report.hasHapticAudio ? yes : no)
       if report.hasHaptics {
+        Divider()
+        InfoRow(name: "Sound inside haptics", value: report.hasHapticAudio ? yes : no)
         Divider()
         InfoRow(name: "Intensity", value: PhoneReport.words(report.intensity))
         Divider()

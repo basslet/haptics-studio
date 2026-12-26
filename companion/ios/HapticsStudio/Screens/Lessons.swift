@@ -44,7 +44,7 @@ enum Lesson: CaseIterable {
       Step(
         title: "What haptics are",
         text: """
-          A small motor in this phone plays patterns, the way a speaker plays sound. \
+          A small motor in a phone plays patterns, the way a speaker plays sound. \
           Three things shape a pattern: amplitude, frequency and emphasis.
           """,
         clips: ["kick"]),

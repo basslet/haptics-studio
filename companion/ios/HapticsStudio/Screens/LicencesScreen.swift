@@ -16,25 +16,9 @@ struct LicencesScreen: View {
       VStack(spacing: 0) {
         ForEach(Licence.all, id: \.self) { licence in
           if licence != Licence.all.first { Divider() }
-          Button {
-            model.settingsPath.append(.licence(licence))
-          } label: {
-            HStack(spacing: 12) {
-              Text(verbatim: licence.name)
-                .inter(17)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-              Spacer(minLength: 8)
-              Image(systemName: "chevron.right")
-                .foregroundStyle(Colors.dimText.color)
-                .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
+          LinkRow(title: Text(verbatim: licence.name)) {
+            model.push(.licence(licence), on: .licences)
           }
-          .buttonStyle(.plain)
         }
       }
       .background(Colors.card.color, in: RoundedRectangle(cornerRadius: 16))

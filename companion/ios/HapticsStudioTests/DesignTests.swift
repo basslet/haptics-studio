@@ -32,7 +32,7 @@ struct DesignTests {
 
   @Test func textHasAContrastOfAtLeast4Point5() {
     for ground in [Colors.background, Colors.card, Colors.chip, Colors.ground] {
-      for text in [Colors.text, Colors.dimText, Colors.touch, Colors.limit] {
+      for text in [Colors.text, Colors.dimText, Colors.lessonText, Colors.touch, Colors.limit] {
         #expect(contrast(text, ground) >= 4.5, "\(text) on \(ground)")
       }
     }

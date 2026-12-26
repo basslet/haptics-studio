@@ -56,6 +56,7 @@ struct LearnScreen: View {
     case .basics:
       if let clip = model.library.first(where: { $0.id == "changing" }) {
         LessonBars(model: model, clip: clip)
+          .frame(height: 84)
       }
     case .tips:
       if let clip = model.library.first(where: { $0.id == "oar" }) {
@@ -63,7 +64,7 @@ struct LearnScreen: View {
           let ring = Ring(shape: clip.shape, mode: .oneshot)
           RingDrawing.draw(ring, lit: nil, style: .large, in: context, size: size)
         }
-        .frame(width: 144, height: 144)
+        .frame(width: 168, height: 168)
       }
     }
   }
@@ -73,7 +74,7 @@ struct LearnScreen: View {
     @ViewBuilder art: () -> some View
   ) -> some View {
     Button {
-      model.learnPath.append(route)
+      model.push(route, on: nil)
     } label: {
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 8) {

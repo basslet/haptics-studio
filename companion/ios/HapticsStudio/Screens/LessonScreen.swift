@@ -25,7 +25,8 @@ struct LessonScreen: View {
     .background(Colors.background.color)
     .foregroundStyle(Colors.text.color)
     .backBar(index == 0 ? "Learn" : "Back", Text("\(index + 1) of \(lesson.steps.count)"))
-    .onAppear { model.put(onStage: step.clips) }
+    // The card with its buttons needs the room.
+    .toolbar(.hidden, for: .tabBar)
   }
 
   private var column: some View {
@@ -34,13 +35,14 @@ struct LessonScreen: View {
         .layoutPriority(1)
       if !model.hasHaptics { noHaptics }
       PageTitle(text: step.title)
-      Paragraph(text: Text(step.text))
+        .padding(.top, 16)
+      Paragraph(text: Text(step.text), isLesson: true)
       Spacer(minLength: 0)
       BigButton(title: isLast ? "Done" : "Next") {
         if isLast {
           model.learnPath = []
         } else {
-          model.learnPath.append(.step(lesson, index + 1))
+          model.push(.step(lesson, index + 1), on: .step(lesson, index))
         }
       }
     }
@@ -70,7 +72,7 @@ struct LessonScreen: View {
     GeometryReader { area in
       let side = max(0, min(area.size.width, area.size.height))
       ZStack {
-        LiveRing(model: model, voice: .lesson, style: .large)
+        LiveRing(model: model, voice: .lesson, style: .large, clipID: id)
         PlayButton(
           model: model, voice: .lesson, diameter: side * 170 / 364, caption: name(id), clipID: id)
       }
@@ -82,11 +84,13 @@ struct LessonScreen: View {
   /// Two to compare, each with its bars.
   private func button(_ id: String) -> some View {
     VStack(spacing: 20) {
-      if let clip = model.stage.first(where: { $0.id == id }) {
+      if let clip = model.library.first(where: { $0.id == id }) {
         LessonBars(model: model, clip: clip)
           .frame(maxWidth: 152, minHeight: 56, idealHeight: 56, maxHeight: 104)
       }
-      PlayButton(model: model, voice: .lesson, diameter: 124, caption: name(id), clipID: id)
+      PlayButton(
+        model: model, voice: .lesson, diameter: PlayButton.pairDiameter, caption: name(id),
+        clipID: id)
     }
   }
 
@@ -96,7 +100,8 @@ struct LessonScreen: View {
 
   /// What the motor reports: a step whose clips have no sound has then nothing to show.
   private var noHaptics: some View {
-    let silent = model.stage.allSatisfy { $0.sound == nil }
+    let clips = model.library.filter { step.clips.contains($0.id) }
+    let silent = clips.allSatisfy { $0.sound == nil }
     return NoteLine(
       text: silent
         ? "This device has no haptics, so there is nothing to feel here."
