@@ -72,6 +72,16 @@ struct FoldTests {
     try save(window, "Folded-\(Int(size.width))")
   }
 
+  @Test func unfoldedWithTheLargestText() async throws {
+    let window = try window(CGSize(width: 951, height: 669), try demos())
+    defer { window.isHidden = true }
+    window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+    try await settle()
+    let button = try #require(surfaces(in: window).first)
+    #expect(button.minX >= 951 / 2 && button.maxX <= 951 && button.width >= 48)
+    try save(window, "Fold-LargeText")
+  }
+
   @Test func foldingAndUnfoldingDoNotStopTheClip() async throws {
     let table = Table([clip("engine", ms: 30000)])
     let window = try window(CGSize(width: 466, height: 678), table.model)
