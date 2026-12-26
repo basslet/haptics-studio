@@ -27,9 +27,12 @@ const listen = (port = 0): Promise<Server> =>
     server.listen(port, () => resolve(server));
   });
 
+// Below the ports a system gives to outgoing connections: one of those can be
+// taken again before the server that is started next listens on it.
 const freePort = async (): Promise<number> => {
-  const server = await listen();
-  const {port} = server.address() as {port: number};
+  const port = 20000 + Math.floor(Math.random() * 10000);
+  const server = await listen(port).catch(() => undefined);
+  if (!server) return freePort();
   await new Promise(resolve => server.close(resolve));
   return port;
 };
