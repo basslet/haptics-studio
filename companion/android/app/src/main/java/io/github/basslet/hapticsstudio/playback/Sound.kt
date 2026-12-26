@@ -34,6 +34,9 @@ interface SoundVoice {
   /** Waits until a press can be heard; `false` when the sound turns out unreadable. */
   fun awaitReady(): Boolean = true
 
+  /** Calls [then] with [awaitReady]'s answer, without holding the caller while that takes. */
+  fun whenReady(then: (Boolean) -> Unit) = then(awaitReady())
+
   /**
    * From the beginning. With [everyMs] it repeats with that period, cut or filled with silence;
    * without it [done] follows once it has been heard. `false` when it cannot play now.

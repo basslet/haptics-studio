@@ -35,9 +35,12 @@ sealed interface PlayEvent {
 enum class Command { START, STOP }
 
 /** When a clip starts and stops. One instance per clip and mode. */
-class PlayLogic(private val mode: Mode, private val lengthMs: Int, gripDeg: Double = 0.0) {
+class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
   private var playing = false
-  private var finger: Int? = null
+
+  /** The finger that is down. */
+  var finger: Int? = null
+    private set
 
   /** When the finger that is down stopped a long one-shot. */
   private var stoppedAtMs: Long? = null
@@ -48,6 +51,10 @@ class PlayLogic(private val mode: Mode, private val lengthMs: Int, gripDeg: Doub
 
   /** A step reached too soon after the last hit. */
   private var due = false
+
+  /** Nothing plays and no finger is down: nothing is lost by starting over. */
+  val isIdle: Boolean
+    get() = !playing && finger == null
 
   fun on(event: PlayEvent, atMs: Long): Command? {
     if (lengthMs == 0) return null

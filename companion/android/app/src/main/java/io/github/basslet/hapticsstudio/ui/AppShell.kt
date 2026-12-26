@@ -1,0 +1,149 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+
+package io.github.basslet.hapticsstudio.ui
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import io.github.basslet.hapticsstudio.R
+import io.github.basslet.hapticsstudio.WIDE_FROM_DP
+import io.github.basslet.hapticsstudio.ui.theme.Card
+import io.github.basslet.hapticsstudio.ui.theme.DimText
+import io.github.basslet.hapticsstudio.ui.theme.Touch
+import io.github.basslet.hapticsstudio.ui.theme.inter
+
+/** The three tabs, and the panel that is open over them. */
+@Composable
+fun AppShell(model: PlayModel) {
+  BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+    // An unfolded phone: the clip list stands beside Play.
+    val wide = minOf(maxWidth, maxHeight) >= WIDE_FROM_DP.dp
+    Scaffold(bottomBar = { Tabs(model) }) { inside ->
+      Column(Modifier.padding(inside).fillMaxSize()) {
+        when (model.tab) {
+          Tab.PLAY -> PlayScreen(model, wide)
+          Tab.LEARN -> EmptyTab(R.string.tab_learn, "title.learn")
+          Tab.SETTINGS -> EmptyTab(R.string.tab_settings, "title.settings")
+        }
+      }
+    }
+    Panels(model)
+    // The list is beside Play now.
+    LaunchedEffect(wide) { if (wide && model.panel == Panel.CLIPS) model.panel = null }
+  }
+}
+
+@Composable
+private fun Tabs(model: PlayModel) {
+  val tabs =
+      listOf(
+          Triple(Tab.PLAY, R.string.tab_play, Icons.Outlined.PlayCircle),
+          Triple(Tab.LEARN, R.string.tab_learn, Icons.AutoMirrored.Outlined.MenuBook),
+          Triple(Tab.SETTINGS, R.string.tab_settings, Icons.Outlined.Tune),
+      )
+  NavigationBar {
+    for ((tab, name, icon) in tabs) {
+      NavigationBarItem(
+          selected = model.tab == tab,
+          onClick = { model.tab = tab },
+          icon = { Icon(icon, null) },
+          label = { Text(stringResource(name)) },
+          modifier = Modifier.testTag("tab.${tab.name.lowercase()}"),
+          colors =
+              NavigationBarItemDefaults.colors(
+                  selectedIconColor = Touch,
+                  selectedTextColor = Touch,
+                  unselectedIconColor = DimText,
+                  unselectedTextColor = DimText,
+                  indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+              ))
+    }
+  }
+}
+
+/** The system gives a sheet's window the icons of its own light or dark mode. */
+@Composable
+private fun LightIcons() {
+  val view = LocalView.current
+  SideEffect {
+    val sheet = generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()
+    val window = sheet?.window ?: return@SideEffect
+    WindowCompat.getInsetsController(window, view).apply {
+      isAppearanceLightStatusBars = false
+      isAppearanceLightNavigationBars = false
+    }
+  }
+}
+
+/** A tab whose part is still to come. */
+@Composable
+private fun EmptyTab(title: Int, tag: String) {
+  Text(
+      stringResource(title),
+      Modifier.padding(24.dp).testTag(tag).semantics { heading() },
+      style = inter(30, FontWeight.SemiBold),
+      color = Touch)
+}
+
+/** A sheet of the system's: a swipe, a tap beside it and the back gesture close it. */
+@Composable
+private fun Panels(model: PlayModel) {
+  val panel = model.panel ?: return
+  ModalBottomSheet(
+      onDismissRequest = { model.panel = null },
+      sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+      containerColor = Card,
+      dragHandle = null,
+      // At its full height it ends below the status bar.
+      modifier = Modifier.statusBarsPadding(),
+  ) {
+    // A window of its own, which needs to be told again, also that the app is dark in light mode.
+    LightIcons()
+    val tagged = Modifier.semantics { testTagsAsResourceId = true }
+    val close = { model.panel = null }
+    when (panel) {
+      Panel.CLIPS -> ClipList(model, tagged.fillMaxHeight(0.72f), close)
+      Panel.SIMPLER -> SimplerPanel(model, tagged, close)
+      Panel.CONNECT ->
+          Column(tagged.padding(12.dp)) { PanelHeader(stringResource(R.string.connect), close) }
+    }
+  }
+}

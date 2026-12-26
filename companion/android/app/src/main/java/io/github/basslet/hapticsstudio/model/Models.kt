@@ -9,13 +9,6 @@ package io.github.basslet.hapticsstudio.model
 
 import org.json.JSONObject
 
-/** A Haptics Studio desktop instance discovered on the local network. */
-data class SocketEndpoint(
-    val hostname: String,
-    val ip: String,
-    val port: Int,
-)
-
 /** A single haptic clip belonging to a project. */
 data class Clip(
     val clipId: String,

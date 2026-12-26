@@ -5,8 +5,51 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@file:OptIn(ExperimentalTextApi::class)
+
 package io.github.basslet.hapticsstudio.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import io.github.basslet.hapticsstudio.R
 
-val Typography = Typography()
+/** Inter draws large text tighter; a browser picks that by itself, and here it is said. */
+private fun family(size: Int, weight: FontWeight) =
+    FontFamily(
+        Font(
+            R.font.inter,
+            weight,
+            variationSettings =
+                FontVariation.Settings(
+                    FontVariation.weight(weight.weight), FontVariation.opticalSizing(size.sp)),
+        ))
+
+/** Inter at a size that follows the system's text size. */
+fun inter(size: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(
+        fontFamily = family(size, weight),
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = (size * 1.3).sp,
+    )
+
+/** For values: tabular figures, so that a number that counts does not jump. */
+val TextStyle.tabular
+  get() = copy(fontFeatureSettings = "tnum")
+
+/** For what the system's own controls write; nothing is smaller than 14. */
+val Typography =
+    Typography(
+        bodyLarge = inter(16),
+        bodyMedium = inter(15),
+        bodySmall = inter(14),
+        labelLarge = inter(14, FontWeight.SemiBold),
+        labelMedium = inter(14, FontWeight.SemiBold),
+        labelSmall = inter(14),
+    )
