@@ -19,7 +19,7 @@ struct AddressScreen: View {
       VStack(alignment: .leading, spacing: 0) {
         Paragraph(text: Text("Your computer’s network settings show it."))
         Place(text: "**Mac:** System Settings, Wi-Fi, Details")
-        Place(text: "**Windows:** Settings, Network, Wi-Fi properties")
+        Place(text: "**Windows:** Settings, Network, Wi‑Fi properties")
       }
       Field(label: "Address", focus: { typing = true }) {
         TextField(String(), text: $connect.address)
@@ -96,6 +96,7 @@ struct CodeScreen: View {
           limit: true)
       }
       BigButton(title: "Connect") { connect.submit() }
+        .disabled(connect.code.count < 4)
     } buttons: {
     }
     .onAppear {

@@ -39,6 +39,7 @@ final class DesktopRig: Finder {
 
   var onFound: ((Computer) -> Void)?
   private(set) var isLooking = false
+  private(set) var starts = 0
   private(set) var links: [FakeLink] = []
   private(set) var changed: [RenderedClip] = []
   var isRefused = false
@@ -71,7 +72,10 @@ final class DesktopRig: Finder {
     return desktop
   }
 
-  func start() { isLooking = true }
+  func start() {
+    isLooking = true
+    starts += 1
+  }
   func stop() { isLooking = false }
 
   func advance(_ ms: Int) {

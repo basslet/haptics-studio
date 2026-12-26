@@ -60,7 +60,7 @@ struct ConnectScreens: View {
       PageTitle(text: "Your computer")
       if !computers.isEmpty {
         VStack(spacing: 2) {
-          ForEach(computers, id: \.name) { row($0) }
+          ForEach(computers, id: \.self) { row($0) }
         }
         .background(Colors.card.color, in: RoundedRectangle(cornerRadius: 14))
       }
@@ -113,7 +113,8 @@ struct ConnectScreens: View {
       StepRow(
         number: 2, text: "Are both on the same Wi-Fi? Guest networks often keep devices apart.")
       StepRow(
-        number: 3, text: "Did the computer ask to allow network access? It has to be allowed.")
+        number: 3,
+        text: "Is network access allowed, on the computer and under Local Network on the phone?")
       StepRow(
         number: 4, text: "Is another phone paired? Then open the Devices panel on the computer.")
     } buttons: {
@@ -175,6 +176,7 @@ struct ConnectScreens: View {
         text: Text(verbatim: String(localized: "Trying again to reach \(computer.name).")))
     } buttons: {
       BigButton(title: "Back to the demos", primary: false, action: close)
+      typeInstead
     }
   }
 }

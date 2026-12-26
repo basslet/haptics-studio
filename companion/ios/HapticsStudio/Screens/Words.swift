@@ -27,6 +27,17 @@ extension ConnectionState {
   }
 }
 
+extension Desktop {
+  /// The line of the connection panel and of Settings.
+  var words: LocalizedStringResource {
+    // A computer whose clips were never here was not lost.
+    if case .lost(let computer) = state, project == nil {
+      return ConnectionState.unreachable(computer).words
+    }
+    return state.words
+  }
+}
+
 extension Desk.Note {
   /// The line above the clip on Play.
   var words: LocalizedStringResource {
@@ -36,6 +47,7 @@ extension Desk.Note {
     case .refused: "Network access is off."
     case .code: "The computer asks for its code."
     case .older: "Update the app on your computer."
+    case .noProject: "Open a project on the computer to feel its clips."
     }
   }
 }

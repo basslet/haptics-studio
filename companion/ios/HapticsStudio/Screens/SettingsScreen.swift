@@ -39,7 +39,7 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 2) {
           if let paired = desktop.paired {
             Text(verbatim: paired.name).inter(17, .semibold, .headline)
-            Text(desktop.state.words)
+            Text(desktop.words)
               .inter(15, .regular, .subheadline)
               .foregroundStyle(Colors.dimText.color)
           } else {

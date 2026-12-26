@@ -110,7 +110,7 @@ private struct ChooseScreen: View {
     Page {
       Illustration()
         .padding(.top, 24)
-      PageTitle(text: "Feel your clips while you edit")
+      PageTitle(text: "Feel your clips while you edit", size: 36)
       Paragraph(
         text: Text(
           """

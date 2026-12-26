@@ -223,6 +223,71 @@ struct PairingTests {
     #expect(phone.model.desk.computer == "studio" && !phone.model.desk.isLive)
   }
 
+  @Test func aStartWithTheComputerAwayIsSaidAsItIs() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.desktop.disconnect()
+    phone.pairing.apply()
+    phone.desktop.connect(to: DesktopRig.computer)
+    phone.desk.close()
+    phone.pairing.apply()
+    phone.advance(Timing.lostNoteMs)
+    #expect(phone.model.desk.note == .unreached)
+    #expect(phone.spoken.last == "No answer from the computer. Trying again.")
+    #expect(
+      String(localized: phone.desktop.words) == "No answer. Is Haptics Studio open on the computer?"
+    )
+  }
+
+  @Test func aRefusalWhilePairedIsSaidOnce() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.desk.isRefused = true
+    phone.lose()
+    #expect(phone.model.desk.note == .refused)
+    phone.desktop.wake()
+    phone.pairing.apply()
+    phone.lose()
+    #expect(phone.spoken == ["Connected to studio", "Network access is off."])
+  }
+
+  @Test func aCodeAskedForAgainIsSaidOnce() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.lose()
+    phone.desktop.wake()
+    phone.emit("auth_required")
+    #expect(phone.model.desk.note == .code)
+    phone.desktop.send(code: "0000")
+    phone.emit("auth_request", ["status": "error"])
+    #expect(phone.spoken == ["Connected to studio", "The computer asks for its code."])
+  }
+
+  @Test func aLossIsSaidOfAClipThatHasNothingToPlayToo() {
+    let phone = Paired()
+    phone.desk.connect(["a"])
+    phone.lose()
+    #expect(phone.line() == "loading, trying again")
+    #expect(String(localized: phone.model.spokenLength) == "loading")
+    phone.desktop.wake()
+    phone.emit("auth_granted")
+    phone.emit("get_clip", DesktopRig.reply("clipWithoutHaptics", ["clipId": "a"]))
+    let empty = phone.line()
+    phone.lose()
+    #expect(phone.line() == "\(empty), trying again", "\(phone.line())")
+    #expect(String(localized: phone.model.spokenLength) == empty)
+  }
+
+  @Test func aDesktopWithNoProjectOpenIsNamedAndTheDemosStay() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.emit("project_close")
+    #expect(phone.model.desk.note == .noProject && phone.model.source == "Demos")
+    #expect(!phone.model.desk.isEmptyProject)
+    phone.emit("current_project", DesktopRig.project(["a"]))
+    #expect(phone.model.desk.note == nil)
+  }
+
   @Test func theChipOpensThePanelOnceThePhoneIsPaired() {
     let phone = Paired()
     phone.model.openConnection()

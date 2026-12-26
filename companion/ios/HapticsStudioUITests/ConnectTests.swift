@@ -108,6 +108,8 @@ final class ConnectTests: AppTestCase {
     wait(app.staticTexts["No computer found"])
     XCTAssert(app.buttons["Look again"].exists)
     XCTAssert(app.buttons["Type the address instead"].exists)
+    let own = "under Local Network on the phone"
+    XCTAssert(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", own)).count > 0)
     save("Connect-None")
   }
 
@@ -166,6 +168,30 @@ final class ConnectTests: AppTestCase {
     wait(app.buttons["Connect"].firstMatch)
     app.buttons["Connect"].firstMatch.tap()
     wait(app.buttons["Disconnect"], "again, without a code")
+  }
+
+  /// A finger that goes up the panel, from where its state is said.
+  private func dragUp() {
+    let start = element("status").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    start.press(
+      forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+  }
+
+  func testASwipeUpClosesThePanelAndScrollsItWhereItIsTooLong() {
+    launch(["desktop": "paired"])
+    chip.tap()
+    wait(app.buttons["Disconnect"])
+    dragUp()
+    XCTAssert(app.buttons["Disconnect"].waitForNonExistence(timeout: 30))
+    app.terminate()
+    launch(["desktop": "paired"], largest: true)
+    chip.tap()
+    wait(app.buttons["Disconnect"])
+    XCTAssertFalse(app.buttons["Disconnect"].isHittable, "below the screen")
+    dragUp()
+    // The next one starts where the first left the state, or lower.
+    app.swipeUp()
+    XCTAssert(app.buttons["Disconnect"].isHittable)
   }
 
   func testSettingsOpensTheSamePanel() {

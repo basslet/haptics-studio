@@ -17,7 +17,13 @@ extension Desktop {
     switch message {
     case .project(let project):
       received(older: project.isOlder, from: computer)
-      take(project)
+      // How a desktop answers while no project is open; an old project file may lack the id.
+      if project.id.isEmpty && project.name.isEmpty && project.clips.isEmpty {
+        closeProject()
+      } else {
+        hasNoProject = false
+        take(project)
+      }
     case .clip(let id, let data):
       fetcher.receive(clip: data, of: id)
     case .clipUpdate(let id, let data):
@@ -29,7 +35,7 @@ extension Desktop {
     case .currentClip(let id):
       follow(id)
     case .projectClose:
-      removeProject()
+      closeProject()
     case .testPattern:
       onTestPattern?()
     case .authRequired, .authGranted, .authResult:
@@ -41,6 +47,7 @@ extension Desktop {
   func pick(_ id: String) {
     guard project?.clips.contains(where: { $0.id == id }) == true else { return }
     openID = id
+    pendingPick = state.isConnected ? nil : id
     if state.isConnected {
       picks.append(id)
       link?.send("set_current_clip", ["clipId": id])
@@ -84,6 +91,8 @@ extension Desktop {
       }
       fetcher.want(entry.id, lastUpdate: entry.lastUpdate)
     }
+    if let pendingPick, ids.contains(pendingPick) { pick(pendingPick) }
+    pendingPick = nil
     follow(new.currentClipID)
     if let openID, !ids.contains(openID) { self.openID = nil }
     fetcher.fill()
@@ -160,6 +169,11 @@ extension Desktop {
     if lastChange?.clipID == id { lastChange = nil }
   }
 
+  private func closeProject() {
+    removeProject()
+    hasNoProject = true
+  }
+
   func removeProject() {
     project = nil
     clips = [:]
@@ -167,6 +181,7 @@ extension Desktop {
     openID = nil
     lastChange = nil
     picks = []
+    pendingPick = nil
     passedOver = nil
     fetcher.forget()
     cache.clear()

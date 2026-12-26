@@ -27,12 +27,6 @@ struct FoldTests {
     return window
   }
 
-  /// Where the fingers are taken: the play button, or the ring of Scroll.
-  private func surfaces(in view: UIView) -> [CGRect] {
-    if view is PressSurface.Surface { return [view.convert(view.bounds, to: nil)] }
-    return view.subviews.flatMap(surfaces)
-  }
-
   /// Waits until the one surface stands where `fits` wants it and no longer moves. The limit
   /// is generous, for a slow machine.
   @discardableResult
@@ -42,7 +36,7 @@ struct FoldTests {
     var last = CGRect.null
     var still = 0
     try await Hosted.until("the play button in \(window.frame.size)") {
-      let found = surfaces(in: window)
+      let found = Hosted.surfaces(in: window)
       still = found.count == 1 && fits(found[0]) && found[0] == last ? still + 1 : 0
       last = found.first ?? .null
       return still == 3
@@ -139,22 +133,8 @@ struct FoldTests {
 
   /// Whether the white of the button reaches its edge, so that it is drawn at its full size.
   private func reachesItsEdge(_ window: UIWindow, _ button: CGRect) throws -> Bool {
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-    }
-    let edge = try #require(
-      picture.cgImage?.cropping(
-        to: CGRect(x: Int(button.minX.rounded(.up)) + 1, y: Int(button.midY), width: 1, height: 1)))
-    var pixel = [UInt8](repeating: 0, count: 4)
-    let context = try #require(
-      CGContext(
-        data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-        space: CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-    context.draw(edge, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-    return pixel[0] > 200
+    let edge = CGPoint(x: Int(button.minX.rounded(.up)) + 1, y: Int(button.midY))
+    return try Hosted.pixel(try Hosted.picture(window), at: edge)[0] > 200
   }
 
   @Test(arguments: [true, false])

@@ -54,6 +54,36 @@ enum Hosted {
     return children.flatMap(elements)
   }
 
+  /// What the window draws, one pixel a point.
+  static func picture(_ window: UIWindow) throws -> CGImage {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+    return try #require(picture.cgImage)
+  }
+
+  /// The colour at a point of a picture.
+  static func pixel(_ picture: CGImage, at point: CGPoint) throws -> [UInt8] {
+    let area = CGRect(x: point.x, y: point.y, width: 1, height: 1)
+    let one = try #require(picture.cropping(to: area))
+    var pixel = [UInt8](repeating: 0, count: 4)
+    let context = try #require(
+      CGContext(
+        data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.draw(one, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    return pixel
+  }
+
+  /// Where the fingers are taken: the play button, or the ring of Scroll.
+  static func surfaces(in view: UIView) -> [CGRect] {
+    if view is PressSurface.Surface { return [view.convert(view.bounds, to: nil)] }
+    return view.subviews.flatMap(surfaces)
+  }
+
   /// The limit is generous, for a slow machine.
   static func until(_ what: String, _ holds: () -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(60)

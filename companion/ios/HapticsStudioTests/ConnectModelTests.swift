@@ -172,6 +172,65 @@ struct ConnectModelTests {
     #expect(flow.connect.step == .address && !flow.desk.link.isOpen)
   }
 
+  @Test func anEditedAddressGivesUpTheAttemptThatGotNoAnswer() {
+    let flow = Flow()
+    flow.connect.typeAddress()
+    flow.connect.address = "studio"
+    flow.connect.connectTyped()
+    flow.desk.close()
+    flow.connect.address = "studio2"
+    #expect(flow.connect.problem == nil && flow.connect.step == .address)
+    flow.desk.desktop.wake()
+    #expect(flow.desk.links.count == 1)
+  }
+
+  private func lostPairedPhone(_ ids: [String]?) -> Flow {
+    let flow = Flow()
+    flow.desk.connect(ids ?? [])
+    if ids == nil { flow.desk.emit("project_close") }
+    flow.desk.close()
+    return flow
+  }
+
+  @Test func theAddressCanBeTypedInPlaceOfALostConnection() {
+    for ids in [["a"], nil] {
+      let flow = lostPairedPhone(ids)
+      flow.connect.typeAddress()
+      #expect(flow.connect.step == .address)
+      let links = flow.desk.links.count
+      flow.desk.advance(Timing.longestRetryMs)
+      #expect(flow.desk.links.count == links, "nothing is tried behind the field")
+    }
+  }
+
+  @Test func aPairedComputerThatWasNotThereYetGivesNoAnswer() {
+    #expect(lostPairedPhone(["a"]).connect.step == .lost(studio))
+    #expect(lostPairedPhone(nil).connect.step == .unreachable(studio))
+  }
+
+  @Test func anotherComputerCanBeLookedForWhileThePairedOneIsAway() {
+    let flow = lostPairedPhone(nil)
+    flow.connect.begin()
+    #expect(flow.connect.step == .searching && flow.desk.isLooking)
+    let links = flow.desk.links.count
+    flow.desk.advance(Timing.longestRetryMs)
+    #expect(flow.desk.links.count == links)
+    flow.connect.close()
+    #expect(flow.desk.links.count == links + 1, "the paired computer is still wanted")
+  }
+
+  @Test func closingTheSearchDoesNotConnectAPhoneThatWasDisconnected() {
+    // Before the desktop is made, which the first tap does.
+    let flow = Flow(begun: false)
+    flow.desk.memory = UserDefaults(suiteName: "connect-\(UUID().uuidString)")
+    flow.desk.connect(["a"])
+    flow.desk.desktop.disconnect()
+    let links = flow.desk.links.count
+    flow.connect.begin()
+    flow.connect.close()
+    #expect(flow.desk.links.count == links)
+  }
+
   @Test func theCodeAskedForAgainIsShownAtOnce() {
     let flow = Flow()
     flow.connect.connect(to: studio)

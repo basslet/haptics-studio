@@ -42,10 +42,11 @@ struct Page<Content: View, Buttons: View>: View {
 
 struct PageTitle: View {
   let text: LocalizedStringKey
+  var size: CGFloat = 32
 
   var body: some View {
     Text(text)
-      .inter(32, .semibold, .title1)
+      .inter(size, .semibold, .title1)
       .foregroundStyle(Colors.touch.color)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)
@@ -67,6 +68,7 @@ struct BigButton: View {
   let title: LocalizedStringKey
   var primary = true
   let action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
 
   var body: some View {
     Button(action: action) {
@@ -74,12 +76,14 @@ struct BigButton: View {
         .inter(17, .semibold, .headline)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(primary ? Colors.ink.color : Colors.text.color)
+        .foregroundStyle(
+          !isEnabled ? Colors.dimText.color : primary ? Colors.ink.color : Colors.text.color
+        )
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(
-          primary ? Colors.touch.color : Colors.chip.color,
+          primary && isEnabled ? Colors.touch.color : Colors.chip.color,
           in: RoundedRectangle(cornerRadius: 12)
         )
         .contentShape(Rectangle())

@@ -40,7 +40,12 @@ import Observation
 
   /// As typed, kept when it is wrong.
   var address = "" {
-    didSet { if address != oldValue { error = nil } }
+    didSet {
+      guard address != oldValue else { return }
+      error = nil
+      // What got no answer is not tried again while another address is typed.
+      if page == .address, problem == .unanswered { desktop.cancel() }
+    }
   }
   /// Four digits, also out of a pasted text.
   var code = "" {
@@ -67,7 +72,10 @@ import Observation
     case .codeAsked(let computer): return .code(computer, wrong: false)
     case .codeWrong(let computer): return .code(computer, wrong: true)
     case .connected, .older: return .done
-    case .lost(let computer): return .lost(computer)
+    case .lost(let computer):
+      // Without clips of it, the computer was not there yet.
+      if desktop.project != nil { return .lost(computer) }
+      return page == .address ? .address : .unreachable(computer)
     case .refused(let computer): return .refused(computer)
     case .unreachable(let computer):
       return page == .address ? .address : .unreachable(computer)
@@ -76,8 +84,12 @@ import Observation
 
   var problem: Problem? {
     if let error { return .typed(error) }
-    if page == .address, case .unreachable = desktop.state { return .unanswered }
-    return nil
+    guard page == .address else { return nil }
+    switch desktop.state {
+    case .unreachable: return .unanswered
+    case .lost where desktop.project == nil: return .unanswered
+    default: return nil
+    }
   }
 
   /// The person asked for a computer. Only a phone that was never let in is explained to.
@@ -122,7 +134,10 @@ import Observation
   /// Ends the search and the attempt that runs.
   private func stopTrying() {
     desktop.stopLooking()
-    if desktop.state.isAttempt { desktop.cancel() }
+    switch desktop.state {
+    case .connecting, .codeAsked, .codeWrong, .refused, .unreachable, .lost: desktop.cancel()
+    case .idle, .looking, .connected, .older, .disconnected: break
+    }
   }
 
   func connectTyped() {
@@ -155,6 +170,7 @@ import Observation
     } else {
       stopTrying()
     }
+    desktop.resume()
     page = .intro
   }
 }

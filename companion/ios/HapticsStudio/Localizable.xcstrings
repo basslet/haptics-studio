@@ -98,7 +98,7 @@
       }
     },
     "**Mac:** System Settings, Wi-Fi, Details" : {},
-    "**Windows:** Settings, Network, Wi-Fi properties" : {},
+    "**Windows:** Settings, Network, Wi‑Fi properties" : {},
     ">%lld days ago" : {
       "localizations" : {
         "en" : {
@@ -191,7 +191,6 @@
     "Continue" : {},
     "Demos" : {},
     "Demos, lessons and phone details work without it." : {},
-    "Did the computer ask to allow network access? It has to be allowed." : {},
     "Disconnect" : {},
     "Disconnected" : {},
     "Done" : {},
@@ -208,6 +207,7 @@
     "Highest frequency" : {},
     "Hold" : {},
     "Is Haptics Studio open on the computer?" : {},
+    "Is network access allowed, on the computer and under Local Network on the phone?" : {},
     "Is another phone paired? Then open the Devices panel on the computer." : {},
     "Last change from the computer" : {},
     "Learn" : {},
@@ -235,6 +235,7 @@
     "Old" : {},
     "One-shot" : {},
     "Open Haptics Studio on the computer." : {},
+    "Open a project on the computer to feel its clips." : {},
     "Open settings" : {},
     "Pair this phone with Haptics Studio on your computer, or start with the demos. You can pair at any time." : {},
     "Pick a phone to feel what is left of your clip on simpler hardware. You can change each of the three, and your settings are kept." : {},

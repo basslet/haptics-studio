@@ -20,6 +20,8 @@ import Observation
   /// The computer this phone was last let in by; only another one takes its place.
   private(set) var paired: Computer?
   var project: Message.ProjectData?
+  /// The desktop has said that no project is open on it.
+  var hasNoProject = false
   var clips: [String: RenderedClip] = [:]
   /// The clip the desktop has open, or the one picked here.
   var openID: String?
@@ -51,8 +53,11 @@ import Observation
   @ObservationIgnored private let finder: any Finder
   @ObservationIgnored private let refusal: Refusal
   @ObservationIgnored private let memory: PairedComputer
-  /// The app connects by itself: a computer that does not answer is tried again.
-  @ObservationIgnored private var isResuming = false
+  /// What the person had said about the paired computer before the attempt to reach it that
+  /// still runs.
+  @ObservationIgnored private var wasOff: Bool?
+  /// Picked while the desktop could not be told.
+  @ObservationIgnored var pendingPick: String?
   /// Counts the attempts, retries and project requests, so that an old timer does nothing.
   @ObservationIgnored private var attempts = 0
   @ObservationIgnored private var retries = 0
@@ -79,12 +84,14 @@ import Observation
     finder.onFound = { [weak self] in self?.found($0) }
   }
 
-  /// Only while not connected.
+  /// Only while not connected, and with no clips of a lost connection to keep.
   func look() {
     switch state {
-    case .connected, .older, .lost: return
+    case .connected, .older: return
+    case .lost where project != nil: return
     default: break
     }
+    leave()
     drop()
     state = .looking([])
     finder.start()
@@ -95,17 +102,24 @@ import Observation
     if case .looking = state { state = .idle }
   }
 
-  /// At the start of the app: a paired phone connects again by itself, unless the person
-  /// disconnected it.
+  /// At the start of the app, and after the way in was left without a choice: a paired phone
+  /// connects again by itself, unless the person disconnected it.
   func resume() {
-    guard state == .idle, let paired else { return }
+    switch state {
+    case .idle, .disconnected: break
+    default: return
+    }
+    guard !memory.isOff, let paired else { return }
     connect(to: paired)
-    isResuming = true
   }
 
   func connect(to computer: Computer) {
-    if computer == paired { memory.isOff = false }
-    isResuming = false
+    if computer == paired {
+      wasOff = wasOff ?? memory.isOff
+      memory.isOff = false
+    } else {
+      leave()
+    }
     finder.stop()
     drop()
     if state.computer != computer { removeProject() }
@@ -123,7 +137,13 @@ import Observation
     case .codeAsked(let computer), .codeWrong(let computer):
       // So that a second wrong code is seen.
       state = .codeAsked(computer)
+      attempts += 1
+      let attempt = attempts
       link?.send("auth_request", ["authCode": code])
+      wait(Timing.replyMs) { [weak self] in
+        guard let self, attempt == attempts, state == .codeAsked(computer) else { return }
+        failed(computer)
+      }
     default: break
     }
   }
@@ -131,12 +151,14 @@ import Observation
   /// By the person: the project's clips go, nothing is tried again, and the app does not
   /// connect by itself until the person connects.
   func disconnect() {
+    wasOff = nil
     memory.isOff = true
     cancel()
   }
 
   /// Gives up what is being tried. What the app does at its next start stays as it was.
   func cancel() {
+    leave()
     finder.stop()
     drop()
     removeProject()
@@ -148,16 +170,28 @@ import Observation
     switch state {
     case .lost(let computer):
       open(computer)
-    case .refused(let computer):
-      connect(to: computer)
+    case .refused(let computer), .unreachable(let computer):
+      state = .connecting(computer)
+      retries = 0
+      open(computer)
+    case .looking:
+      finder.start()
     default:
       break
     }
   }
 
+  /// An attempt to reach the paired computer is given up.
+  private func leave() {
+    if let wasOff { memory.isOff = wasOff }
+    wasOff = nil
+  }
+
   private func found(_ computer: Computer) {
     guard case .looking(var computers) = state else { return }
-    if let index = computers.firstIndex(where: { $0.name == computer.name }) {
+    if let index = computers.firstIndex(where: {
+      $0.name == computer.name && $0.host == computer.host
+    }) {
       computers[index] = computer
     } else if computers.count < Limits.computers {
       computers.append(computer)
@@ -171,6 +205,9 @@ import Observation
     link?.onEvent = nil
     link?.close()
     link = nil
+    hasNoProject = false
+    // Not reported back: the desktop may never have heard of it.
+    pendingPick = picks.last ?? pendingPick
     picks = []
     passedOver = nil
     fetcher.reset()
@@ -191,8 +228,8 @@ import Observation
 
   private func failed(_ computer: Computer) {
     drop()
-    // With a project on the phone, the connection was there once: it is lost, not unreachable.
-    if state.isConnected || state == .lost(computer) || project != nil || isResuming {
+    // Only a computer that has let the phone in is tried again by itself.
+    if computer == paired {
       state = .lost(computer)
       retry(computer)
       askWhether(refused: computer)
@@ -241,6 +278,7 @@ import Observation
       attempts += 1
       retries = 0
       paired = computer
+      wasOff = nil
       memory.computer = computer
       memory.isOff = false
       state = .connected(computer)

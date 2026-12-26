@@ -36,7 +36,11 @@ struct ConnectionPanel: View {
 
   private var sheet: some View {
     ViewThatFits(in: .vertical) {
+      // Only where nothing scrolls: there the swipe would close the panel in its place.
       content
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+          DragGesture(minimumDistance: 30).onEnded { if $0.translation.height < -60 { close() } })
       ScrollView { content }
     }
     .frame(maxWidth: 560)
@@ -49,8 +53,6 @@ struct ConnectionPanel: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape, close)
-    .simultaneousGesture(
-      DragGesture(minimumDistance: 30).onEnded { if $0.translation.height < -60 { close() } })
   }
 
   private var content: some View {
@@ -73,7 +75,7 @@ struct ConnectionPanel: View {
   private var status: some View {
     HStack(spacing: 10) {
       Dot(live: desktop.state.isConnected)
-      Text(desktop.state.words)
+      Text(desktop.words)
         .inter(17)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
@@ -99,39 +101,58 @@ struct ConnectionPanel: View {
     .background(Colors.chip.color, in: RoundedRectangle(cornerRadius: 14))
   }
 
+  /// Disconnect is there in every state in which the app would try by itself.
   @ViewBuilder private var actions: some View {
-    switch desktop.state {
-    case .connected, .older, .lost, .connecting:
-      VStack(spacing: 10) {
-        BigButton(title: "Disconnect", primary: false) { desktop.disconnect() }
-        Text("You can connect again without a code.")
-          .inter(15, .regular, .subheadline)
-          .foregroundStyle(Colors.dimText.color)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-    case .idle, .looking, .disconnected:
-      again(title: "Connect")
-    case .unreachable:
-      again(title: "Try again")
-    case .codeAsked, .codeWrong:
-      BigButton(title: "Enter the code") { model.panel = .pair }
-    case .refused:
-      BigButton(title: "Open settings") {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-          UIApplication.shared.open(url)
+    VStack(spacing: 10) {
+      switch desktop.state {
+      case .connected, .older, .connecting:
+        disconnect
+        note
+      case .lost:
+        disconnect
+        if desktop.project == nil { another }
+        note
+      case .idle, .looking, .disconnected:
+        again(title: "Connect")
+        another
+      case .unreachable:
+        again(title: "Try again")
+        another
+        disconnect
+      case .codeAsked, .codeWrong:
+        BigButton(title: "Enter the code") { model.panel = .pair }
+        disconnect
+      case .refused:
+        BigButton(title: "Open settings") {
+          if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+          }
         }
+        disconnect
       }
     }
   }
 
-  private func again(title: LocalizedStringKey) -> some View {
-    VStack(spacing: 8) {
-      if let computer {
-        BigButton(title: title) { desktop.connect(to: computer) }
-      }
-      BigButton(title: "Connect to another computer", primary: false) { model.panel = .pair }
+  private var disconnect: some View {
+    BigButton(title: "Disconnect", primary: false) { desktop.disconnect() }
+  }
+
+  private var note: some View {
+    Text("You can connect again without a code.")
+      .inter(15, .regular, .subheadline)
+      .foregroundStyle(Colors.dimText.color)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder private func again(title: LocalizedStringKey) -> some View {
+    if let computer {
+      BigButton(title: title) { desktop.connect(to: computer) }
     }
+  }
+
+  private var another: some View {
+    BigButton(title: "Connect to another computer", primary: false) { model.panel = .pair }
   }
 }
 

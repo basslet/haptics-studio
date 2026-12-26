@@ -12,7 +12,7 @@ import SwiftUI
 /// What Play knows about the computer.
 nonisolated struct Desk: Equatable, Sendable {
   /// What the line above the clip says.
-  enum Note: Sendable { case lost, unreached, refused, code, older }
+  enum Note: Sendable { case lost, unreached, refused, code, older, noProject }
   /// The computer's name on the button, `nil` while there is nothing to show of one.
   var computer: String?
   var isLive = false
@@ -39,6 +39,7 @@ nonisolated struct Desk: Equatable, Sendable {
     var states: [String: ClipLoading]
     var openID: String?
     var change: Desktop.Change?
+    var hasNoProject: Bool
   }
 
   let desktop: Desktop
@@ -52,7 +53,10 @@ nonisolated struct Desk: Equatable, Sendable {
   private var isLost = false
   private var isLostForLong = false
   @ObservationIgnored private var said: Said?
-  private enum Said { case connected, lost }
+  private enum Said: Equatable {
+    case connected
+    case note(Desk.Note)
+  }
 
   init(
     desktop: Desktop, model: PlayModel, wait: @escaping Player.Wait = Player.sleep,
@@ -93,7 +97,7 @@ nonisolated struct Desk: Equatable, Sendable {
     return Listing(
       state: desktop.state, paired: desktop.paired, project: desktop.project, clips: desktop.clips,
       states: Dictionary(uniqueKeysWithValues: ids.map { ($0, desktop.loading($0)) }),
-      openID: desktop.openID, change: desktop.lastChange)
+      openID: desktop.openID, change: desktop.lastChange, hasNoProject: desktop.hasNoProject)
   }
 
   private func show(_ listing: Listing) {
@@ -115,7 +119,7 @@ nonisolated struct Desk: Equatable, Sendable {
     desk.isEmptyProject = listing.project?.clips.isEmpty == true
     showClips(listing)
     if model.desk != desk { model.desk = desk }
-    say(listing.state)
+    say(listing.state, note: desk.note)
     // The way in has done its work.
     if model.panel == .pair, listing.state.isConnected {
       model.panel = nil
@@ -141,9 +145,10 @@ nonisolated struct Desk: Equatable, Sendable {
 
   private func note(_ listing: Listing) -> Desk.Note? {
     switch listing.state {
-    case .idle, .looking, .connecting, .connected, .unreachable, .disconnected: nil
+    case .idle, .looking, .connecting, .unreachable, .disconnected: nil
+    case .connected: listing.hasNoProject ? .noProject : nil
     case .codeAsked, .codeWrong: listing.paired == nil ? nil : .code
-    case .older: .older
+    case .older: listing.hasNoProject ? .noProject : .older
     case .refused: listing.paired == nil ? nil : .refused
     case .lost: isLostForLong ? (listing.project == nil ? .unreached : .lost) : nil
     }
@@ -173,19 +178,19 @@ nonisolated struct Desk: Equatable, Sendable {
   }
 
   /// A change of the connection is spoken once, a short loss not at all.
-  private func say(_ state: ConnectionState) {
+  private func say(_ state: ConnectionState, note: Desk.Note?) {
     switch state {
     case .connected(let computer), .older(let computer):
       if said != .connected { announce("Connected to \(computer.name)") }
       said = .connected
-    case .lost:
-      guard isLostForLong, said != .lost else { return }
-      announce("Connection lost. Clips still play.")
-      said = .lost
     case .disconnected:
       if said != nil { announce("Disconnected") }
       said = nil
-    case .idle, .looking, .connecting, .codeAsked, .codeWrong, .refused, .unreachable: break
+    case .idle, .looking, .connecting, .codeAsked, .codeWrong, .lost, .refused, .unreachable:
+      // What the line on Play says about a connection that is gone.
+      guard let note, said != .note(note) else { return }
+      announce(note.words)
+      said = .note(note)
     }
   }
 }
