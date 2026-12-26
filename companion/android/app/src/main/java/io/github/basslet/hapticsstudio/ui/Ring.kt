@@ -59,13 +59,23 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/** The measures of a ring, as parts of its diameter: where the bars begin, how long the strongest
- * is, from a bar's end to its emphasis dot, and the width of a line. */
-data class RingStyle(val inner: Float, val bar: Float, val gap: Float, val line: Float) {
+/**
+ * The measures of a ring, as parts of its diameter: where the bars begin, how long the strongest is,
+ * from a bar's end to its emphasis dot, the width of a line and the length of the shortest bar.
+ * [group] is how many bars one stroke stands for, where the ring is too small for each.
+ */
+data class RingStyle(
+    val inner: Float,
+    val bar: Float,
+    val gap: Float,
+    val line: Float,
+    val stub: Float,
+    val group: Int = 1,
+) {
   companion object {
-    val LARGE = RingStyle(106 / 364f, 52 / 364f, 11 / 364f, 4.5f / 364)
-    val PANEL = RingStyle(46 / 156f, 20 / 156f, 5 / 156f, 2.8f / 156)
-    val ROW = RingStyle(0.23f, 0.2f, 0.05f, 1 / 44f)
+    val LARGE = RingStyle(106 / 364f, 52 / 364f, 11 / 364f, 4.5f / 364, 3 / 364f)
+    val PANEL = RingStyle(46 / 156f, 20 / 156f, 5 / 156f, 2.8f / 156, 3 / 156f)
+    val ROW = RingStyle(0.23f, 0.2f, 0.05f, 1.9f / 44, 3 / 44f, group = 2)
   }
 }
 
@@ -76,7 +86,7 @@ fun DrawScope.ring(ring: Ring, lit: List<Boolean>?, style: RingStyle) {
   val side = size.minDimension
   val inner = side * style.inner
   val width = side * style.line
-  val stub = side * 3 / 364
+  val stub = side * style.stub
   fun point(bar: Int, radius: Float): Offset {
     val angle = bar.toDouble() / ring.bars.size * 2 * PI - PI / 2
     return center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
@@ -85,11 +95,13 @@ fun DrawScope.ring(ring: Ring, lit: List<Boolean>?, style: RingStyle) {
       drawLine(colour, point(bar, from), point(bar, to), stroke, StrokeCap.Round)
   fun shade(colour: Color, bar: Int) =
       if (lit == null || lit[bar]) colour else colour.copy(alpha = DARK)
-  ring.bars.forEachIndexed { i, bar ->
+  for (i in ring.bars.indices step style.group) {
+    val bar = ring.bars[i]
     if (bar == null) {
       line(i, inner, inner + 1, NoFrequency, width * 0.7f)
     } else {
-      val end = inner + stub + side * style.bar * bar.height.toFloat()
+      val height = ring.bars.drop(i).take(style.group).maxOf { it?.height ?: 0.0 }
+      val end = inner + stub + side * style.bar * height.toFloat()
       line(i, inner, end, shade(Hues[bar.hue], i), if (lit?.get(i) == true) width * 1.6f else width)
     }
   }

@@ -173,7 +173,7 @@ class PlayScreenTest {
   @Test
   fun theLineBesideTheLength() {
     Ui.play("clip" to "kick", "volumeOff" to true) { Ui.reads("length", "785 ms, volume off") }
-    Ui.play("testClips" to true, "clip" to "engine") { Ui.reads("length", "30.0 s, no sound") }
+    Ui.play("testClips" to true, "clip" to "silent") { Ui.reads("length", "785 ms, no sound") }
     Ui.play("testClips" to true, "clip" to "empty") {
       Ui.reads("length", "no haptics yet")
       Ui.tap("play")

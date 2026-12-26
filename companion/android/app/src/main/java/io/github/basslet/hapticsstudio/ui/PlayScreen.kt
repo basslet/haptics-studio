@@ -84,7 +84,8 @@ private fun PlayColumn(model: PlayModel, wide: Boolean, modifier: Modifier) {
         ring = { RingArea(model, line) },
         below = {
           val long = (model.clip?.shape?.lengthMs ?: 0) >= Constants.stoppableLengthMs
-          if (model.mode == Mode.ONESHOT && long) StopHint(model)
+          // Its room is held in every mode, so that the play button stays in place.
+          if (long) StopHint(model)
           Column(Modifier.padding(horizontal = 20.dp)) { ModePicker(model) }
           Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { SimplerButton(model) }
         })
@@ -164,11 +165,13 @@ private fun TopBar(model: PlayModel, wide: Boolean) {
   }
 }
 
-/** There while a long one-shot plays, and its room is held so that nothing jumps. */
+/** There while a long one-shot plays. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun StopHint(model: PlayModel) {
-  val shown = model.playing == Trigger.PLAY || model.halted == Trigger.PLAY
+  val shown =
+      model.mode == Mode.ONESHOT &&
+          (model.playing == Trigger.PLAY || model.halted == Trigger.PLAY)
   Text(
       stringResource(R.string.stop_hint),
       Modifier.fillMaxWidth()

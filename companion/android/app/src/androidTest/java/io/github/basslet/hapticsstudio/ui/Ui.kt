@@ -66,6 +66,8 @@ object Ui {
   fun nodes(): List<AccessibilityNodeInfo> {
     val out = mutableListOf<AccessibilityNodeInfo>()
     fun add(node: AccessibilityNodeInfo) {
+      // What is cached may be from before a panel stopped sliding.
+      node.refresh()
       if (node.isVisibleToUser) out.add(node)
       for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
     }

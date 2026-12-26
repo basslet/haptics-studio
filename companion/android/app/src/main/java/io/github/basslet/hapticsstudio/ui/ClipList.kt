@@ -102,7 +102,22 @@ private fun ClipRow(clip: RenderedClip, open: Boolean, pick: () -> Unit) {
       Alignment.CenterVertically,
   ) {
     Canvas(Modifier.size(44.dp).clearAndSetSemantics {}) { ring(ring, null, RingStyle.ROW) }
-    Text(clip.name, Modifier.weight(1f), style = inter(17, FontWeight.Medium), color = TextColor)
-    Text(Length.of(clip.shape.lengthMs, null).listText(words), style = inter(15).tabular, color = DimText)
+    val length = Length.of(clip.shape.lengthMs, null).listText(words)
+    val name: @Composable (Modifier) -> Unit = {
+      Text(clip.name, it, style = inter(17, FontWeight.Medium), color = TextColor)
+    }
+    val detail: @Composable () -> Unit = {
+      Text(length, style = inter(15).tabular, color = DimText)
+    }
+    // Where the text is large the length goes below the name.
+    if (largeText()) {
+      Column(Modifier.weight(1f)) {
+        name(Modifier)
+        detail()
+      }
+    } else {
+      name(Modifier.weight(1f))
+      detail()
+    }
   }
 }

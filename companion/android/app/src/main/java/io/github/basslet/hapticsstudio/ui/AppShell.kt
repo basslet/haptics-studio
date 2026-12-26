@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -113,6 +114,8 @@ private fun Panels(model: PlayModel) {
       sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
       containerColor = Card,
       dragHandle = null,
+      // At its full height it ends below the status bar.
+      modifier = Modifier.statusBarsPadding(),
   ) {
     // A window of its own, which needs to be told again.
     val tagged = Modifier.semantics { testTagsAsResourceId = true }

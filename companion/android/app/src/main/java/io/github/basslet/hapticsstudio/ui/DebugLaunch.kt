@@ -56,12 +56,13 @@ private fun PlayModel.turnedTo(degrees: Double, gap: Int) {
   gapMs = gap.takeIf { it > 0 }
 }
 
-/** Lengths the demos do not have: none, 50 ms and 30 s. */
+/** What the demos do not have: the lengths none, 50 ms and 30 s, and a clip without sound. */
 private fun testClips(demo: RenderedClip) =
     listOf(
             Triple("empty", "new_clip", 0),
             Triple("toggle", "toggle", 50),
             Triple("engine", "engine_run", 30000),
+            Triple("silent", "silent", 785),
         )
         .map { (id, name, ms) ->
           val at = List(101) { it / 100.0 }
@@ -74,5 +75,5 @@ private fun testClips(demo: RenderedClip) =
                       at.map { Point(it * ms, 0.5 + 0.5 * sin(it * 9)) },
                       listOf(0.02, 0.3, 0.55, 0.8).map { Emphasis(it * ms, 1.0, 0.5) },
                   )
-          RenderedClip(id, name, shape, demo.waveform, demo.withoutEmphasis, null)
+          RenderedClip(id, name, shape, demo.waveform, demo.withoutEmphasis, demo.sound.takeIf { id != "silent" })
         }
