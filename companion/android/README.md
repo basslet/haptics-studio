@@ -75,6 +75,17 @@ and put it back. The test about unplugged headphones needs root and is skipped w
 ./gradlew connectedDebugAndroidTest
 ```
 
+The tests of the connection against the [test desktop](../../main/README.md#test-desktop) need an
+emulator and the desktop's installed checkout. One script starts the test desktop, as it is and as
+an older one, runs them and stops it:
+
+```bash
+./test_desktop.sh
+```
+
+A debug build takes the desktop's port from the intent extra `desktopPort`:
+`adb shell am start -n io.github.basslet.hapticsstudio.companion/io.github.basslet.hapticsstudio.MainActivity --ei desktopPort 19130`.
+
 ## How It Works
 
 | File | Purpose |
@@ -94,13 +105,14 @@ and put it back. The test about unplugged headphones needs root and is skipped w
 | `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, unplugged headphones and the media volume. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
+| `desktop/*` | The connection to the desktop, which no screen uses yet: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the `Desktop`, whose state is one `ConnectionState`. |
 | `model/Models.kt` | Data models for the discovery endpoint, project, clips, and waveform. |
 | `units/*` | Pure units that decide what to draw and when to play, and their constants. [`companion/shared`](../shared/README.md) describes them. |
 | `ui/TimeWords.kt` | The words for a clip's length and the age of a change. |
 
 ## Network Permissions
 
-The app requests `INTERNET`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, and `VIBRATE`.
+The app requests `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, and `VIBRATE`.
 Discovery relies on receiving UDP broadcasts on the local network, which requires holding a
 `WifiManager.MulticastLock` while listening. If discovery does not find the desktop, use the
 **Can't find your device?** option to enter the desktop's IP address directly.
