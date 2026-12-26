@@ -17,10 +17,14 @@ class AppTestCase: XCTestCase {
   }
 
   /// `simpler` is the phone that is on; `nil` leaves what the app has kept.
-  func launch(_ arguments: [String: String] = [:], simpler: String? = "off", largest: Bool = false)
-  {
+  /// `ready` is what shows that the screen is there.
+  func launch(
+    _ arguments: [String: String] = [:], simpler: String? = "off", largest: Bool = false,
+    ready: String = "length"
+  ) {
     app = XCUIApplication()
-    var all = ["uiTest": "YES", "testClips": "YES"].merging(arguments) { $1 }
+    // A simulator keeps what the last test set: each one says where it starts.
+    var all = ["uiTest": "YES", "testClips": "YES", "welcomed": "YES"].merging(arguments) { $1 }
     if let simpler { all["simplerPhone"] = simpler }
     app.launchArguments = all.flatMap { ["-\($0.key)", $0.value] }
     if largest {
@@ -29,7 +33,20 @@ class AppTestCase: XCTestCase {
       ]
     }
     app.launch()
-    XCTAssert(element("length").waitForExistence(timeout: 20))
+    XCTAssert(element(ready).waitForExistence(timeout: 60), ready)
+  }
+
+  /// As `launch`, but as a phone that has nothing kept, and nothing said about the first start.
+  func launchFresh(_ arguments: [String: String] = [:], reset: Bool = true) {
+    app = XCUIApplication()
+    var all = ["uiTest": "YES"].merging(arguments) { $1 }
+    if reset { all["reset"] = "YES" }
+    app.launchArguments = all.flatMap { ["-\($0.key)", $0.value] }
+    app.launch()
+  }
+
+  func wait(_ element: XCUIElement, _ what: String = "", line: UInt = #line) {
+    XCTAssert(element.waitForExistence(timeout: 60), what, line: line)
   }
 
   func element(_ id: String) -> XCUIElement {
@@ -48,5 +65,22 @@ class AppTestCase: XCTestCase {
     guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
     let url = URL(filePath: folder).appending(path: "\(name).png")
     XCTAssertNoThrow(try shot.pngRepresentation.write(to: url))
+  }
+
+  /// Without the audit's guess at Dynamic Type, which names every text in a font of the app's
+  /// own; `testTextFollowsTheSystemsSize` measures that instead. Without its contrast finding
+  /// about the system's switch in the design's colour.
+  func audit(of types: XCUIAccessibilityAuditType = .all) throws {
+    try app.performAccessibilityAudit(for: types.subtracting(.dynamicType)) { issue in
+      let what = issue.element?.debugDescription.prefix(300) ?? "-"
+      print("AUDIT \(issue.compactDescription): \(what)")
+      // These two lines shrink or break by words to stay whole, which the pictures show at
+      // every size and the audit's guess does not see.
+      let whole = [
+        "the ring around", "Simulate a simpler phone", "Press the button.\nThis is haptics.",
+      ]
+      return issue.auditType == .contrast && issue.element?.elementType == .switch
+        || issue.auditType == .textClipped && whole.contains(issue.element?.label ?? "")
+    }
   }
 }

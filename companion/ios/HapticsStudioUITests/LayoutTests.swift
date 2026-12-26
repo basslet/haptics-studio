@@ -96,21 +96,6 @@ final class LayoutTests: AppTestCase {
     try audit()
   }
 
-  /// Without the audit's guess at Dynamic Type, which names every text in a font of the app's
-  /// own; `testTextFollowsTheSystemsSize` measures that instead. Without its contrast finding
-  /// about the system's switch in the design's colour.
-  private func audit() throws {
-    try app.performAccessibilityAudit(for: .all.subtracting(.dynamicType)) { issue in
-      let what = issue.element?.debugDescription.prefix(300) ?? "-"
-      print("AUDIT \(issue.compactDescription): \(what)")
-      // These two lines shrink or break by words to stay whole, which the pictures show at
-      // every size and the audit's guess does not see.
-      let whole = ["the ring around", "Simulate a simpler phone"]
-      return issue.auditType == .contrast && issue.element?.elementType == .switch
-        || issue.auditType == .textClipped && whole.contains(issue.element?.label ?? "")
-    }
-  }
-
   func testTextFollowsTheSystemsSize() {
     func heights(largest: Bool) -> [CGFloat] {
       launch(["clip": "mallet"], largest: largest)

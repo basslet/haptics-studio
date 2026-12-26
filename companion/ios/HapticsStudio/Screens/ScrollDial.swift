@@ -55,12 +55,13 @@ struct ScrollDial: View {
   private var empty: Bool { (model.clip?.shape.lengthMs ?? 0) == 0 }
 
   private var value: LocalizedStringResource {
+    if model.missing != nil { return "…" }
     if empty { return "Empty" }
     return model.gapMs.map { "\($0) ms" } ?? "Drag"
   }
 
   private var unit: LocalizedStringResource {
-    if empty { return "no haptics yet" }
+    if empty { return model.missing ?? "no haptics yet" }
     return model.gapMs == nil ? "the ring around" : "between hits"
   }
 

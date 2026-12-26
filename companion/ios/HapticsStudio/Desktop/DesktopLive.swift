@@ -26,7 +26,7 @@ extension Desktop {
     let desktop = Desktop(
       finder: UDPFinder(), cache: ClipCache(),
       makeLink: { SocketLink(to: $0, params: params(defaults)) },
-      refusal: askWhetherRefused)
+      refusal: askWhetherRefused, memory: PairedComputer(defaults: defaults))
     desktop.wakeWithSystem()
     return desktop
   }

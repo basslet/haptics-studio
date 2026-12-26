@@ -92,17 +92,24 @@ struct ClipHeader: View {
   }
 }
 
-/// Redraws by itself while the clip plays, to count the seconds.
+/// Redraws by itself while the clip plays, to count the seconds, and as the last change grows
+/// older. Nothing else does.
 private struct LengthLine: View {
   let model: PlayModel
 
+  private var period: Double {
+    if model.playing == .play { return 0.1 }
+    return model.changeAge(of: model.openID, at: Date()) == nil ? 3600 : 1
+  }
+
   var body: some View {
-    TimelineView(.periodic(from: .now, by: model.playing == .play ? 0.1 : 3600)) { _ in
-      Text(model.lengthLine)
+    TimelineView(.periodic(from: .now, by: period)) { context in
+      Text(model.lengthLine(at: context.date))
         .inter(15, .regular, .subheadline, tabular: true)
         .foregroundStyle(Colors.dimText.color)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel(Text(model.spokenLine(at: context.date)))
         .accessibilityIdentifier("length")
     }
   }

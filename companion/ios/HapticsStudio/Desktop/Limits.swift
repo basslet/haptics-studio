@@ -35,6 +35,10 @@ nonisolated enum Timing {
   static let longestRetryMs = 30_000
   /// A pick the desktop does not report back is forgotten after this.
   static let pickMs = 5000
+  /// Looking this long without an answer, the app says that no computer was found.
+  static let searchMs = 6000
+  /// A connection lost for longer than this is said on Play; a shorter loss passes quietly.
+  static let lostNoteMs = 3000
   /// Clips whose pieces are asked for at the same time.
   static let clipsAtOnce = 3
 }
