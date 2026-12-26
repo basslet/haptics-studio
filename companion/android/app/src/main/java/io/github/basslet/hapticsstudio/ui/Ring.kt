@@ -260,14 +260,22 @@ private const val CAPTION_PADDING = 0.1f
 private fun captionStyle(caption: String, diameter: Dp): TextStyle {
   val measurer = rememberTextMeasurer()
   val room = with(LocalDensity.current) { (diameter * (1 - 2 * CAPTION_PADDING)).toPx() }
-  val words = caption.split(' ')
+  fun style(size: Int) = inter(size, FontWeight.SemiBold)
   // Large text does not grow in a straight line, so each size is measured.
-  return (20 downTo 8)
-      .asSequence()
-      .map { inter(it, FontWeight.SemiBold) }
-      .let { styles ->
-        styles.firstOrNull { style ->
-          words.all { measurer.measure(it, style, softWrap = false).size.width <= room * 0.95f }
-        } ?: styles.last()
+  val size =
+      captionSize(caption, room * 0.95f) { word, size ->
+        measurer.measure(word, style(size), softWrap = false).size.width.toFloat()
       }
+  return style(size)
+}
+
+private const val CAPTION_SIZE = 20
+private const val SMALLEST_CAPTION_SIZE = 8
+
+/** The largest size at which every word of [caption] is at most [room] wide. */
+fun captionSize(caption: String, room: Float, widthOf: (word: String, size: Int) -> Float): Int {
+  val words = caption.split(' ')
+  return (CAPTION_SIZE downTo SMALLEST_CAPTION_SIZE).firstOrNull { size ->
+    words.all { widthOf(it, size) <= room }
+  } ?: SMALLEST_CAPTION_SIZE
 }

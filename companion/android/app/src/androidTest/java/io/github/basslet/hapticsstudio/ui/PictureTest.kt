@@ -173,6 +173,11 @@ class PictureTest {
   fun largestText() {
     Device.shell("mkdir -p $FOLDER")
     atSize(390, 844, 2f) { picture("LargeText", "clip" to "kick", "mode" to "LOOP") }
+    // The longest captions on the narrowest buttons; a caption is not in the tree a test reads.
+    atSize(320, 1100, 2f) {
+      picture("LargeText-Captions", open = step("basics", 3))
+      picture("LargeText-ThreeClicks", open = step("basics", 5))
+    }
   }
 
   private companion object {
