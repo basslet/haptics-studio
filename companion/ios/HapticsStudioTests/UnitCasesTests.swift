@@ -57,9 +57,12 @@ struct UnitCasesTests {
   }
 
   @Test func playLogic() throws {
-    try Expected.check("PlayLogic", inputs: ["mode", "lengthMs", "events"]) { object in
+    try Expected.check(
+      "PlayLogic", inputs: ["mode", "lengthMs", "events"], optional: ["gripDeg"]
+    ) { object in
       var logic = PlayLogic(
-        mode: try Expected.raw(object, "mode"), lengthMs: try Expected.value(object, "lengthMs"))
+        mode: try Expected.raw(object, "mode"), lengthMs: try Expected.value(object, "lengthMs"),
+        gripDeg: object["gripDeg"] == nil ? 0 : try Expected.value(object, "gripDeg"))
       var commands: [[Any]] = []
       for entry in try Expected.value(object, "events", as: [[Any]].self) {
         let (event, atMs) = try event(entry)

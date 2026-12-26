@@ -17,6 +17,8 @@ import Observation
   private struct Ready {
     var clip: RenderedClip
     var motor: (any MotorVoice)?
+    /// The clip as designed, held beside `motor` while a simpler phone is played.
+    var designed: (any MotorVoice)?
     var sound: (any SoundVoice)?
   }
 
@@ -25,7 +27,12 @@ import Observation
   /// The simpler phone to play like, or `nil`. A running play keeps what it began with.
   var simpler: Settings? {
     didSet {
-      ready = ready.mapValues { Ready(clip: $0.clip, motor: motorVoice($0.clip), sound: $0.sound) }
+      ready = ready.mapValues {
+        let designed = oldValue == nil ? $0.motor : $0.designed
+        return Ready(
+          clip: $0.clip, motor: motorVoice($0.clip, simpler),
+          designed: simpler == nil ? nil : designed, sound: $0.sound)
+      }
     }
   }
   /// Haptics and sound of the last `start` are both over: send `ended` to `PlayLogic`.
@@ -56,7 +63,10 @@ import Observation
     isVolumeZero = sound.isVolumeZero
     motor.onStopped = { [weak self] in self?.cut() }
     motor.onRenewed = { [weak self] in
-      for clip in (self?.ready ?? [:]).values { clip.motor?.warmUp() }
+      for clip in (self?.ready ?? [:]).values {
+        clip.motor?.warmUp()
+        clip.designed?.warmUp()
+      }
     }
     sound.onInterrupted = { [weak self] in self?.cut() }
     sound.onVolumeChange = { [weak self] in
@@ -94,10 +104,11 @@ import Observation
     if clip.id == openID { hasSound = ready[clip.id]?.sound != nil }
   }
 
-  /// Every `start` cuts off the play that runs.
-  func perform(_ command: PlayLogic.Command, repeats: Bool) {
+  /// Every `start` cuts off the play that runs. `asDesigned` leaves the simpler phone out.
+  func perform(_ command: PlayLogic.Command, repeats: Bool, asDesigned: Bool = false) {
     stop()
-    guard command == .start, let openID, let next = ready[openID] else { return }
+    guard command == .start, let openID, var next = ready[openID] else { return }
+    if asDesigned, simpler != nil { next.motor = next.designed }
     let lengthMs = next.clip.shape.lengthMs
     guard lengthMs > 0 else { return }
     playNumber += 1
@@ -139,17 +150,18 @@ import Observation
   // shortcut: decodes on the main thread; move off it if opening a clip is felt to stall.
   private func load(_ clip: RenderedClip) -> Ready {
     Ready(
-      clip: clip, motor: motorVoice(clip),
+      clip: clip, motor: motorVoice(clip, simpler),
+      designed: simpler == nil ? nil : motorVoice(clip, nil),
       sound: clip.sound.flatMap { sound.prepare($0, trimAt: clip.trimAt) })
   }
 
-  private func motorVoice(_ clip: RenderedClip) -> (any MotorVoice)? {
-    guard clip.shape.lengthMs > 0, let ahap = rendering(clip) else { return nil }
+  private func motorVoice(_ clip: RenderedClip, _ simpler: Settings?) -> (any MotorVoice)? {
+    guard clip.shape.lengthMs > 0, let ahap = rendering(clip, simpler) else { return nil }
     return motor.prepare(ahap, lengthMs: clip.shape.lengthMs)
   }
 
   /// A phone without emphasis starts from the rendering without it.
-  private func rendering(_ clip: RenderedClip) -> Ahap? {
+  private func rendering(_ clip: RenderedClip, _ simpler: Settings?) -> Ahap? {
     guard let simpler else { return clip.ahap }
     let source = Simpler.Rules(simpler).emphasis ? clip.ahap : clip.withoutEmphasis
     return source.map { Simpler.apply(simpler, to: $0) }

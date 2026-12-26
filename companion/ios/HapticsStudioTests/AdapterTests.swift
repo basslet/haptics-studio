@@ -162,15 +162,14 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
 
   @Test func aLongSoundReplacedInTheCachePlaysOnAsItBegan() async throws {
     let speaker = Speaker()
-    let id = UUID().uuidString
-    let url = CacheHelper.audioURL(for: id)
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
     defer { try? FileManager.default.removeItem(at: url) }
-    CacheHelper.storeAudio(for: id, data: try Data(contentsOf: try wav(seconds: 60)))
+    try Data(contentsOf: try wav(seconds: 60)).write(to: url, options: .atomic)
     let voice = try #require(speaker.sound.prepare(url, trimAt: nil))
     #expect(voice.play(everyMs: nil) {})
     try await Task.sleep(for: .milliseconds(200))
     #expect(try await speaker.streamed(5) == [0...5])
-    CacheHelper.storeAudio(for: id, data: try Data(contentsOf: try wav(seconds: 60, value: 0)))
+    try Data(contentsOf: try wav(seconds: 60, value: 0)).write(to: url, options: .atomic)
     #expect(try await speaker.streamed(5) == [0...5])
   }
 
