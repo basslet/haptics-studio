@@ -101,6 +101,8 @@ class LayoutTest {
     val smallest = (48 * Ui.density).toInt() - 1
     val all = still()
     val edges = scrollers().map(Ui::bounds)
+    // The panel's scroller tells its frame with the padding for the status bar, where nothing shows.
+    if (scrolled) edges.forEach { it.top = maxOf(it.top, bar()) }
     for (item in all) {
       assertTrue("$state: ${item.name} at ${item.frame} is off $screen", screen.contains(item.frame))
     }
