@@ -9,6 +9,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,43 +30,70 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import io.github.basslet.hapticsstudio.R
 import io.github.basslet.hapticsstudio.WIDE_FROM_DP
+import io.github.basslet.hapticsstudio.desktop.Desktop
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.DimText
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
 
+private const val TAB_TEXT_SCALE = 1.5f
+
 /** The three tabs, and the panel that is open over them. */
 @Composable
-fun AppShell(model: PlayModel) {
+fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop) {
   BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
     // An unfolded phone: the clip list stands beside Play.
     val wide = minOf(maxWidth, maxHeight) >= WIDE_FROM_DP.dp
-    Scaffold(bottomBar = { Tabs(model) }) { inside ->
-      Column(Modifier.padding(inside).fillMaxSize()) {
-        when (model.tab) {
-          Tab.PLAY -> PlayScreen(model, wide)
-          Tab.LEARN -> EmptyTab(R.string.tab_learn, "title.learn")
-          Tab.SETTINGS -> EmptyTab(R.string.tab_settings, "title.settings")
+    // The way to a computer covers the tabs.
+    if (model.panel == Panel.PAIR) {
+      ConnectScreens(pairing.connect, desktop) { model.panel = null }
+    } else {
+      // Under the connection panel nothing is reached but the panel. The focus group is always
+      // there: added above a control that has the focus, it ends the app at the next key.
+      val panelFocus = remember { FocusRequester() }
+      val covered =
+          (if (model.panel == Panel.CONNECT) Modifier.clearAndSetSemantics {} else Modifier)
+              .focusProperties {
+                enter = {
+                  if (model.panel == Panel.CONNECT) panelFocus else FocusRequester.Default
+                }
+              }
+              .focusGroup()
+      Scaffold(covered, bottomBar = { Tabs(model) }) { inside ->
+        Column(Modifier.padding(inside).fillMaxSize()) {
+          when (model.tab) {
+            Tab.PLAY -> PlayScreen(model, wide)
+            Tab.LEARN -> EmptyTab(R.string.tab_learn, "title.learn")
+            Tab.SETTINGS -> SettingsScreen(model, desktop)
+          }
         }
       }
+      if (model.panel == Panel.CONNECT) ConnectionPanel(model, desktop, panelFocus)
+      Panels(model)
     }
-    Panels(model)
     // The list is beside Play now.
     LaunchedEffect(wide) { if (wide && model.panel == Panel.CLIPS) model.panel = null }
   }
@@ -79,13 +107,18 @@ private fun Tabs(model: PlayModel) {
           Triple(Tab.LEARN, R.string.tab_learn, Icons.AutoMirrored.Outlined.MenuBook),
           Triple(Tab.SETTINGS, R.string.tab_settings, Icons.Outlined.Tune),
       )
+  // A tab is a third of the screen wide: past this size "Settings" breaks on a small phone.
+  val density = LocalDensity.current
+  val capped = Density(density.density, minOf(density.fontScale, TAB_TEXT_SCALE))
   NavigationBar {
     for ((tab, name, icon) in tabs) {
       NavigationBarItem(
           selected = model.tab == tab,
           onClick = { model.tab = tab },
           icon = { Icon(icon, null) },
-          label = { Text(stringResource(name)) },
+          label = {
+            CompositionLocalProvider(LocalDensity provides capped) { Text(stringResource(name)) }
+          },
           modifier = Modifier.testTag("tab.${tab.name.lowercase()}"),
           colors =
               NavigationBarItemDefaults.colors(
@@ -126,7 +159,7 @@ private fun EmptyTab(title: Int, tag: String) {
 /** A sheet of the system's: a swipe, a tap beside it and the back gesture close it. */
 @Composable
 private fun Panels(model: PlayModel) {
-  val panel = model.panel ?: return
+  val panel = model.panel?.takeIf { it == Panel.CLIPS || it == Panel.SIMPLER } ?: return
   ModalBottomSheet(
       onDismissRequest = { model.panel = null },
       sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -142,8 +175,9 @@ private fun Panels(model: PlayModel) {
     when (panel) {
       Panel.CLIPS -> ClipList(model, tagged.fillMaxHeight(0.72f), close)
       Panel.SIMPLER -> SimplerPanel(model, tagged, close)
-      Panel.CONNECT ->
-          Column(tagged.padding(12.dp)) { PanelHeader(stringResource(R.string.connect), close) }
+      // Not sheets from below: the shell shows them.
+      Panel.CONNECT,
+      Panel.PAIR -> Unit
     }
   }
 }

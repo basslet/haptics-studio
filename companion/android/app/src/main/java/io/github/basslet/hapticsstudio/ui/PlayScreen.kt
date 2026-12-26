@@ -8,11 +8,12 @@
 package io.github.basslet.hapticsstudio.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.MobileOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -51,8 +54,8 @@ import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Chip
 import io.github.basslet.hapticsstudio.ui.theme.DimText
-import io.github.basslet.hapticsstudio.ui.theme.Limit
 import io.github.basslet.hapticsstudio.ui.theme.TextColor
+import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
 
 /**
@@ -70,7 +73,8 @@ fun PlayScreen(model: PlayModel, wide: Boolean) {
 @Composable
 private fun PlayColumn(model: PlayModel, wide: Boolean, modifier: Modifier) {
   // Without the running time: a screen reader speaks every change of the button's state.
-  val line = lengthLine(model, counting = false)
+  val line = lengthLine(model)
+  SideEffect { model.playCompositions++ }
   BoxWithConstraints(modifier.fillMaxSize()) {
     // The ring gives way first; only where the text alone does not fit does Play scroll.
     RingGivesWay(
@@ -78,12 +82,21 @@ private fun PlayColumn(model: PlayModel, wide: Boolean, modifier: Modifier) {
         Modifier.verticalScroll(rememberScrollState()),
         above = {
           TopBar(model, wide)
-          if (!model.hasHaptics) Note()
-          Spacer(Modifier.heightIn(min = 8.dp))
-          ClipHeader(model, wide)
+          if (!model.hasHaptics) {
+            NoteLine(
+                stringResource(R.string.no_haptics_device), Icons.Outlined.MobileOff, NOTE, limit = true)
+          }
+          model.desk.note?.let {
+            NoteLine(stringResource(it.words), Icons.Outlined.Laptop, NOTE.testTag("note"))
+          }
+          if (!model.desk.isEmptyProject) {
+            Spacer(Modifier.heightIn(min = 8.dp))
+            ClipHeader(model, wide)
+          }
         },
-        ring = { RingArea(model, line) },
+        ring = { if (model.desk.isEmptyProject) NoClips() else RingArea(model, line) },
         below = {
+          if (model.desk.isEmptyProject) return@RingGivesWay
           val long = (model.clip?.shape?.lengthMs ?: 0) >= Constants.stoppableLengthMs
           // Its room is held in every mode, so that the play button stays in place.
           if (long) StopHint(model)
@@ -92,6 +105,8 @@ private fun PlayColumn(model: PlayModel, wide: Boolean, modifier: Modifier) {
         })
   }
 }
+
+private val NOTE = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)
 
 /** A column of the height [viewport] whose [ring] takes what the others leave. */
 @Composable
@@ -139,33 +154,77 @@ private fun RingArea(model: PlayModel, line: String) {
   }
 }
 
+/** A project without clips. */
+@Composable
+private fun NoClips() {
+  Column(
+      Modifier.fillMaxWidth().padding(24.dp),
+      Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+      Alignment.CenterHorizontally,
+  ) {
+    Text(
+        stringResource(R.string.no_clips_title),
+        Modifier.fillMaxWidth().semantics { heading() },
+        style = inter(30, FontWeight.SemiBold),
+        color = Touch,
+        textAlign = TextAlign.Center)
+    Text(
+        stringResource(R.string.no_clips_text),
+        Modifier.fillMaxWidth(),
+        style = inter(17),
+        color = DimText,
+        textAlign = TextAlign.Center)
+  }
+}
+
+/** The source and the way to a computer, in two rows where one is too narrow. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TopBar(model: PlayModel, wide: Boolean) {
-  Row(
+  FlowRow(
       Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp),
-      verticalAlignment = Alignment.CenterVertically,
+      Arrangement.SpaceBetween,
+      Arrangement.spacedBy(4.dp),
   ) {
     if (!wide) {
       Text(
-          stringResource(R.string.demos),
-          Modifier.semantics { heading() },
+          model.project ?: stringResource(R.string.demos),
+          Modifier.align(Alignment.CenterVertically).padding(end = 8.dp).semantics { heading() },
           style = inter(17, FontWeight.SemiBold),
           color = TextColor)
+    } else {
+      Spacer(Modifier)
     }
-    Spacer(Modifier.weight(1f))
-    Row(
-        Modifier.testTag("connect")
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button) { model.panel = Panel.CONNECT }
-            .background(Chip)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp),
-        Arrangement.spacedBy(8.dp),
-        Alignment.CenterVertically,
-    ) {
-      if (!largeText()) Icon(Icons.Outlined.Laptop, null, Modifier.size(20.dp), TextColor)
-      Text(stringResource(R.string.connect), style = inter(14, FontWeight.SemiBold), color = TextColor)
-    }
+    ConnectButton(model)
+  }
+}
+
+/** The computer's name once there is one. */
+@Composable
+private fun ConnectButton(model: PlayModel) {
+  val computer = model.desk.computer
+  val state =
+      computer?.let {
+        stringResource(if (model.desk.isLive) R.string.state_connected else R.string.state_not_connected)
+      }
+  Row(
+      Modifier.testTag("connect")
+          .clip(RoundedCornerShape(24.dp))
+          .clickable(role = Role.Button) { model.openConnection() }
+          .background(Chip)
+          .heightIn(min = 48.dp)
+          .padding(horizontal = 16.dp, vertical = 4.dp)
+          .semantics { if (state != null) stateDescription = state },
+      Arrangement.spacedBy(8.dp),
+      Alignment.CenterVertically,
+  ) {
+    if (!largeText()) Icon(Icons.Outlined.Laptop, null, Modifier.size(20.dp), TextColor)
+    Text(
+        computer ?: stringResource(R.string.connect),
+        Modifier.weight(1f, fill = false),
+        style = inter(14, FontWeight.SemiBold),
+        color = TextColor)
+    if (computer != null) Dot(model.desk.isLive)
   }
 }
 
@@ -185,21 +244,4 @@ private fun StopHint(model: PlayModel) {
       style = inter(15),
       color = DimText,
       textAlign = TextAlign.Center)
-}
-
-/** What is missing on this device. */
-@Composable
-private fun Note() {
-  Row(
-      Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)
-          .fillMaxWidth()
-          .background(Chip, RoundedCornerShape(14.dp))
-          .border(1.dp, Limit, RoundedCornerShape(14.dp))
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-      Arrangement.spacedBy(12.dp),
-      Alignment.CenterVertically,
-  ) {
-    Icon(Icons.Outlined.MobileOff, null, tint = Limit)
-    Text(stringResource(R.string.no_haptics_device), style = inter(15), color = TextColor)
-  }
 }

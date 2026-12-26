@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -41,6 +42,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -68,12 +71,7 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
     }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
       Name(model, wide)
-      Text(
-          lengthLine(model),
-          Modifier.testTag("length"),
-          style = inter(15).tabular,
-          color = DimText,
-          textAlign = TextAlign.Center)
+      LengthText(model)
     }
     if (!wide) {
       Arrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, R.string.next_clip, "next") {
@@ -81,6 +79,47 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
       }
     }
   }
+}
+
+/**
+ * The length, and how old the last change is. It alone redraws as the seconds pass, so it is a
+ * scope of its own.
+ */
+@Composable
+private fun LengthText(model: PlayModel) {
+  val hasSound by model.player.hasSound.collectAsState()
+  val volumeZero by model.player.isVolumeZero.collectAsState()
+  val id = model.clip?.id
+  val ages = model.changeAgeS(id, 0) != null
+  var now by remember(model.desk.change) { mutableLongStateOf(System.currentTimeMillis()) }
+  LaunchedEffect(ages, model.desk.change) {
+    while (ages) {
+      now = System.currentTimeMillis()
+      delay(1000)
+    }
+  }
+  var tick by remember { mutableIntStateOf(0) }
+  val counts = model.lit?.on == Trigger.PLAY && model.playing == Trigger.PLAY && model.frozenMs == null
+  LaunchedEffect(counts) {
+    while (counts) {
+      delay(100)
+      tick++
+    }
+  }
+  // Spoken as it was when the change arrived or the clip was opened: the words a screen reader
+  // stands on are read again whenever they change.
+  val spokenAtMs = remember(id, model.desk.change) { System.currentTimeMillis() }
+  val words = rememberWords()
+  val line = tick.let { model.lengthLine(words, hasSound, volumeZero, ageAtMs = now) }
+  val spoken = model.lengthLine(words, hasSound, volumeZero, counting = false, ageAtMs = spokenAtMs, spoken = true)
+  // As wide as the column: a narrower centred text tells a screen reader its letters off by half
+  // of the difference.
+  Text(
+      line,
+      Modifier.fillMaxWidth().testTag("length").semantics { contentDescription = spoken },
+      style = inter(15).tabular,
+      color = DimText,
+      textAlign = TextAlign.Center)
 }
 
 /** The app's strings, as the words of lengths and ages take them. */
@@ -96,21 +135,15 @@ fun rememberWords(): Words {
   }
 }
 
-/** The length and what is missing; [counting], it counts by itself while the clip plays. */
+/**
+ * The length and what is missing, without what changes by itself: the value of a control, which a
+ * screen reader speaks on every change.
+ */
 @Composable
-fun lengthLine(model: PlayModel, counting: Boolean = true): String {
+fun lengthLine(model: PlayModel): String {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  var tick by remember { mutableIntStateOf(0) }
-  val counts = counting && model.lit?.on == Trigger.PLAY && model.playing == Trigger.PLAY && model.frozenMs == null
-  LaunchedEffect(counts) {
-    while (counts) {
-      delay(100)
-      tick++
-    }
-  }
-  val words = rememberWords()
-  return tick.let { model.lengthLine(words, hasSound, volumeZero, counting) }
+  return model.lengthLine(rememberWords(), hasSound, volumeZero, counting = false)
 }
 
 @Composable

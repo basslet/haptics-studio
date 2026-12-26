@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.Rect
 import android.view.WindowInsets
@@ -33,6 +34,54 @@ class LooksTest {
         }
     return lit.last() - lit.first()
   }
+
+  /** Whether the button is white somewhere on its middle line. */
+  private fun isWhite(): Boolean {
+    val frame = Ui.bounds("play")
+    val picture = Ui.screen()
+    return (frame.left until frame.right).any {
+      Color.luminance(picture.getPixel(it, frame.centerY())) > 0.95f
+    }
+  }
+
+  @Test
+  fun theButtonOfAClipWithoutHapticsIsNotWhite() {
+    Ui.play("clip" to "gear") { Device.until("a white button", 10_000) { isWhite() } }
+    Ui.play("desktop" to "empty") {
+      Ui.reads("length", "no haptics yet")
+      assertFalse(isWhite())
+    }
+  }
+
+  /**
+   * Where the lower edge of the panel is when it is first seen, and a second later. The scale is set
+   * while the app is up: it is only told of a change.
+   */
+  private fun panelEdges(scale: Int): Pair<Int, Int> {
+    var edges = 0 to 0
+    setting("global", "animator_duration_scale", "$scale") {
+      Device.until("the scale $scale", 10_000) { ValueAnimator.areAnimatorsEnabled() == scale > 0 }
+      Ui.activate("connect")
+      val edge = { Ui.bounds(Ui.node("panel").also { it.refresh() }).bottom }
+      val first = edge()
+      Thread.sleep(1000)
+      edges = first to edge()
+      Ui.activate("done")
+      Ui.gone("panel")
+    }
+    return edges
+  }
+
+  @Test
+  fun thePanelSlidesInAndWithoutAnimationsIsInItsPlaceAtOnce() =
+      Ui.play("desktop" to "paired") {
+        Ui.reads("connect", "MacBook Pro")
+        val (first, later) = panelEdges(0)
+        assertEquals("still moving", later, first)
+        // So slow that the first look finds it on its way.
+        val (onItsWay, _) = panelEdges(20)
+        assertTrue("$onItsWay is not above $first", onItsWay < first)
+      }
 
   private fun pixels(frame: Rect): IntArray {
     val out = IntArray(frame.width() * frame.height())

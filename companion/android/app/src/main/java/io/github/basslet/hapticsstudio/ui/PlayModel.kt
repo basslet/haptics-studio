@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import io.github.basslet.hapticsstudio.playback.Player
 import io.github.basslet.hapticsstudio.playback.RenderedClip
 import io.github.basslet.hapticsstudio.units.Constants
-import io.github.basslet.hapticsstudio.units.Length
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.PlayLogic
@@ -24,7 +23,7 @@ import io.github.basslet.hapticsstudio.units.Simpler
 
 enum class Tab { PLAY, LEARN, SETTINGS }
 
-enum class Panel { CLIPS, SIMPLER, CONNECT }
+enum class Panel { CLIPS, SIMPLER, CONNECT, PAIR }
 
 /** Which button plays: the ring on Play, or one of the two in the simpler phone's panel. */
 enum class Trigger { PLAY, DESIGNED, SIMPLER }
@@ -74,7 +73,9 @@ class PlayModel(
     set(value) {
       if (value == panelState) return
       leave()
+      val before = panelState
       panelState = value
+      if (before == Panel.PAIR || value == Panel.PAIR) onWayIn?.invoke(value == Panel.PAIR)
     }
 
   var sections by mutableStateOf(sections)
@@ -112,6 +113,25 @@ class PlayModel(
   var forcedVolumeZero by mutableStateOf<Boolean?>(null)
     internal set
 
+  var desk by mutableStateOf(Desk())
+  var project by mutableStateOf<String?>(null)
+    private set
+
+  /** A clip of the project was picked here. */
+  var onPick: ((String) -> Unit)? = null
+
+  /** The way to a computer was opened, or left. */
+  var onWayIn: ((Boolean) -> Unit)? = null
+
+  /** The panel for a paired phone, else the way in. */
+  fun openConnection() {
+    panel = if (desk.isPaired) Panel.CONNECT else Panel.PAIR
+  }
+
+  /** How often a ring was drawn and Play composed, so that a test sees what redraws. */
+  internal var ringDraws = 0
+  internal var playCompositions = 0
+
   internal val logics = mutableMapOf<Trigger, PlayLogic>()
   internal var lastHitAt: Long? = null
 
@@ -135,20 +155,25 @@ class PlayModel(
     ready()
   }
 
-  /** Other clips, or the same ones after an edit. */
-  fun show(sections: List<ClipSection>, open: String?) {
+  /** Other clips, or the same ones after an edit; [project] is their project, `null` for the demos. */
+  fun show(sections: List<ClipSection>, open: String?, project: String? = null) {
     val there = sections.flatMap { it.clips }
     // A clip that is gone from the list is none.
     val id = there.find { it.id == open }?.id ?: there.firstOrNull()?.id
     if (id != openId) leave()
     this.sections = sections
+    this.project = project
     if (id != openId) select(id) else ready()
   }
 
   fun open(id: String) {
-    if (id == openId || clips.none { it.id == id }) return
-    leave()
-    select(id)
+    if (clips.none { it.id == id }) return
+    if (id != openId) {
+      leave()
+      select(id)
+    }
+    // Also for the clip that is shown: the desktop may have none open.
+    if (project != null) onPick?.invoke(id)
   }
 
   /** The next clip, or the previous one; the list wraps around. */
@@ -213,25 +238,6 @@ class PlayModel(
 
   /** The panel's buttons have no ring to drag: in Scroll they play once. */
   fun modeOf(on: Trigger) = if (on != Trigger.PLAY && mode == Mode.SCROLL) Mode.ONESHOT else mode
-
-  /**
-   * The length of the open clip, and what is missing of it; while it plays, the time within it, if
-   * the line is [counting].
-   */
-  fun lengthLine(words: Words, hasSound: Boolean, volumeZero: Boolean, counting: Boolean = true): String {
-    val lengthMs = shownClip(Trigger.PLAY)?.shape?.lengthMs ?: 0
-    val counts = counting && mode != Mode.SCROLL && playing == Trigger.PLAY
-    var elapsed = if (counts) elapsed(Trigger.PLAY) else null
-    // A loop counts each turn anew.
-    if (mode == Mode.LOOP && lengthMs > 0) elapsed = elapsed?.rem(lengthMs)
-    val length = Length.of(lengthMs, elapsed).text(words)
-    return when {
-      lengthMs == 0 -> length
-      !hasSound -> words.string(io.github.basslet.hapticsstudio.R.string.length_no_sound, length)
-      forcedVolumeZero ?: volumeZero -> words.string(io.github.basslet.hapticsstudio.R.string.length_volume_off, length)
-      else -> length
-    }
-  }
 
   /** How long the last bars stay lit after [lit]'s play has ended. */
   internal fun litLeftMs(): Long {

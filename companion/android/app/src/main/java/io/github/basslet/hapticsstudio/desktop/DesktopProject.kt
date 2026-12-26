@@ -33,7 +33,12 @@ class DesktopProject(
   private val mutableChange = MutableStateFlow<Change?>(null)
   private val mutableFailed = MutableStateFlow<Set<String>>(emptySet())
 
+  private val mutableNoProject = MutableStateFlow(false)
+
   val project: StateFlow<Project?> = mutableProject.asStateFlow()
+
+  /** The desktop has said that no project is open on it. */
+  val hasNoProject: StateFlow<Boolean> = mutableNoProject.asStateFlow()
 
   /** By id; a clip is here only when all of it is on the phone. */
   val clips: StateFlow<Map<String, RenderedClip>> = mutableClips.asStateFlow()
@@ -54,6 +59,9 @@ class DesktopProject(
 
   /** The desktop's last choice that the picks kept from being followed. */
   private var passedOver: String? = null
+
+  /** Picked while the desktop could not be told. */
+  private var pendingPick: String? = null
   private var isOlder = false
 
   /** Points and steps held, by clip, and the most of them all together. */
@@ -66,14 +74,19 @@ class DesktopProject(
   /** The messages about the project; [Desktop] takes the others. */
   fun take(message: Message) {
     when (message) {
-      is Message.ProjectArrived -> take(message.project, message.isOlder)
+      is Message.ProjectArrived -> {
+        val new = message.project
+        // How a desktop answers while no project is open; an old project file may lack the id.
+        if (new.id.isEmpty() && new.name.isEmpty() && new.clips.isEmpty()) close()
+        else take(new, message.isOlder)
+      }
       is Message.ClipReply -> fetcher.receiveClip(message.id, message.data)
       is Message.ClipUpdate -> if (has(message.id)) fetcher.updated(message.id, message.data)
       is Message.Rendering ->
           fetcher.receiveRendering(message.id, message.waveform, message.plain)
       is Message.SoundReply -> fetcher.receiveSound(message.id, message.bytes)
       is Message.CurrentClip -> follow(message.id)
-      Message.ProjectClose -> remove()
+      Message.ProjectClose -> close()
       Message.AuthRequired,
       Message.AuthGranted,
       is Message.AuthResult,
@@ -92,6 +105,7 @@ class DesktopProject(
   fun pick(id: String, connected: Boolean) {
     if (!has(id)) return
     mutableOpen.value = id
+    pendingPick = id.takeUnless { connected }
     if (connected) {
       picks.add(id)
       send("set_current_clip", JSONObject().put("clipId", id))
@@ -108,6 +122,9 @@ class DesktopProject(
 
   /** The connection is gone; the clips stay. */
   fun unlink() {
+    mutableNoProject.value = false
+    // Not reported back: the desktop may never have heard of it.
+    pendingPick = picks.lastOrNull() ?: pendingPick
     picks.clear()
     passedOver = null
     fetcher.reset()
@@ -120,9 +137,15 @@ class DesktopProject(
     mutableChange.value = null
     weights.clear()
     picks.clear()
+    pendingPick = null
     passedOver = null
     fetcher.forget()
     cache.clear()
+  }
+
+  private fun close() {
+    remove()
+    mutableNoProject.value = true
   }
 
   /**
@@ -146,6 +169,7 @@ class DesktopProject(
     if (new.id != mutableProject.value?.id || isOlder != this.isOlder) remove()
     this.isOlder = isOlder
     mutableProject.value = new
+    mutableNoProject.value = false
     fetcher.isOlder = isOlder
     val names = new.clips.associate { it.clipId to it.name }
     fetcher.keep(names.keys)
@@ -153,6 +177,8 @@ class DesktopProject(
     mutableClips.value =
         mutableClips.value.mapValues { (id, clip) -> clip.copy(name = names.getValue(id)) }
     for (clip in new.clips) fetcher.want(clip.clipId, clip.lastUpdate)
+    pendingPick?.takeIf { it in names }?.let { pick(it, connected = true) }
+    pendingPick = null
     follow(new.currentClipId)
     if (mutableOpen.value?.let { it in names } == false) mutableOpen.value = null
     fetcher.fill()
