@@ -53,10 +53,10 @@ class Fetcher(
 ) {
   private enum class Piece {
     CLIP,
-    /** Asked for ahead of the waveforms, so that it is usually there with them; none waits for it. */
-    ENVELOPE,
     WAVEFORM,
     PLAIN,
+    /** Asked for after what a clip is played with: none waits for it. */
+    ENVELOPE,
   }
 
   private class Job(var lastUpdate: Long) {
@@ -237,9 +237,9 @@ class Fetcher(
     // A clip that is known to have no haptics needs nothing more.
     if (!job.hasData || (job.data?.shape?.lengthMs ?: 0) > 0) {
       if (!job.hasData) missing.add(Piece.CLIP)
-      if (wantsEnvelopes && !isOlder) missing.add(Piece.ENVELOPE)
       if (job.waveform == null) missing.add(Piece.WAVEFORM)
       if (job.plain == null && !isOlder) missing.add(Piece.PLAIN)
+      if (wantsEnvelopes && !isOlder) missing.add(Piece.ENVELOPE)
     }
     for (piece in missing) {
       if (!job.asked.add(piece)) continue

@@ -8,12 +8,16 @@
 package io.github.basslet.hapticsstudio.ui
 
 import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.Rig
 import io.github.basslet.hapticsstudio.playback.clip
 import io.github.basslet.hapticsstudio.playback.pwle
+import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Emphasis
 import io.github.basslet.hapticsstudio.units.Phone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Play on a phone with envelopes. */
@@ -58,5 +62,41 @@ class PlayModelEnvelopeTest {
     table.model.pick(Phone.OLD)
     assertNull(table.rig.envelopes.single())
     assertEquals("2.0 s", table.line())
+  }
+
+  @Test
+  fun aSimplerPhoneLeavesWhatIsSaidOfAsDesignedAlone() {
+    val table = table(envelopeClip("a", emphasis = true))
+    table.model.pick(Phone.OLD)
+    assertFalse(table.rig.player.leavesEmphasisOut.value)
+    assertTrue(table.rig.player.designedLeavesEmphasisOut.value)
+    table.model.pick(Phone.MID_RANGE)
+    assertTrue(table.rig.player.leavesEmphasisOut.value)
+    assertTrue(table.rig.player.designedLeavesEmphasisOut.value)
+  }
+
+  /** The running play keeps what it began with, so the line does too. */
+  @Test
+  fun aRunningPlayKeepsWhatIsSaidOfTheEmphasis() {
+    val rig = Rig()
+    rig.hasFrequency = true
+    val waveform = envelopeClip("a", emphasis = true).copy(envelope = null)
+    rig.player.open(waveform)
+    rig.player.perform(Command.START, repeats = true)
+    rig.player.update(envelopeClip("a", emphasis = true))
+    assertFalse(rig.player.leavesEmphasisOut.value)
+    rig.player.perform(Command.STOP, repeats = true)
+    assertTrue(rig.player.leavesEmphasisOut.value)
+  }
+
+  @Test
+  fun aPlayThatEndsSaysWhatTheNextOneLeavesOut() {
+    val rig = Rig()
+    rig.hasFrequency = true
+    rig.player.open(envelopeClip("a", emphasis = true).copy(envelope = null))
+    rig.player.perform(Command.START, repeats = false)
+    rig.player.update(envelopeClip("a", emphasis = true))
+    rig.advance(2000)
+    assertTrue(rig.player.leavesEmphasisOut.value)
   }
 }

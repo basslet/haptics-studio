@@ -83,6 +83,10 @@ class Player(
 
   /** Whether the open clip has emphasis that a press does not play. */
   val leavesEmphasisOut: StateFlow<Boolean> = emphasisOut.asStateFlow()
+  private val designedEmphasisOut = MutableStateFlow(false)
+
+  /** The same for a press on As designed, which differs while a simpler phone is played. */
+  val designedLeavesEmphasisOut: StateFlow<Boolean> = designedEmphasisOut.asStateFlow()
   val hasFrequency: Boolean
     get() = motor.hasFrequency
   val hasHaptics: Boolean
@@ -179,10 +183,14 @@ class Player(
     tellEmphasis()
   }
 
+  /** Not while a play runs: it keeps what it began with. */
   private fun tellEmphasis() {
+    if (running != null) return
     val open = ready[openId]
-    emphasisOut.value =
-        open?.motor?.leavesEmphasisOut == true && open.clip.shape.emphasis.isNotEmpty()
+    fun leftOut(voice: MotorVoice?) =
+        voice?.leavesEmphasisOut == true && open?.clip?.shape?.emphasis?.isNotEmpty() == true
+    emphasisOut.value = leftOut(open?.motor)
+    designedEmphasisOut.value = leftOut(if (simpler == null) open?.motor else open?.designed)
   }
 
   private fun over(half: Half, number: Int) {
@@ -192,6 +200,7 @@ class Player(
     if (waiting.isNotEmpty()) return
     running = null
     retire(listOf(ended))
+    tellEmphasis()
     onEnded?.invoke()
   }
 
@@ -203,6 +212,7 @@ class Player(
     stopped.motor?.stop()
     stopped.sound?.stop()
     retire(listOf(stopped))
+    tellEmphasis()
   }
 
   private fun cut() {

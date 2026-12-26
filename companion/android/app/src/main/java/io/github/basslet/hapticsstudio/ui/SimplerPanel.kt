@@ -120,7 +120,6 @@ private fun Small(text: String, modifier: Modifier = Modifier) {
 /** As designed and, when one is on, like the simpler phone. */
 @Composable
 private fun Buttons(model: PlayModel, selected: Phone?) {
-  val line = lengthLine(model)
   Row(Modifier.fillMaxWidth().background(Chip, RoundedCornerShape(16.dp)).padding(vertical = 8.dp)) {
     val sides = mutableListOf(Trigger.DESIGNED to R.string.as_designed)
     if (selected != null) sides.add(Trigger.SIMPLER to PHONE_NAMES.getValue(selected))
@@ -129,7 +128,8 @@ private fun Buttons(model: PlayModel, selected: Phone?) {
       Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(156.dp), Alignment.Center) {
           LiveRing(model, on, RingStyle.PANEL, Modifier.size(156.dp))
-          PlayButton(model, on, 72.dp, "play.${on.name.lowercase()}", line, name)
+          PlayButton(
+              model, on, 72.dp, "play.${on.name.lowercase()}", lengthLine(model, on), name)
         }
         Text(
             name,

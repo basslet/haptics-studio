@@ -8,6 +8,9 @@
 package io.github.basslet.hapticsstudio.units
 
 import io.github.basslet.hapticsstudio.model.AndroidPwle
+import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
+import io.github.basslet.hapticsstudio.playback.apart
+import io.github.basslet.hapticsstudio.playback.fitEnvelope
 import io.github.basslet.hapticsstudio.playback.pwle
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -52,6 +55,22 @@ class SimplerEnvelopeTest {
         listOf("0.00 0.00 0", "0.00 0.02 2", "1.00 0.02 0", "1.00 1.00 98", "1.00 1.00 98",
             "0.00 1.00 0", "0.00 1.00 2"),
         written(Simpler.envelope(envelope, settings(strength = true, range = 0..100))))
+  }
+
+  /** The added steps stay when the envelope is fitted to a phone: full strength or nothing. */
+  @Test
+  fun aFixedStrengthStepsUpAlsoAfterFitting() {
+    val input = pwle(Triple(0f, 0f, 0), Triple(0f, 0f, 100), Triple(0.04f, 0f, 100),
+        Triple(1f, 0f, 100), Triple(0f, 0f, 100))
+    val simplified = Simpler.envelope(input, settings(strength = true, range = 0..100))
+
+    val fitted = fitEnvelope(simplified, 400, EnvelopeLimits(16, 20, 1000, 10_000))!!
+
+    assertTrue(apart(simplified, fitted, 400) < 0.1)
+    val durations = fitted.points.map { it.durationMs }
+    val full = fitted.points.indexOfFirst { it.amplitude == 1f }
+    assertEquals(20L, durations[full])
+    assertTrue(fitted.points[full - 1].amplitude < 0.05f)
   }
 
   @Test

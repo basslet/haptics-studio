@@ -9,7 +9,12 @@ package io.github.basslet.hapticsstudio
 
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
+import io.github.basslet.hapticsstudio.playback.apart
 import io.github.basslet.hapticsstudio.playback.fitEnvelope
+import io.github.basslet.hapticsstudio.units.Constants
+import io.github.basslet.hapticsstudio.units.Method
+import io.github.basslet.hapticsstudio.units.Settings
+import io.github.basslet.hapticsstudio.units.Simpler
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -59,5 +64,31 @@ class SharedClipsTest {
     assertEquals(785L, fitted.points.sumOf { it.durationMs })
     assertTrue(fitted.points.all { it.durationMs >= 20 })
     assertEquals(0f, fitted.points.last().amplitude, 0f)
+  }
+
+  /** Every clip is played as an envelope that is its own, or as its waveform. */
+  @Test
+  fun noShippedClipIsChangedByItsEnvelope() = fitsOrIsAWaveform { it }
+
+  @Test
+  fun norByItsEnvelopeAtFixedStrength() = fitsOrIsAWaveform {
+    Simpler.envelope(it, Settings(Method.ENVELOPE, true, false, false, 25..75))
+  }
+
+  private fun fitsOrIsAWaveform(played: (AndroidPwle) -> AndroidPwle) {
+    val envelopes = mutableListOf<String>()
+    for (entry in index()) {
+      val name = entry.getString("file").removeSuffix(".json")
+      val clip = JSONObject(File(folder, "$name.json").readText())
+      val envelope = played(AndroidPwle.fromJson(clip.getJSONObject("envelope")))
+      val lengthMs = clip.getLong("lengthMs")
+      val fitted = fitEnvelope(envelope, lengthMs, EnvelopeLimits(16, 20, 1000, 10_000)) ?: continue
+      envelopes.add(name)
+      val apart = apart(envelope, fitted, lengthMs)
+      assertTrue("$name is $apart apart", apart <= Constants.farthestEnvelope + 0.01)
+    }
+    // Waveforms only would be no way to pass.
+    val must = listOf("strong", "subtle", "constant", "changing", "low", "high", "kick")
+    assertEquals(emptyList<String>(), must - envelopes.toSet())
   }
 }

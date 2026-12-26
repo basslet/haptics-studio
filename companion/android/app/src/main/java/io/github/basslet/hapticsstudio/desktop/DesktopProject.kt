@@ -243,7 +243,8 @@ class DesktopProject(
             shape.frequency.size +
             (fetched.waveform?.timings?.size ?: 0) +
             (fetched.plain?.timings?.size ?: 0)
-    if (held() - (weights[entry.clipId] ?: 0) + weight > heldLimit) return false
+    // Envelopes are left out: a clip is never refused for one, and they only take what is left.
+    if (weights.values.sum() - (weights[entry.clipId] ?: 0) + weight > heldLimit) return false
     val old = mutableClips.value[entry.clipId]
     val oldSound = old?.sound?.let { File(it.path) }
     val sound =

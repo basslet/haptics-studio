@@ -49,10 +49,10 @@ class DesktopEnvelopeTest {
   }
 
   @Test
-  fun theEnvelopeIsAskedForAheadOfTheWaveforms() {
+  fun theEnvelopeIsAskedForAfterTheWaveforms() {
     rig.connect("a")
     assertEquals(
-        listOf("get_clip a", "get_android_pwle a", "get_android a", "get_android a plain"),
+        listOf("get_clip a", "get_android a", "get_android a plain", "get_android_pwle a"),
         rig.link.take().filter { "a" in it.split(" ") })
     envelope()
     rig.answer("a")
@@ -136,5 +136,70 @@ class DesktopEnvelopeTest {
     rig.emit("current_project", project(listOf("a")))
     rig.answer("a")
     assertNull(rig.clips.getValue("a").envelope)
+  }
+
+  @Test
+  fun anEditOfAClipThatWaitsForItsSoundAsksForTheEnvelopeAgain() {
+    rig.connect("a")
+    rig.answerHaptics("a")
+    rig.link.take()
+    rig.update("a")
+    assertEquals(listOf("get_android_pwle a"), envelopes())
+  }
+
+  @Test
+  fun aClipThatIsFetchedAgainDropsItsEnvelope() {
+    rig.connect("a")
+    envelope()
+    rig.answer("a")
+    rig.emit("current_project", project(listOf("a"), lastUpdate = mapOf("a" to 2)))
+    rig.answerHaptics("a")
+    assertNull(rig.clips.getValue("a").envelope)
+  }
+
+  /** The points and steps the clip and its envelope take. */
+  private fun sizes(): Pair<Int, Int> {
+    val other = DesktopRig(envelopes = true)
+    other.connect("a")
+    other.emit("get_android_pwle", reply("envelope", "clipId" to "a"))
+    other.answer("a")
+    val clip = other.clips.getValue("a")
+    val weight =
+        clip.shape.amplitude.size +
+            clip.shape.frequency.size +
+            clip.waveform!!.timings.size +
+            clip.withoutEmphasis!!.timings.size
+    return weight to clip.envelope!!.size
+  }
+
+  @Test
+  fun envelopesCountAgainstWhatIsLeft() {
+    val (weight, size) = sizes()
+    rig.desktop.project.heldLimit = weight + size - 1
+    rig.connect("a")
+    rig.answer("a")
+    envelope()
+    assertNull(rig.clips.getValue("a").envelope)
+  }
+
+  @Test
+  fun theEnvelopesOfOtherClipsCountToo() {
+    val (weight, size) = sizes()
+    rig.desktop.project.heldLimit = 2 * weight + 2 * size - 1
+    rig.connect("a", "b")
+    rig.answer("a", "b")
+    envelope("a")
+    envelope("b")
+    assertNotNull(rig.clips.getValue("a").envelope)
+    assertNull(rig.clips.getValue("b").envelope)
+  }
+
+  @Test
+  fun anEnvelopeNeverCostsAClipItsWaveform() {
+    rig.desktop.project.heldLimit = sizes().first
+    rig.connect("a")
+    envelope()
+    rig.answer("a")
+    assertNotNull(rig.clips["a"]?.waveform)
   }
 }

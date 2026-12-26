@@ -146,10 +146,17 @@ beside the length of a clip that has some.
 The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
 phone, and never waits for the reply: the clip can be played as a waveform before it is there.
 `playback/Envelope.kt` fits the control points to the limits the phone reports in
-`VibratorEnvelopeEffectInfo`: points closer than the minimum are merged, longer ones split, and the
-envelope is made as long as the clip and ends at zero. A clip plays as its waveform when the phone has
-no envelopes, when its envelope never reaches 2 % strength, or when it does not fit. A lesson, the
-test tap and the first screen play a clip with emphasis as its waveform.
+`VibratorEnvelopeEffectInfo`:
+
+- Of the points within the minimum duration of each other it keeps the strongest, the foot of a step
+  up to it and the last.
+- Each point stays at its own time, or comes the minimum after the one before if that is later.
+- Longer stretches are split, and the envelope ends at zero at the clip's length.
+
+A clip plays as its waveform when the phone has no envelopes, when its envelope never reaches 2 %
+strength, when it does not fit, or when its strength is no longer the clip's: the area between the two
+curves is more than a quarter of the clip's own. A lesson, the test tap and the first screen play a
+clip with emphasis as its waveform.
 
 A debug build with `uiTest` and `envelopes` shows the screens of a phone with envelopes.
 
@@ -171,6 +178,8 @@ registered yet.
 ## Protocol
 
 The companion talks to the desktop over Socket.IO (v3-compatible) on `ws://<ip>:9999`, path `/ws`:
+
+The table shows what this app uses; the full description is in [`companion/README.md`](../README.md).
 
 | Event | Direction | Payload |
 | --- | --- | --- |

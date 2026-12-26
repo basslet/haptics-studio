@@ -154,10 +154,13 @@ fun rememberWords(): Words {
  * screen reader speaks on every change.
  */
 @Composable
-fun lengthLine(model: PlayModel): String {
+fun lengthLine(model: PlayModel, on: Trigger = Trigger.PLAY): String {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  val leftOut by model.player.leavesEmphasisOut.collectAsState()
+  val designed = on == Trigger.DESIGNED
+  val player = model.player
+  val leftOut by
+      (if (designed) player.designedLeavesEmphasisOut else player.leavesEmphasisOut).collectAsState()
   val emphasisOut = leftOut && model.hasFrequency
   return model.lengthLine(
       rememberWords(), hasSound, volumeZero, counting = false, withoutEmphasis = emphasisOut)

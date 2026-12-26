@@ -212,6 +212,11 @@ class VibrationTest {
   fun anEnvelopeIsPlayedToItsEndWhereThePhoneTakesOne() {
     val line = envelope(Mode.ONESHOT, 0)
     assertTrue(line, line.has("pwle"))
+    // As strong as Kick's strongest point: a silent envelope is listed too.
+    val strengths = Regex("(?:amplitude=| to )([0-9.]+) @").findAll(line)
+    val strongest = strengths.maxOf { it.groupValues[1].toFloat() }
+    val points = library.demos.first { it.id == "kick" }.envelope!!.amplitudes
+    assertEquals(line, points.max(), strongest, 0.02f)
     assertTrue(line, line.has("finished"))
   }
 
