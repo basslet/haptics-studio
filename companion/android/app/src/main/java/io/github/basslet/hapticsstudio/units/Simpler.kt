@@ -158,8 +158,8 @@ object Simpler {
     val tones = frequency.groupBy({ it.ms }, { it.value })
     val joined =
         (strengths.keys + tones.keys).sorted().flatMap { ms ->
-          val strength = strengths[ms] ?: listOf(amplitude.valueAt(ms))
-          val tone = tones[ms] ?: listOf(frequency.valueAt(ms))
+          val strength = strengths[ms] ?: listOf(amplitude.between(ms))
+          val tone = tones[ms] ?: listOf(frequency.between(ms))
           // At a step one curve has two values and the other one.
           List(maxOf(strength.size, tone.size)) {
             Triple(ms, strength.getOrElse(it) { strength.last() }, tone.getOrElse(it) { tone.last() })
@@ -173,6 +173,12 @@ object Simpler {
           val ms = joined[it].first.roundToLong()
           (ms - before).also { before = ms }
         })
+  }
+
+  /** [valueAt] a time without a point, found by halving: a long clip has very many points. */
+  private fun List<Point>.between(ms: Double): Double {
+    val after = -binarySearch { it.ms.compareTo(ms) } - 1
+    return subList(maxOf(after - 1, 0), minOf(after + 1, size)).valueAt(ms)
   }
 
   /** Only strength applies to a waveform; give it the rendering without emphasis. */

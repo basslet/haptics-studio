@@ -180,11 +180,6 @@ class DesktopProject(
   }
 
   private fun take(new: Project, isOlder: Boolean) {
-    // What changed while nothing was heard of it has another envelope.
-    for (clip in new.clips) {
-      val before = mutableProject.value?.clipById(clip.clipId)
-      if (before?.lastUpdate != clip.lastUpdate) envelopes.remove(clip.clipId)
-    }
     // An updated desktop knows the same project better: trims, renderings without emphasis.
     if (new.id != mutableProject.value?.id || isOlder != this.isOlder) remove()
     this.isOlder = isOlder
@@ -197,7 +192,10 @@ class DesktopProject(
     mutableClips.value.keys.filterNot { it in names }.forEach(::drop)
     mutableClips.value =
         mutableClips.value.mapValues { (id, clip) -> clip.copy(name = names.getValue(id)) }
-    for (clip in new.clips) fetcher.want(clip.clipId, clip.lastUpdate)
+    for (clip in new.clips) {
+      // What is fetched again has another envelope.
+      if (fetcher.want(clip.clipId, clip.lastUpdate)) envelopes.remove(clip.clipId)
+    }
     pendingPick?.takeIf { it in names }?.let { pick(it, connected = true) }
     pendingPick = null
     follow(new.currentClipId)

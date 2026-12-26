@@ -105,14 +105,13 @@ class Fetcher(
 
   private var timers = 0
 
-  /** Fetches the clip unless the phone holds it as of [lastUpdate]. */
-  fun want(id: String, lastUpdate: Long) {
+  /** Fetches the clip unless the phone holds it as of [lastUpdate]; `true` when it starts over. */
+  fun want(id: String, lastUpdate: Long): Boolean {
     val job = active[id] ?: waiting[id] ?: queued[id]
-    if (job != null) {
-      if (job.lastUpdate != lastUpdate) change(id) { it.lastUpdate = lastUpdate }
-    } else if (held[id] != lastUpdate) {
-      queued[id] = Job(lastUpdate)
-    }
+    if ((job?.lastUpdate ?: held[id]) == lastUpdate) return false
+    if (job != null) change(id) { it.lastUpdate = lastUpdate }
+    else queued[id] = Job(lastUpdate)
+    return true
   }
 
   /** The desktop announced a change: what is here of the clip is out of date. */

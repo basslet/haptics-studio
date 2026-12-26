@@ -115,6 +115,19 @@ class DesktopEnvelopeTest {
     }
   }
 
+  /** As after an edit: the desktop announces the clip, then sends the project with its new time. */
+  @Test
+  fun theProjectSentAfterAnEditKeepsTheNewEnvelope() {
+    rig.connect("a")
+    rig.answer("a")
+    rig.update("a")
+    envelope()
+    val changed = reply("clip").getLong("lastUpdate")
+    rig.emit("current_project", project(listOf("a"), lastUpdate = mapOf("a" to changed)))
+    rig.answerHaptics("a")
+    assertNotNull(rig.clips.getValue("a").envelope)
+  }
+
   @Test
   fun aClipThatIsGoneTakesItsEnvelopeWithIt() {
     rig.connect("a")

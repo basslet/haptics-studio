@@ -11,6 +11,7 @@ import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.playback.pwle
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Only the Android app has envelopes, so these rules have no shared case. */
@@ -51,5 +52,15 @@ class SimplerEnvelopeTest {
         listOf("0.00 0.00 0", "0.00 0.02 2", "1.00 0.02 0", "1.00 1.00 98", "1.00 1.00 98",
             "0.00 1.00 0", "0.00 1.00 2"),
         written(Simpler.envelope(envelope, settings(strength = true, range = 0..100))))
+  }
+
+  @Test
+  fun aTenMinuteEnvelopeTakesNoNoticeableTime() {
+    // Every line crosses both ends of the range, and each crossing is a point to look up.
+    val long = pwle(*Array(60_000) { Triple(if (it % 2 == 0) 0f else 1f, (it % 2).toFloat(), 10L) })
+    val began = System.nanoTime()
+    val out = Simpler.envelope(long, settings(range = 25..75))
+    assertEquals(long.durationMs, out.durationMs)
+    assertTrue(System.nanoTime() - began < 2_000_000_000)
   }
 }
