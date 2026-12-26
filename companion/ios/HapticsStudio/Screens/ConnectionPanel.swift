@@ -170,7 +170,7 @@ struct Dot: View {
   }
 }
 
-private struct InfoRow: View {
+struct InfoRow: View {
   let name: LocalizedStringKey
   let value: String
 

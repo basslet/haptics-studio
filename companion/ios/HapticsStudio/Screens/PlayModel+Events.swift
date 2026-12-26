@@ -11,7 +11,6 @@ extension PlayModel {
   private static let readerFinger = -1
 
   func send(_ event: PlayLogic.Event, to voice: Voice = .play) {
-    guard let clip else { return }
     let presses: Bool
     switch event {
     case .press(let finger):
@@ -31,6 +30,7 @@ extension PlayModel {
         send(.leave, to: other)
       }
     }
+    guard let clip = clip(of: voice) else { return }
     let mode = mode(of: voice)
     let lengthMs = clip.shape.lengthMs
     var logic = logics[voice] ?? PlayLogic(mode: mode, lengthMs: lengthMs, gripDeg: gripDeg)
@@ -50,7 +50,9 @@ extension PlayModel {
   }
 
   private func perform(_ command: PlayLogic.Command, _ voice: Voice, _ clip: RenderedClip) {
-    player.perform(command, repeats: mode(of: voice) == .loop, asDesigned: voice == .designed)
+    player.perform(
+      command, repeats: mode(of: voice) == .loop,
+      asDesigned: voice == .designed || voice == .lesson)
     switch command {
     // An edit took the haptics away while the logic still played: nothing started.
     case .start where clip.shape.lengthMs == 0:
@@ -85,11 +87,13 @@ extension PlayModel {
     }
   }
 
-  /// Every way of leaving Play: another clip, mode or tab, a panel, the background.
-  func leave() {
+  /// Every way of leaving what plays: another clip, mode, tab or step, a panel, the background.
+  /// A clip picked on the computer changes Play and leaves a lesson alone.
+  func leave(keepingStage: Bool = false) {
     for voice in Voice.allCases where logics[voice] != nil {
-      send(.leave, to: voice)
+      if !(keepingStage && voice == .lesson) { send(.leave, to: voice) }
     }
+    if keepingStage, halted == .lesson || lit?.voice == .lesson { return }
     halted = nil
     lit = nil
   }

@@ -38,12 +38,18 @@ struct Parts {
       DebugLaunch.reset()
     #endif
     var demos: [RenderedClip] = []
-    do { demos = try ClipLibrary().demos } catch {
-      logger.error("The demos cannot be read: \(error.localizedDescription)")
+    var lessons: [RenderedClip] = []
+    do {
+      let library = try ClipLibrary()
+      (demos, lessons) = (library.demos, library.lessons)
+    } catch {
+      logger.error("The clips cannot be read: \(error.localizedDescription)")
     }
     let model = PlayModel(
       player: Player(motor: HapticMotor(), sound: EngineSound()), phones: SimplerPhones(),
       sections: [ClipSection(title: nil, clips: demos)])
+    // A lesson may play a demo too.
+    model.library = demos + lessons
     var desktop: Desktop?
     #if DEBUG
       desktop = DebugDesktop.desktop(demos: demos)
