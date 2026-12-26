@@ -27,11 +27,20 @@ const listen = (port = 0): Promise<Server> =>
     server.listen(port, () => resolve(server));
   });
 
+// Below the ports a system gives to outgoing connections: one of those can be
+// taken again before the server that is started next listens on it.
+let nextPort = 20000 + Math.floor(Math.random() * 10000);
+
 const freePort = async (): Promise<number> => {
-  const server = await listen();
-  const {port} = server.address() as {port: number};
-  await new Promise(resolve => server.close(resolve));
-  return port;
+  const port = nextPort++;
+  try {
+    const server = await listen(port);
+    await new Promise(resolve => server.close(resolve));
+    return port;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+    return freePort();
+  }
 };
 
 const tmpFolders = () =>

@@ -123,13 +123,14 @@ export function clipMessage(
     lastUpdate = Date.now(),
     playhead = 0,
   } = clip;
-  const exists = audioAsset?.path ? fs.existsSync(audioAsset.path) : false;
+  const file = audioAsset?.path;
+  const exists = file ? fs.existsSync(file) : false;
   return {
     audio: {
-      path: audioAsset?.path,
+      path: file,
       name,
       exists,
-      ...(isNew && exists && {version: soundVersion(audioAsset!.path)}),
+      ...(isNew && file && exists && {version: soundVersion(file)}),
     },
     clipId: clip.clipId,
     haptic: JSON.stringify(data),
