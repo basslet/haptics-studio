@@ -16,7 +16,7 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | If you | then |
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
-| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. |
+| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
 | repeat short waveforms on Android | make each one as short as its strong part. The motor stays busy for about 65 ms after a waveform, and what you send in that time is lost. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
 | test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
@@ -105,9 +105,22 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 
 **Felt:** with the first builder, the waveform was preferred for Rain because it was stronger. With the second, the envelope was preferred; the waveform was "slightly stronger, but also a bit more crude".
 
+**Exact strength is a share of what the motor can do at that frequency.** Away from its resonance that is little. The Pixel 10 reports (`frequencyProfile`):
+
+| Frequency | Strongest output |
+| ---: | ---: |
+| 51 Hz | 0.085 g |
+| 79 Hz | 0.27 g |
+| 96 Hz | 0.52 g |
+| 110 Hz | 0.90 g |
+| 130 Hz | 1.49 g |
+| 164 Hz | 1.06 g |
+
+A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
+
 **The shortest point is a recommendation.** The Pixel 10 reports 20 ms (`getMinControlPointDurationMillis`). Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points.
 
-**Envelopes play no emphasis.** Turning emphasis into points of the envelope is an idea that nobody has tried yet.
+**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy (counted, not felt). Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
 
 ## Android: Silence That Hums (#147)
 
@@ -140,7 +153,7 @@ The Haptics SDK can render haptics as a stream of samples, as headsets take it. 
 
 ## How to Measure
 
-- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Both apps have a debug screen for it, on [iOS](../../companion/ios/README.md) and on [Android](../../companion/android/README.md).
+- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Two small [test apps](https://github.com/basslet/haptics-studio/tree/main/tools/phone-haptics-test), for iPhone and Android, do it, with scripts that read their logs and instructions for a developer or a coding agent.
 - **Android:** `adb shell dumpsys vibrator_manager` lists the latest vibrations with the strengths that were played; `adb logcat` has the times of the motor's start and end.
 - **iPhone, sound:** record the main mixer to a file and count the time between the hits in it.
 - **iPhone, haptics:** only the hand tells. The system reports no played haptics.
