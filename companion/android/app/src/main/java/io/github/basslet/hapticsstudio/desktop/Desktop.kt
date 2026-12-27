@@ -112,7 +112,9 @@ class Desktop(
   fun connect(address: String): AddressError? =
       when (val typed = Address.parse(address, defaultPort)) {
         is Typed.Taken -> {
-          connect(typed.computer)
+          // The paired computer may go by the desktop's name, not by what is typed.
+          val at = typed.computer
+          connect(paired.value?.takeIf { it.host == at.host && it.port == at.port } ?: at)
           null
         }
         is Typed.Rejected -> typed.reason
@@ -204,7 +206,8 @@ class Desktop(
     drop()
     val next = makeLink(computer)
     link = next
-    next.onEvent = { handle(it, computer) }
+    // The state's computer, as its name can change while the link is open.
+    next.onEvent = { handle(it, this.computer ?: computer) }
     val attempt = attempts
     wait(Timing.CONNECT_MS) { if (attempt == attempts) failed(computer) }
     next.open()
@@ -263,8 +266,9 @@ class Desktop(
     }
   }
 
-  private fun take(message: Message, computer: Computer) {
+  private fun take(message: Message, sender: Computer) {
     if (message is Message.ProjectArrived) {
+      val computer = named(sender, message.computerName)
       // The project is here: stop asking for it, and say whether the desktop is older.
       attempts++
       mutableState.value =
@@ -272,6 +276,17 @@ class Desktop(
           else ConnectionState.Connected(computer)
     }
     if (message == Message.TestPattern) onTestPattern?.invoke() else project.take(message)
+  }
+
+  /** The computer as the desktop calls it; where that is the paired one, so it is kept. */
+  private fun named(computer: Computer, name: String?): Computer {
+    if (name == null || name == computer.name) return computer
+    val known = computer.copy(name = name)
+    if (paired.value == computer) {
+      mutablePaired.value = known
+      memory.computer = known
+    }
+    return known
   }
 
   private fun letIn(computer: Computer) {

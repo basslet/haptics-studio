@@ -7,6 +7,8 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.units.Length
 import android.animation.ValueAnimator
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -135,6 +137,12 @@ fun rememberWords(): Words {
   }
 }
 
+/** How long a clip of a lesson or of the first screen is. */
+@Composable
+fun clipLine(clip: RenderedClip): String {
+  return Length.of(clip.shape.lengthMs, null).text(rememberWords())
+}
+
 /**
  * The length and what is missing, without what changes by itself: the value of a control, which a
  * screen reader speaks on every change.
@@ -166,7 +174,7 @@ private fun Name(model: PlayModel, wide: Boolean) {
     Text(
         model.clip?.name.orEmpty(),
         Modifier.weight(1f, fill = false),
-        style = inter(30, FontWeight.SemiBold),
+        style = inter(30, FontWeight.SemiBold, 36.0, -0.4),
         color = Touch,
         textAlign = TextAlign.Center)
     if (!wide) Icon(Icons.Rounded.KeyboardArrowDown, null, tint = DimText)

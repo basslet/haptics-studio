@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     }
     setContent {
       HapticsStudioTheme {
-        if (play.welcome.screen == null) AppShell(play.model, pairing, link.desktop)
+        if (play.welcome.screen == null) AppShell(play.model, pairing, link.desktop, play.welcome::again)
         else StartScreens(play.model, play.welcome)
       }
     }

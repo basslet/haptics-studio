@@ -15,27 +15,41 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WelcomeTest {
-  private val table = Table(listOf(clip("kick", 785), clip("rowing", 3300)))
+  private val table = Table(listOf(clip("kick", 785), clip("gear", 500)))
   private var kept = false
 
   private fun welcome() = Welcome(kept, { kept = true }, table.model)
 
   @Test
-  fun itIsShownOnceWithAClipToFeelAndNeverAgain() {
+  fun itIsShownOnceWithAClipToFeelAndLeavesPlaysClipAlone() {
     val first = welcome()
     assertEquals(Welcome.Screen.FEEL, first.screen)
-    assertEquals("rowing", table.model.clip?.id)
+    assertTrue(table.model.isAtStart)
     assertFalse(first.isFelt)
-    table.press()
     first.press()
     assertTrue(first.isFelt)
     first.next()
     assertTrue(kept)
     assertEquals(Welcome.Screen.CHOOSE, first.screen)
-    assertNull(table.model.playing)
+    assertFalse(table.model.isAtStart)
     assertEquals("kick", table.model.clip?.id)
     assertNull(welcome().screen)
     first.done()
     assertNull(first.screen)
+  }
+
+  @Test
+  fun askedForAgainItStartsOverAndAPairedPhoneGetsNoChoice() {
+    kept = true
+    table.model.open("gear")
+    table.model.desk = Desk(isPaired = true)
+    val welcome = welcome()
+    welcome.again()
+    assertEquals(Welcome.Screen.FEEL, welcome.screen)
+    assertTrue(table.model.isAtStart)
+    assertFalse(welcome.isFelt)
+    welcome.next()
+    assertNull(welcome.screen)
+    assertEquals("gear", table.model.clip?.id)
   }
 }
