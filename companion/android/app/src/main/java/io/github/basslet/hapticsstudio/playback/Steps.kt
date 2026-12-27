@@ -113,7 +113,9 @@ internal fun fitted(
     steps.add(strength(input.amplitudes[i]), ms)
     left -= ms
   }
-  // More of the silence at the end, off where that is off.
+  // More of the silence at the end, off where that is off. shortcut: after a step that is felt the
+  // motor stays on, and can hum in Loop where 80 ms or more are missing. Only a clip that starts late
+  // is that much too short, and the SDK cuts its end; write 0 here if one is ever felt.
   steps.add(if (steps.lastOrNull()?.amplitude == 0) 0 else strength(SILENT), left)
   val out =
       if (steps.size <= MAX_STEPS) steps

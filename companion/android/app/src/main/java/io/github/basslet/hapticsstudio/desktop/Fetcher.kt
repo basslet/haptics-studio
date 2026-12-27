@@ -322,9 +322,7 @@ class Fetcher(
     var audio: Audio = Audio.Silent
     if (data != null && data.shape.lengthMs > 0) {
       if (isOlder) job.plain = job.waveform
-      // The player stops counting at the clip's length: a longer rendering could not be stopped. The
-      // SDK rounds in single precision, so its own can be 1 ms longer, which `fitted` cuts off.
-      val longestMs = data.shape.lengthMs + 1
+      val longestMs = data.shape.longestRenderingMs
       if ((job.waveform?.timings?.sum() ?: 0) > longestMs) job.waveform = null
       if ((job.plain?.timings?.sum() ?: 0) > longestMs) job.plain = null
       if (job.waveform == null || job.plain == null) return
