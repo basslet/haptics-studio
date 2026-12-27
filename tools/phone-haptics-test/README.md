@@ -153,8 +153,8 @@ run.
 | Control | What it does | Question it answers |
 | :--- | :--- | :--- |
 | Clip | The pattern that Once, Loop and the hits play | |
-| Way: Waveform, 0 in long silences | Silence as 0 (motor off) where it lasts as long as chosen below, else 1 of 255 | From which length on can the motor be switched off? |
-| Way: Waveform, 1 in every silence | As the Haptics SDK writes silence | Does the phone hum at 1? |
+| Way: Waveform, 0 in long silences | Silence as 0 (motor off) where it lasts as long as chosen below, else 1 of 255. The Haptics SDK writes it so, from 80 ms on | From which length on can the motor be switched off? |
+| Way: Waveform, 1 in every silence | Silence as the weakest strength, however long | Does the phone hum at 1? |
 | Way: Waveform, strong part only | Motor off after the last step of a fifth of the strongest, or more | Is a fast hit lost because the motor is busy with a weak tail? |
 | Way: BasicEnvelopeBuilder | An envelope of felt intensity and sharpness (Android 16) | How does this builder scale a strength? |
 | Way: WaveformEnvelopeBuilder | An envelope of amplitude and frequency (Android 16) | The same, with nothing converted |

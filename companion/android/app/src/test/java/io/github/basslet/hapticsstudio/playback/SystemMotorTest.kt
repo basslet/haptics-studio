@@ -53,7 +53,7 @@ class SystemMotorTest {
   /** Once, nothing follows the last hit; repeated, the silence belongs to the clip. */
   @Test
   fun onlyALoopPlaysTheSilenceAtTheEnd() {
-    val hit = AndroidWaveform(intArrayOf(90, 1), longArrayOf(10, 90))
+    val hit = AndroidWaveform(intArrayOf(90, 0), longArrayOf(10, 90))
     val fading = pwle(Triple(1f, 0.5f, 10), Triple(0.0002f, 0.5f, 10), Triple(0f, 0.5f, 80))
     for (given in listOf(null, limits)) {
       val voice =

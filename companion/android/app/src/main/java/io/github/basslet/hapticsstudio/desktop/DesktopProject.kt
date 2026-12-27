@@ -225,9 +225,10 @@ class DesktopProject(
     onClip?.invoke(clip)
   }
 
-  /** One longer than the clip is of another version of it, and could not be stopped. */
   private fun withEnvelope(clip: RenderedClip) =
-      clip.copy(envelope = envelopes[clip.id]?.takeIf { it.durationMs <= clip.shape.lengthMs })
+      clip.copy(
+          envelope =
+              envelopes[clip.id]?.takeIf { it.durationMs <= clip.shape.longestRenderingMs })
 
   private fun held() = weights.values.sum() + envelopes.values.sumOf { it.size }
 

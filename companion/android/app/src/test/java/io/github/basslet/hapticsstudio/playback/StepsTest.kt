@@ -8,7 +8,6 @@
 package io.github.basslet.hapticsstudio.playback
 
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
-import io.github.basslet.hapticsstudio.units.Constants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,29 +37,12 @@ class StepsTest {
     assertWave(wave(1 to 30), fitted(wave(5 to -4), 30))
   }
 
-  /** The SDK writes 1 where a clip is silent, and the motor hums at 1. */
+  /** The SDK turns the motor off in long silences only, and the simulated on/off phone in all. */
   @Test
-  fun aSilenceTurnsTheMotorOffFromItsShortestLengthOn() {
-    val off = Constants.motorOffFromMs.toLong()
-    val input = wave(1 to off, 9 to 10, 1 to off - 1, 9 to 10, 2 to 500, 1 to 500)
-    assertWave(
-        wave(0 to off, 9 to 10, 1 to off - 1, 9 to 10, 2 to 500, 0 to 500),
-        fitted(input, input.timings.sum().toInt()))
-  }
-
-  /** The simulated on/off phone gives a true 0, which a real one gets too. */
-  @Test
-  fun aGivenZeroStaysOffHoweverShort() {
-    assertWave(wave(255 to 10, 0 to 10, 255 to 10), fitted(wave(255 to 10, 0 to 10, 255 to 10), 30))
+  fun silenceStaysAsItIsGiven() {
+    val short = wave(255 to 10, 0 to 10, 255 to 10, 1 to 10, 255 to 10)
+    assertWave(short, fitted(short, 50))
     assertWave(wave(255 to 10, 0 to 11), fitted(wave(255 to 10, 0 to 10), 21))
-  }
-
-  /** What the clip's length adds counts as silence too, so a repeat gets no gap of 1 ms. */
-  @Test
-  fun theMissingEndBelongsToTheSilenceBeforeIt() {
-    val off = Constants.motorOffFromMs
-    assertWave(wave(9 to 10, 0 to off.toLong()), fitted(wave(9 to 10, 1 to off - 1L), 10 + off))
-    assertWave(wave(9 to 10, 1 to 1), fitted(wave(9 to 10), 11))
   }
 
   @Test

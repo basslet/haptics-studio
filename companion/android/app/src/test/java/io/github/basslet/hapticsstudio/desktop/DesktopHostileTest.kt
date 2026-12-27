@@ -113,14 +113,18 @@ class DesktopHostileTest {
 
   @Test
   fun aRenderingLongerThanItsClipIsNotPlayed() {
+    fun answer(ms: Int) {
+      rig.emit("get_android", rendering(listOf(1), listOf(ms)))
+      rig.emit("get_android", rendering(listOf(1), listOf(ms)).put("emphasis", false))
+    }
     rig.connect("a")
     rig.emit("get_clip", reply("clip", "clipId" to "a"))
-    rig.emit("get_android", rendering(listOf(1), listOf(1001)))
-    rig.emit("get_android", reply("androidPlain", "clipId" to "a"))
-    assertNull(rig.clips["a"])
-    // Asked for again, as one that never came.
+    answer(1002)
+    rig.link.take()
+    // Asked for again, as one that never came. 1 ms more than the clip is the SDK's rounding.
     rig.advance(Timing.REPLY_MS)
-    rig.emit("get_android", rendering(listOf(1), listOf(1000)))
+    assertEquals(listOf("get_android a", "get_android a plain"), rig.link.take())
+    answer(1001)
     rig.answerSound("a", null)
     assertNotNull(rig.clips["a"])
   }
