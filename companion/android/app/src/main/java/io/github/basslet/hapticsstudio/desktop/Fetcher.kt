@@ -322,10 +322,11 @@ class Fetcher(
     var audio: Audio = Audio.Silent
     if (data != null && data.shape.lengthMs > 0) {
       if (isOlder) job.plain = job.waveform
-      // The player stops counting at the clip's length: a longer rendering could not be stopped.
-      val lengthMs = data.shape.lengthMs
-      if ((job.waveform?.timings?.sum() ?: 0) > lengthMs) job.waveform = null
-      if ((job.plain?.timings?.sum() ?: 0) > lengthMs) job.plain = null
+      // The player stops counting at the clip's length: a longer rendering could not be stopped. The
+      // SDK rounds in single precision, so its own can be 1 ms longer, which `fitted` cuts off.
+      val longestMs = data.shape.lengthMs + 1
+      if ((job.waveform?.timings?.sum() ?: 0) > longestMs) job.waveform = null
+      if ((job.plain?.timings?.sum() ?: 0) > longestMs) job.plain = null
       if (job.waveform == null || job.plain == null) return
       val isHeld = data.soundVersion != null && data.soundVersion == versions[id]
       if ((dropped[Sound(id, data.soundVersion)] ?: 0) >= Timing.TRIES) job.audio = Audio.Missing

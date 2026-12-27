@@ -66,6 +66,8 @@ internal fun cut(wave: AndroidWaveform, ms: Int): AndroidWaveform {
 }
 
 /** The strongest amplitude in each stretch of [widthMs]. */
+// shortcut: a silence of 80 ms that the SDK wrote as 0 can come out shorter here, and the hit after
+// it weaker; only in clips of more than MAX_STEPS steps. Raise it to 1 if that is ever felt.
 private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
   val out = mutableListOf<Step>()
   var amplitude = 0
