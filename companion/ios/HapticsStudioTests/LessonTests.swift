@@ -95,6 +95,64 @@ struct LessonTests {
     }
   }
 
+  private func shown(_ file: String) throws -> [String] {
+    let licence = try #require(Licence.all.first { $0.file == file })
+    return Licence.unwrapped(try licence.text()).split(separator: "\n").map(String.init)
+  }
+
+  @Test func noWordOfAnyLicenceChanges() throws {
+    for licence in Licence.all {
+      let text = try licence.text()
+      #expect(
+        Licence.unwrapped(text).split(whereSeparator: \.isWhitespace)
+          == text.split(whereSeparator: \.isWhitespace), "\(licence.file)")
+    }
+  }
+
+  @Test func aParagraphOfALicenceIsOneLine() throws {
+    let spots = [
+      ("LICENSE", "Permission is hereby", "following conditions:"),
+      ("LICENSE", "THE SOFTWARE IS", "SOFTWARE."),
+      ("starscream.txt", "      \"Legal Entity\"", "of such entity."),
+      ("starscream.txt", "      (a) You must", "this License; and"),
+      ("socket.io-client-swift.txt", "Permission is hereby", "following conditions:"),
+      ("OFL.txt", "The OFL allows", "or their derivatives."),
+      ("OFL.txt", "3) No Modified", "presented to the users."),
+      ("clips/LICENSE.txt", "Licensed under", "by/4.0/."),
+    ]
+    for (file, start, end) in spots {
+      #expect(try shown(file).contains { $0.hasPrefix(start) && $0.hasSuffix(end) }, "\(start)")
+    }
+  }
+
+  @Test func headingsListItemsAndCopyrightLinesStayOnTheirOwn() throws {
+    let own = [
+      "LICENSE": ["MIT License", "Copyright (c) Meta Platforms, Inc. and affiliates."],
+      "starscream.txt": [
+        "Apache License", "Version 2.0, January 2004", "http://www.apache.org/licenses/",
+        "Copyright (c) 2014-2023 Dalton Cherry.", "1. Definitions.",
+      ],
+      "socket.io-client-swift.txt": [
+        "Copyright (c) 2014-2015 Erik Little", "Starscream", "----------", "Apache License",
+      ],
+      "OFL.txt": [
+        "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007", "PREAMBLE", "DEFINITIONS",
+        "PERMISSION AND CONDITIONS",
+      ],
+      "clips/LICENSE.txt": [
+        "License for Meta XR Haptics Studio Haptic Packs",
+        "Copyright (c) 2015, Oculus VR, LLC. All rights reserved.",
+      ],
+    ]
+    for (file, lines) in own {
+      let there = try shown(file).map { $0.trimmingCharacters(in: .whitespaces) }
+      for line in lines { #expect(there.contains(line), "\(file): \(line)") }
+    }
+    for item in ["A. ", "B. ", "C. "] {
+      #expect(try shown("clips/LICENSE.txt").filter { $0.hasPrefix(item) }.count == 1)
+    }
+  }
+
   /// Every file the built app holds, but for the tests Xcode puts beside it.
   @Test func theBuiltAppNamesNoOtherPhonePlatform() throws {
     let bundle = Bundle.main.bundleURL

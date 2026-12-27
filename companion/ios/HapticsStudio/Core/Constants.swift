@@ -25,4 +25,6 @@ nonisolated enum Constants {
   static let minRangeWidthPercent = 10.0
   /// "Full or nothing" switches to full at this strength.
   static let fullStrengthFrom = 0.02
+  /// A strength, 0 to 1: anything below it is silent.
+  static let silentBelow = 1.0 / 255
 }

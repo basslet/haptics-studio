@@ -51,14 +51,10 @@ nonisolated enum RingDrawing {
       context.stroke(
         path, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
-    for (index, bar) in ring.bars.enumerated() {
-      guard index % style.group == 0 else { continue }
-      guard var bar else {
+    for index in stride(from: 0, to: ring.bars.count, by: style.group) {
+      guard let bar = ring.stroke(from: index, group: style.group) else {
         line(index, inner, inner + 1, Color(white: 0.365), width * 0.7)
         continue
-      }
-      for next in ring.bars[index..<min(index + style.group, ring.bars.count)] {
-        bar.height = max(bar.height, next?.height ?? 0)
       }
       let isLit = lit?[index] ?? false
       let colour = Colors.hues[bar.hue].color.opacity(lit == nil || isLit ? 1 : 0.28)

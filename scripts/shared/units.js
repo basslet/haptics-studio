@@ -10,6 +10,7 @@
 
 const BARS = 72;
 const FULL = 0.02; // "full or nothing" switches here
+const SILENT_BELOW = 1 / 255; // a height below this draws the small grey dot
 
 const toMs = (seconds) => seconds * 1000;
 
@@ -98,7 +99,18 @@ function ring({lengthMs, amplitude, frequency, emphasis}, mode, elapsedMs) {
     const hue = Math.min(5, Math.floor(valueAt(frequency, (from + to) / 2) * 6));
     return [height, hue, litAt(from, turn, mode, elapsedMs)];
   });
-  return {bars, dots: dotsOf(emphasis, lengthMs, count)};
+  return {bars, dots: dotsOf(emphasis, lengthMs, count), strokes: strokesOf(bars)};
+}
+
+// What one stroke stands for, where it draws each bar and where it draws two.
+function strokesOf(bars) {
+  const stroke = (group) => {
+    const sounding = group.filter((bar) => bar && bar[0] >= SILENT_BELOW);
+    return sounding.length ? [Math.max(...sounding.map((bar) => bar[0])), sounding[0][1]] : null;
+  };
+  const by = (size) =>
+    Array.from({length: bars.length / size}, (_, i) => stroke(bars.slice(i * size, (i + 1) * size)));
+  return {1: by(1), 2: by(2)};
 }
 
 // At most one dot in three bars, the strongest; the earlier one on a tie.
@@ -183,4 +195,4 @@ function simplerShape(input, settings) {
   return {lengthMs, amplitude, frequency, emphasis};
 }
 
-module.exports = {shape, ring, valueAt, effective, limit, strengthLimit, rangeLimit, simplerShape, FULL};
+module.exports = {shape, ring, strokesOf, valueAt, effective, limit, strengthLimit, rangeLimit, simplerShape, FULL};

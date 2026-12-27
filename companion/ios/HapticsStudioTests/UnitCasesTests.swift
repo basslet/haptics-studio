@@ -43,7 +43,15 @@ struct UnitCasesTests {
           return [bar.height, bar.hue, lit] as [Any]
         },
         "dots": ring.dots.map { [$0.bar, $0.strength] as [Any] },
+        "strokes": Dictionary(uniqueKeysWithValues: [1, 2].map { ("\($0)", strokes(ring, $0)) }),
       ]
+    }
+  }
+
+  private func strokes(_ ring: Ring, _ group: Int) -> [Any] {
+    stride(from: 0, to: ring.bars.count, by: group).map { from -> Any in
+      guard let bar = ring.stroke(from: from, group: group) else { return NSNull() }
+      return [bar.height, bar.hue] as [Any]
     }
   }
 

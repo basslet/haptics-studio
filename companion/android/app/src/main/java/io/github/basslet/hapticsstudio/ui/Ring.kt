@@ -107,12 +107,11 @@ fun DrawScope.ring(ring: Ring, lit: List<Boolean>?, style: RingStyle) {
   fun shade(colour: Color, bar: Int) =
       if (lit == null || lit[bar]) colour else colour.copy(alpha = DARK)
   for (i in ring.bars.indices step style.group) {
-    val bar = ring.bars[i]
+    val bar = ring.stroke(i, style.group)
     if (bar == null) {
       line(i, inner, inner + 1, NoFrequency, width * 0.7f)
     } else {
-      val height = ring.bars.drop(i).take(style.group).maxOf { it?.height ?: 0.0 }
-      val end = inner + stub + side * style.bar * height.toFloat()
+      val end = inner + stub + side * style.bar * bar.height.toFloat()
       line(i, inner, end, shade(Hues[bar.hue], i), if (lit?.get(i) == true) width * 1.6f else width)
     }
   }

@@ -136,9 +136,16 @@ struct LessonBars: View {
     let width = gap * 0.55
     for index in 0..<Self.count {
       let at = index * (Constants.barCount - 1) / (Self.count - 1)
-      guard let bar = ring.bars[at] else { continue }
       let x = gap * (CGFloat(index) + 0.5)
       var path = Path()
+      guard let bar = ring.stroke(from: at, group: 1) else {
+        path.move(to: CGPoint(x: x, y: size.height - width / 2))
+        path.addLine(to: CGPoint(x: x, y: size.height - width / 2 - 1))
+        context.stroke(
+          path, with: .color(Color(white: 0.365)),
+          style: StrokeStyle(lineWidth: width * 0.7, lineCap: .round))
+        continue
+      }
       path.move(to: CGPoint(x: x, y: size.height - width / 2))
       path.addLine(
         to: CGPoint(x: x, y: size.height - width / 2 - (size.height - width) * bar.height))

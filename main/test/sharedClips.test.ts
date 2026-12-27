@@ -122,8 +122,8 @@ describe('companion/shared', () => {
       close(c.case, shape(c.haptic, c.trimAt), c.shape);
     }
     for (const c of readJson('expected/Ring.json')) {
-      const {bars, dots} = c;
-      close(c.case, ring(c.shape, c.mode, c.elapsedMs), {bars, dots});
+      const {bars, dots, strokes} = c;
+      close(c.case, ring(c.shape, c.mode, c.elapsedMs), {bars, dots, strokes});
     }
     for (const c of readJson('expected/Simpler.json')) {
       const reference = simpler[c.kind as keyof typeof simpler];

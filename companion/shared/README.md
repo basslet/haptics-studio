@@ -62,7 +62,7 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 
 ## Ring
 
-In: `shape`, `mode` (`oneshot`, `hold`, `loop`, `scroll`), `elapsedMs` since the start or `null`. Out: `bars` and `dots`.
+In: `shape`, `mode` (`oneshot`, `hold`, `loop`, `scroll`), `elapsedMs` since the start or `null`. Out: `bars`, `dots` and `strokes`.
 
 - `bars` and `dots` depend on `shape` and `mode` alone: an app works them out once, `Ring(shape, mode)`, and asks `lit(elapsedMs)` for each frame.
 - `bars` has 72 entries: `[height, hue, lit]`, or `null` for "after the end".
@@ -73,6 +73,8 @@ In: `shape`, `mode` (`oneshot`, `hold`, `loop`, `scroll`), `elapsedMs` since the
 - `hue` is `floor(6 * frequency)` at the middle of that time, at most 5.
 - A bar is **passed** when the playhead reaches its start: at `start`, and in Loop again at `start + k * lengthMs`.
 - `lit`: with `elapsedMs` at `null`, never. Else the bar has been passed, and either the turn it was last passed in is still running or less than 300 ms have gone by since. In One-shot, Hold and Scroll the one turn runs while `elapsedMs < lengthMs`. Keep passing `elapsedMs` until `lengthMs + 300`.
+- A bar with a height below 1/255 is **silent**. It keeps its entry in `bars`.
+- A stroke draws `group` bars, from the first on: each one in a large ring (`group` 1), two in a small one (`group` 2). It takes the height of the strongest of them and the hue of the first that is not silent, and it is `null`, the small grey dot, where all of them are silent or after the end. `strokes` holds `"1"`, 72 entries, and `"2"`, 36, each `[height, hue]` or `null`. A dot keeps its place above a silent bar.
 - `dots` are `[bar, strength]`, in the order of the bars. An emphasis point sits on bar `floor(ms / lengthMs * n)`, at most `n - 1`. Of the points on bars `3k` to `3k + 2` only the strongest stays, the earliest of equals.
 
 ## Dial

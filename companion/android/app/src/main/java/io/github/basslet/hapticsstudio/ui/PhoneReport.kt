@@ -9,6 +9,7 @@ package io.github.basslet.hapticsstudio.ui
 
 import io.github.basslet.hapticsstudio.R
 import java.util.Locale
+import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /** The system's answers of `areEffectsSupported`; any other is "no". */
@@ -35,6 +36,14 @@ data class Output(
     val strongestG: Float,
     val curve: List<Pair<Int, Float>>,
 )
+
+/** Where [hz] stands from [from] to [to], 0 to 1, on a logarithmic axis. */
+fun logPosition(hz: Int, from: Int, to: Int): Float {
+  // There is no logarithm of 0 or less.
+  val low = from.coerceAtLeast(1)
+  val across = ln(to.coerceAtLeast(low + 1).toFloat() / low)
+  return (ln(hz.coerceAtLeast(low).toFloat() / low) / across).coerceIn(0f, 1f)
+}
 
 data class Fact(val name: Int, val value: String)
 
