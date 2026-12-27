@@ -9,10 +9,10 @@ const { navBlock } = require('./doc_nav');
 
 // Written by hand, so a generator bug cannot pass by agreeing with itself.
 test('marks the page or its nearest section README, links within the repository relative and the others on main', () => {
-  const ios = navBlock('1 Design Guidelines/Apple iOS/README.md', 'haptics-studio-examples');
+  const ios = navBlock('1 Design Guidelines/Apple iOS/README.md', 'haptics-skills');
   assert.match(
     ios,
-    /^\| \*\*Haptics Studio Examples\*\* \| \[Overview\]\(\.\.\/\.\.\/README\.md\) · \*\*▸ Guidelines\*\* · \[Examples\]\(\.\.\/\.\.\/2%20Design%20Examples\/README\.md\) · \[Code\]\(\.\.\/\.\.\/3%20Integration%20%26%20Code%20Snippets\/README\.md\) · /m,
+    /^\| \*\*Haptics Skills\*\* \| \[Overview\]\(\.\.\/\.\.\/README\.md\) · \*\*▸ Guidelines\*\* · \[Examples\]\(\.\.\/\.\.\/2%20Design%20Examples\/README\.md\) · \[Code\]\(\.\.\/\.\.\/3%20Integration%20%26%20Code%20Snippets\/README\.md\) · /m,
   );
   assert.match(
     ios,
@@ -49,10 +49,10 @@ test('--compare names a shared file whose copy on main differs, and stops at one
     return spawnSync('node', [path.join(__dirname, 'doc_nav.js'), '--compare'], { encoding: 'utf8', env });
   };
   const differs = run(['  *haptics-sdk/*doc_nav.js) echo old ;;']);
-  const unreadable = run(["  *haptics-studio-examples/*) echo 'HTTP 404' >&2; exit 1 ;;"]);
+  const unreadable = run(["  *haptics-skills/*) echo 'HTTP 404' >&2; exit 1 ;;"]);
   fs.rmSync(dir, { recursive: true, force: true });
   assert.strictEqual(differs.status, 1);
   assert.strictEqual(differs.stderr, 'haptics-sdk: scripts/doc_nav.js on main differs\n');
   assert.strictEqual(unreadable.status, 1);
-  assert.match(unreadable.stderr, /^haptics-studio-examples: scripts\/doc_nav\.js on main cannot be read: HTTP 404$/m);
+  assert.match(unreadable.stderr, /^haptics-skills: scripts\/doc_nav\.js on main cannot be read: HTTP 404$/m);
 });
