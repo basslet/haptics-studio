@@ -167,18 +167,24 @@ class VibrationTest {
     assertTrue(line, line.has("repeat=0"))
   }
 
+  /** Each hit cuts the one before, and a close hit of a waveform arrives with its first steps only. */
   @Test
   fun inScrollEachHitCutsTheOneBefore() {
     val lines =
-        play(Mode.SCROLL, 2) { send ->
+        play(Mode.SCROLL, 3) { send ->
           send(PlayEvent.Press())
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
+          // The first waits for its sound. The last comes 300 ms after the second, so it is cut: any
+          // closer, and Rain, which starts softly, would play whole.
+          repeat(3) {
+            send(PlayEvent.Turn(30.0))
+            Thread.sleep(300)
+          }
           send(PlayEvent.Release())
         }
-    for (line in lines) assertTrue(line, line.has("cancelled"))
+    val whole = lines.maxBy { it.length }
+    assertTrue(whole, whole.has("cancelled"))
+    val cut = lines.minBy { it.length }
+    assertEquals(cut, !SystemMotor(Device.context).hasFrequency, cut.length < whole.length / 2)
   }
 
   @Test
