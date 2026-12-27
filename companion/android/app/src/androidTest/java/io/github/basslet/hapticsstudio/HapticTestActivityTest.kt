@@ -9,6 +9,7 @@ package io.github.basslet.hapticsstudio
 
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import androidx.test.core.app.ActivityScenario
 import io.github.basslet.hapticsstudio.playback.Device
 import io.github.basslet.hapticsstudio.ui.Ui
@@ -24,23 +25,27 @@ class HapticTestActivityTest {
     Log.i("HapticTest", "test $start")
     ActivityScenario.launch(HapticTestActivity::class.java).use {
       Device.until("the buttons") { Ui.nodes(hidden = true).any { it.isClickable } }
-      for (node in Ui.nodes(hidden = true).filter { it.isClickable }) {
-        node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        Thread.sleep(300)
-      }
-      // The loop switched the stop off after the hits.
+      press("200")
+      press("Stop before each hit")
       press("200")
       press("Kick")
-      if (says(Way.ENVELOPE.label)) {
+      if (named(Way.ENVELOPE.label) != null) {
         press(Way.ENVELOPE.label)
         press("Once")
         forced = listOf("Envelope: an envelope")
       }
+      // What is out of view is not in the tree.
+      do {
+        for (node in Ui.nodes(hidden = true).filter { it.isClickable }) click(node)
+        val more = Ui.nodes().firstOrNull { AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
+        more?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        Thread.sleep(500)
+      } while (more != null)
     }
     val log = Device.shell("logcat -d -v raw -s HapticTest").substringAfter("test $start")
     for (line in
         listOf("once", "in a loop") +
-            HapticBench.PERIODS_MS.map { "hits every $it ms" } +
+            HapticBench.PERIODS_MS.map { "hits every $it ms, " } +
             HapticBench.GAPS_MS.flatMap { listOf("$it ms at 0", "$it ms at 1") } +
             HapticBench.PERIODS_MS.map { "hits every $it ms as the ring, " } +
             forced +
@@ -54,11 +59,13 @@ class HapticTestActivityTest {
   private fun named(text: String) =
       Ui.nodes(hidden = true).firstOrNull { it.text?.toString() == text }
 
-  private fun says(text: String) = named(text) != null
-
   private fun press(text: String) {
     var node = named(text)!!
     while (!node.isClickable) node = node.parent
+    click(node)
+  }
+
+  private fun click(node: AccessibilityNodeInfo) {
     node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     Thread.sleep(300)
   }
