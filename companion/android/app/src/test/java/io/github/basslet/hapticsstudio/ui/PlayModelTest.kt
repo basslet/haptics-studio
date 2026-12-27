@@ -295,7 +295,7 @@ class PlayModelTest {
     table.rig.advance(40)
     table.model.turn(1.0, 1)
     assertEquals(
-        listOf("motor stop a", "sound stop a.wav", "motor play a first 35", "sound play a.wav"),
+        listOf("motor stop a", "sound stop a.wav", "motor play a first 30", "sound play a.wav"),
         table.rig.take())
   }
 
@@ -326,7 +326,7 @@ class PlayModelTest {
     table.rig.advance(100)
     table.model.adjust(-1)
     assertEquals(90.0, table.model.gripDeg, 0.0)
-    assertTrue("motor play a first 35" in table.rig.take())
+    assertTrue("motor play a first 30" in table.rig.take())
     // A finger that comes down takes over.
     table.press()
     table.model.turn(30.0, 1)

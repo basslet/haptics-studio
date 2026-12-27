@@ -56,11 +56,11 @@ class CloseHitsTest {
   fun aHitVeryCloseKeepsItsShortestPart() = assertEquals(30, cutAfter(80))
 
   @Test
-  fun aCloseHitLosesTheTimeTheMotorIsBusy() = assertEquals(35, cutAfter(100))
+  fun aCloseHitLosesTheTimeTheMotorIsBusy() = assertEquals(55, cutAfter(150))
 
   /** 500 ms from hit to hit is the slow end of Scroll. */
   @Test
-  fun upToTheSlowEndOfScrollAHitIsCut() = assertEquals(435, cutAfter(500))
+  fun upToTheSlowEndOfScrollAHitIsCut() = assertEquals(405, cutAfter(500))
 
   @Test
   fun aLaterHitPlaysWhole() = assertNull(cutAfter(501))
@@ -72,7 +72,7 @@ class CloseHitsTest {
     step(1040)
     logic.on(PlayEvent.Turn(1.0), 1150)
 
-    assertEquals(85, logic.hapticsCutMs)
+    assertEquals(55, logic.hapticsCutMs)
   }
 
   @Test

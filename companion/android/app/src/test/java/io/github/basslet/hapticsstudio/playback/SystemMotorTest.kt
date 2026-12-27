@@ -53,20 +53,20 @@ class SystemMotorTest {
   /** Once, nothing follows the last hit; repeated, the silence belongs to the clip. */
   @Test
   fun onlyALoopPlaysTheSilenceAtTheEnd() {
-    val hit = AndroidWaveform(intArrayOf(90, 1), longArrayOf(10, 40))
-    val fading = pwle(Triple(1f, 0.5f, 10), Triple(0.0002f, 0.5f, 10), Triple(0f, 0.5f, 30))
+    val hit = AndroidWaveform(intArrayOf(90, 1), longArrayOf(10, 90))
+    val fading = pwle(Triple(1f, 0.5f, 10), Triple(0.0002f, 0.5f, 10), Triple(0f, 0.5f, 80))
     for (given in listOf(null, limits)) {
       val voice =
-          motor(vibrator = true, amplitudeControl = true, given).prepare(hit, fading, 50)!!
+          motor(vibrator = true, amplitudeControl = true, given).prepare(hit, fading, 100)!!
       voice.play(repeats = false)
       voice.play(repeats = true)
     }
     assertEquals(
         listOf(
             "[90] [10] repeat -1",
-            "[90, 0] [10, 40] repeat 0",
+            "[90, 0] [10, 90] repeat 0",
             "envelope [1.0@10, 0.0@10] repeats false",
-            "envelope [1.0@10, 0.0@10, 0.0@30] repeats true",
+            "envelope [1.0@10, 0.0@10, 0.0@80] repeats true",
         ),
         calls)
   }
@@ -103,7 +103,7 @@ class SystemMotorTest {
     motor.prepare(half, null, 60)!!.play(repeats = false, firstMs = 30)
     assertEquals(
         listOf(
-            "[0, 200] [40, 20] repeat -1",
+            "[1, 200] [40, 20] repeat -1",
             "[99, 200] [40, 20] repeat -1",
             "[100] [30] repeat -1",
         ),

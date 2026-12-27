@@ -27,16 +27,18 @@ object Constants {
    */
   const val minWaveformHitGapMs = 80
   /**
-   * How long the motor stays busy after a waveform ends or is cut off, on a Pixel 9 and a Pixel 10.
-   * A waveform sent in that time loses its first steps.
+   * How long before the next hit a cut hit ends. A Pixel 9's motor stays busy for 80 to 95 ms after
+   * the last step of a waveform that ends by itself, as a cut hit does; after one that is cut off, for
+   * about 65 ms. A waveform sent in that time starts late, at the step that is due by then, so a click
+   * loses its force.
    */
-  const val motorBusyMs = 65
+  const val motorBusyMs = 95
   /** A cut hit keeps at least this much: the strong part of a click is its first 30 ms. */
   const val shortestHitMs = 30
   /**
    * The longest time after the last hit at which a hit is still cut: the slow end of Scroll, 10
-   * turns a minute. A longer clip is still playing then and keeps the motor busy. A finger that
-   * moves on slower than that gets the clip to its end.
+   * turns a minute. A longer clip is still playing then and keeps the motor busy. For a finger that
+   * moves on slower than that nothing is cut: a hit plays until the next one stops it.
    */
   const val longestCutGapMs = 500
   /**
@@ -52,8 +54,8 @@ object Constants {
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
   /**
-   * The shortest point of an envelope. What a phone reports as its shortest is a recommendation: a
-   * Pixel 10 reports 20 ms and plays points of 1 ms whole.
+   * The shortest point of an envelope, also where the phone reports a longer one: a Pixel 10 reports
+   * 20 ms and plays points of 1 ms whole. No other phone was tried.
    */
   const val shortestEnvelopePointMs = 1L
   /**
@@ -65,8 +67,11 @@ object Constants {
    * `getFrequencyRange` returns `null`, and the phone plays waveforms.
    */
   const val sharpnessRangeG = 0.5f
-  /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
-  const val motorOffFromMs = 15
+  /**
+   * A silence of at least this length turns the motor off; a shorter one leaves it at 1 of 255. Off,
+   * the motor stays busy for about 65 ms, in which the start of the next hit is lost (#147, #149).
+   */
+  const val motorOffFromMs = 80
   /** A strength, 0 to 1: anything below it is silent. */
   const val silentBelow = 1.0 / 255
 }
