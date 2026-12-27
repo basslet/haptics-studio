@@ -39,6 +39,8 @@ In the two runs with "as soon as possible", the first gap was up to 27 ms longer
 
 **Felt:** with the 5 ms block every way played correctly, haptics and sound. With the 21 ms block there were hiccups and lost hits.
 
+With that one line in the normal app and nothing else changed, turning the ring fast "works perfectly".
+
 **What follows:**
 
 - One line fixes it. A player that never stops is not needed, and with 21 ms blocks it does not help enough.
