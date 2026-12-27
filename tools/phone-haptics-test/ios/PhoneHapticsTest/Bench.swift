@@ -58,6 +58,14 @@ final class Bench {
     status = "Stopped"
   }
 
+  /// Ends the run: a screen that says "Done" would pass for a run that played. The run that was
+  /// cancelled must not end the one after it.
+  private func noSound() {
+    if Task.isCancelled { return }
+    stop()
+    status = "No sound, see the log"
+  }
+
   /// The motor alone: 20 hits, `periodMs` apart.
   func motorAlone(_ clip: Clip, every periodMs: Int, stopsBefore: Bool, players: Int) {
     start { [self] in
@@ -90,7 +98,7 @@ final class Bench {
   private func hits(
     _ clip: Clip, _ way: Way, _ block: Block, _ periodMs: Int, stopsBefore: Bool, players: Int
   ) async {
-    guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return }
+    guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return noSound() }
     motor.prepare(clip, players: players)
     status = "\(way.rawValue), \(block.rawValue) block, \(periodMs) ms"
     log(
@@ -114,7 +122,7 @@ final class Bench {
   /// One hit a second with its sound at an exact time; the motor starts as `start` says.
   func inStep(_ clip: Clip, _ motorStart: MotorStart, block: Block) {
     start { [self] in
-      guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return }
+      guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return noSound() }
       motor.prepare(clip, players: 1)
       // A sound that comes late or cut would spoil the judgement of what is in step.
       let lead = speaker.lead(blocks: 2)
@@ -136,7 +144,8 @@ final class Bench {
         if wait == 0 { return motor.hit(stopsBefore: false) }
         Task {
           try? await ContinuousClock().sleep(until: due, tolerance: .zero)
-          motor.hit(stopsBefore: false)
+          // Stop does not reach this task.
+          if run?.isCancelled == false { motor.hit(stopsBefore: false) }
         }
       }
       try? await Task.sleep(for: .milliseconds(500))
