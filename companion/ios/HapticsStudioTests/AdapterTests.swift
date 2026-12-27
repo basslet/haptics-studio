@@ -393,7 +393,7 @@ struct ClipLibraryTests {
       ])
     #expect(library.lessons.first?.id == "strong")
     #expect(library.lessons.last?.id == "oar")
-    #expect(library.lessons.count == 11)
+    #expect(library.lessons.count == 12)
     for clip in library.demos + library.lessons {
       #expect(clip.shape.lengthMs > 0, "\(clip.name)")
       #expect(clip.ahap != nil && clip.withoutEmphasis != nil, "\(clip.name)")

@@ -2,7 +2,7 @@
 | :--- | :--- |
 | **Haptics Studio** | [Overview](../../README.md) · [Design & Integration](../design-and-integration/README.md) · [Source Code](../building.md) · [Architecture](../architecture.md) |
 | **Haptics SDK** | [Overview](https://github.com/basslet/haptics-sdk) · [Getting Started](https://github.com/basslet/haptics-sdk/blob/main/docs/getting-started.md) · [Documentation](https://github.com/basslet/haptics-sdk/blob/main/docs/README.md) |
-| **Haptics Studio Examples** | [Overview](https://github.com/basslet/haptics-studio-examples) · [Guidelines](https://github.com/basslet/haptics-studio-examples/blob/main/1%20Design%20Guidelines/README.md) · [Examples](https://github.com/basslet/haptics-studio-examples/blob/main/2%20Design%20Examples/README.md) · [Code](https://github.com/basslet/haptics-studio-examples/blob/main/3%20Integration%20%26%20Code%20Snippets/README.md) · [Knowledge](https://github.com/basslet/haptics-studio-examples/blob/main/4%20Knowledge%20Base/README.md) · [Skills](https://github.com/basslet/haptics-studio-examples/blob/main/5%20Skills/README.md) |
+| **Haptics Skills** | [Overview](https://github.com/basslet/haptics-skills) · [Guidelines](https://github.com/basslet/haptics-skills/blob/main/1%20Design%20Guidelines/README.md) · [Examples](https://github.com/basslet/haptics-skills/blob/main/2%20Design%20Examples/README.md) · [Code](https://github.com/basslet/haptics-skills/blob/main/3%20Integration%20%26%20Code%20Snippets/README.md) · [Knowledge](https://github.com/basslet/haptics-skills/blob/main/4%20Knowledge%20Base/README.md) · [Skills](https://github.com/basslet/haptics-skills/blob/main/5%20Skills/README.md) |
 | **General** | [Code of Conduct](../../CODE_OF_CONDUCT.md) · [Contributing](../../CONTRIBUTING.md) · [License](../../LICENSE) · [Security](../../SECURITY.md) |
 
 # Mobile App Design
@@ -86,7 +86,7 @@ These start values are guesses until they are compared with real phones ([#108](
 
 ### Learn
 
-Three short lessons follow the desktop's tutorials, in their order, with their words and their clips, so both teach the same thing with the same feel (decided 2026-12-25).
+Three short lessons follow the desktop's tutorials, in their order, with their words and their clips, so both teach the same thing with the same feel (decided 2026-12-25). Frequency has a third example that no tutorial has, Sweep: steps between low and high, then a glide from one to the other and back.
 
 | Lesson | Follows the desktop's tutorial | Steps |
 | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ Three short lessons follow the desktop's tutorials, in their order, with their w
 | Design tips | Design Tips for Audio | Four of its clips, each with what it should feel like and one tip: a button, a step in snow, an old wooden box, an oar in the water |
 | Make your own | The three tutorials about the editor | One screen: start from a sound or draw a clip by hand, on the desktop, and where to download it |
 
-- **Every step is played, not only read.** One or two buttons, one idea, and at most four lines of text.
+- **Every step is played, not only read.** One to three buttons, one idea, and at most four lines of text.
 - **The lessons teach the ring as well:** a longer bar is stronger, blue is low, pink is high, a dot is an emphasis point.
 - **How to use the editor stays on the desktop.** A tutorial opened there reaches a paired phone like any other project, so its clips can be felt while its text is read on the computer.
 - **Where a phone cannot show the difference,** for example Low and High on a motor with one frequency, the step says so.

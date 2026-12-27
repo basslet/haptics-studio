@@ -26,7 +26,7 @@ class LessonsTest {
             listOf("kick"),
             listOf("strong", "subtle"),
             listOf("constant", "changing"),
-            listOf("low", "high"),
+            listOf("low", "high", "sweep"),
             listOf("three_clicks")),
         Lesson.BASICS.steps.map { it.clips })
     assertEquals(

@@ -156,7 +156,7 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
     } else {
       BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
         // The bars give way to the height, the buttons only to the width.
-        val diameter = minOf(PAIR_DIAMETER, maxWidth / 2 - 4.dp)
+        val diameter = minOf(PAIR_DIAMETER, maxWidth / clips.size - 4.dp)
         val bars = (maxHeight - diameter - PAIR_GAP).coerceIn(SMALLEST_BARS, LARGEST_BARS)
         Row(Modifier.fillMaxWidth()) {
         for (clip in clips) {
@@ -165,7 +165,8 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
               Arrangement.spacedBy(PAIR_GAP),
               Alignment.CenterHorizontally,
           ) {
-            LessonBars(model, clip, Modifier.widthIn(max = 152.dp).fillMaxWidth().height(bars))
+            // The margin keeps the bars of neighbours apart.
+            LessonBars(model, clip, Modifier.padding(horizontal = 8.dp).widthIn(max = 152.dp).fillMaxWidth().height(bars))
             LessonButton(model, clip, diameter, "play.${clip.id}")
           }
         }

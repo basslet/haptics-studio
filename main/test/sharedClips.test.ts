@@ -107,6 +107,37 @@ describe('companion/shared', () => {
     expect(bars[3][0]).toBeCloseTo(0.849767, 6);
   });
 
+  it('has the sweep as steps, a silence and a glide', () => {
+    const {lengthMs, amplitude, frequency} = shape(
+      readJson('clips/sweep.json').haptic,
+    );
+    expect(lengthMs).toBe(5000);
+    // low, high, low, high, low of 0.4 s, each change in 10 ms; up and down
+    expect(frequency).toEqual([
+      [0, 0],
+      [400, 0],
+      [410, 1],
+      [800, 1],
+      [810, 0],
+      [1200, 0],
+      [1210, 1],
+      [1600, 1],
+      [1610, 0],
+      [2000, 0],
+      [2200, 0],
+      [3600, 1],
+      [5000, 0],
+    ]);
+    expect(amplitude).toEqual([
+      [0, 1],
+      [2000, 1],
+      [2000, 0],
+      [2200, 0],
+      [2200, 1],
+      [5000, 1],
+    ]);
+  });
+
   it('agrees with the reference on every case of Shape, Ring and Simpler', () => {
     const simpler = {
       shape: simplerShape,

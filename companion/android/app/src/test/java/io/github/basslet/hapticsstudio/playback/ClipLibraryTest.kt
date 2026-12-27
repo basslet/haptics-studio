@@ -35,7 +35,7 @@ class ClipLibraryTest {
 
   @Test
   fun lessonClipsAreThere() {
-    assertEquals(11, library.lessons.size)
+    assertEquals(12, library.lessons.size)
     assertEquals(null, library.lessons.first { it.id == "strong" }.sound)
     assertEquals("clips/snow_step.wav", library.lessons.first { it.id == "snow" }.sound!!.path)
   }

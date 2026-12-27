@@ -190,16 +190,31 @@ class LearnTest {
         }
       }
 
+  @Test
+  fun threeButtonsStandInOneRowOnANarrowPhoneWithLargeText() =
+      atSize(320, 1100, 2f) {
+        Ui.play {
+          step(4)
+          val buttons = listOf("low", "high", "sweep").map { Ui.bounds("play.$it") }
+          for (button in buttons) assertEquals("$button", button.width(), button.height())
+          assertEquals("$buttons", 1, buttons.map { it.top }.toSet().size)
+          assertTrue("$buttons", buttons.zipWithNext().all { (one, next) -> one.right < next.left })
+        }
+      }
+
   /** A caption is in no tree a test reads: a word that broke shows as a second line of letters. */
   @Test
   fun aWordOnAButtonShrinksAndDoesNotBreak() =
       atSize(320, 1100, 2f) {
         Ui.play {
           step(3)
-          Thread.sleep(1000)
-          val picture = Ui.screen()
-          for (tag in listOf("play.constant", "play.changing")) {
-            assertEquals(tag, 1, linesOfLetters(picture, Ui.bounds(tag)))
+          for (clips in listOf(listOf("constant", "changing"), listOf("low", "high", "sweep"))) {
+            Thread.sleep(1000)
+            val picture = Ui.screen()
+            for (clip in clips) {
+              assertEquals(clip, 1, linesOfLetters(picture, Ui.bounds("play.$clip")))
+            }
+            Ui.activate("next")
           }
         }
       }
@@ -281,9 +296,9 @@ class LearnTest {
   fun aPhoneThatPlaysNoFrequencySaysSoWhereAStepIsAboutIt() =
       Ui.play("noFrequency" to true) {
         step(3)
-        assertTrue(!Ui.says("The app plays no frequency on this phone: the two feel alike."))
+        assertTrue(!Ui.says("The app plays no frequency on this phone, so these feel alike."))
         Ui.activate("next")
-        says("The app plays no frequency on this phone: the two feel alike.")
+        says("The app plays no frequency on this phone, so these feel alike.")
       }
 
   @Test

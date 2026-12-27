@@ -52,13 +52,11 @@ struct LessonScreen: View {
   }
 
   private var card: some View {
-    let pair = step.clips.count > 1
-    let height: CGFloat = pair ? 220 : 200
+    let several = step.clips.count > 1
+    let height: CGFloat = several ? 220 : 200
     return Group {
-      if pair {
-        HStack(spacing: 0) {
-          ForEach(step.clips, id: \.self) { button($0).frame(maxWidth: .infinity) }
-        }
+      if several {
+        row
       } else if let id = step.clips.first {
         ring(id)
       }
@@ -66,6 +64,16 @@ struct LessonScreen: View {
     .padding(8)
     .frame(maxWidth: .infinity, minHeight: height, idealHeight: height, maxHeight: 364)
     .background(Colors.card.color, in: RoundedRectangle(cornerRadius: 20))
+  }
+
+  private var row: some View {
+    GeometryReader { area in
+      let diameter = PlayButton.diameter(of: step.clips.count, in: area.size.width)
+      HStack(spacing: 0) {
+        ForEach(step.clips, id: \.self) { button($0, diameter).frame(maxWidth: .infinity) }
+      }
+      .frame(width: area.size.width, height: area.size.height)
+    }
   }
 
   private func ring(_ id: String) -> some View {
@@ -81,15 +89,17 @@ struct LessonScreen: View {
     }
   }
 
-  /// Two to compare, each with its bars.
-  private func button(_ id: String) -> some View {
+  /// One of those to compare, with its bars.
+  private func button(_ id: String, _ diameter: CGFloat) -> some View {
     VStack(spacing: 20) {
       if let clip = model.library.first(where: { $0.id == id }) {
         LessonBars(model: model, clip: clip)
           .frame(maxWidth: 152, minHeight: 56, idealHeight: 56, maxHeight: 104)
+          // The margin keeps the bars of neighbours apart.
+          .padding(.horizontal, 8)
       }
       PlayButton(
-        model: model, voice: .lesson, diameter: PlayButton.pairDiameter, caption: name(id),
+        model: model, voice: .lesson, diameter: diameter, caption: name(id),
         clipID: id)
     }
   }
