@@ -53,13 +53,7 @@ A debug build takes these launch arguments, so that a picture of a state is the 
 
 A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
 
-With the launch argument `-hapticTest YES`, a debug build shows one screen in place of the app, for finding out on a phone why something is not felt: 20 hits of a clip, 200 to 50 ms apart by a timer, either as a turn of the ring plays them, with sound, or on the motor alone, with or without the stop before each start and on one to three players in turn; and 20 hits far enough apart for a recording. It writes every start, the audio session's `outputLatency` and its `ioBufferDuration` to the log. On a phone that is paired with the Mac, also over Wi-Fi:
-
-```bash
-xcrun devicectl device process launch --console --terminate-existing --device '<name>' \
-  --environment-variables '{"OS_ACTIVITY_DT_MODE": "enable"}' \
-  io.github.basslet.hapticsstudio.companion -- -hapticTest YES
-```
+What the motor and the sound of a phone do is measured with the [standalone test apps](../../tools/phone-haptics-test/README.md).
 
 A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
 
