@@ -5,7 +5,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {TERMS_ACCEPTED} from '../../shared';
 import MainApplication from '../src/application';
 import Configs from '../src/common/configs';
 import * as utils from '../src/common/utils';
@@ -19,6 +18,7 @@ function menusOfAFreshInstallation(onWindows: boolean): string[] {
   return menu?.items.map(item => item.label) ?? [];
 }
 
+// Nobody is asked to accept terms. The window's half is in frontend/src/state/app/slice.test.ts.
 describe('the terms', () => {
   it.each([
     ['macOS', false, ['Haptics Studio', 'File', 'Edit', 'Window', 'Help']],
@@ -29,11 +29,4 @@ describe('the terms', () => {
       expect(menusOfAFreshInstallation(onWindows)).toEqual(labels);
     },
   );
-
-  // The window's half is in frontend/src/state/app/slice.test.ts.
-  it('are accepted for the menu exactly when they are for the window', () => {
-    expect(menusOfAFreshInstallation(false).includes('Edit')).toBe(
-      TERMS_ACCEPTED,
-    );
-  });
 });

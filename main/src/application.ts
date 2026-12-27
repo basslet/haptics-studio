@@ -361,11 +361,6 @@ export default class MainApplication {
         this.mainWindow.focus();
       }
 
-      // Send terms and conditions
-      this.sendToUI('terms_and_conditions', {
-        termsAccepted: TERMS_ACCEPTED,
-      });
-
       // Send enqueued messages
       // eslint-disable-next-line no-restricted-syntax
       for (const uiMessage of this.uiMessages) {
