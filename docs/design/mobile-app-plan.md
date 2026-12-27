@@ -36,9 +36,9 @@ What follows for an Android phone with envelopes:
 - In the simulation, Envelope fixes the emphasis switch to off, like every setting a method cannot do.
 - **Lessons, the test tap and the first screen play a clip with emphasis as its waveform,** so that what they show is felt ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8109404089)).
 - **A clip made only of emphasis plays as a waveform:** one whose envelope never reaches 2 % strength. That is 7 of the 123, the clip of the Emphasis lesson among them.
-- **An envelope may have more points than the phone promises to take,** which is [16](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) at least and enough for 73 of the 123 clips: [Android splits it by itself](https://developer.android.com/reference/android/os/VibrationEffect.WaveformEnvelopeBuilder) ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103752721)). Only above 5,000 points does the clip play as its waveform, because Android drops a larger call without an error.
+- **An envelope may have more points than the phone promises to take,** which is [16](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) at least and enough for 73 of the 123 clips: [Android splits it by itself](https://developer.android.com/reference/android/os/VibrationEffect.WaveformEnvelopeBuilder) ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103752721)). Above 5,000 points the clip plays as its waveform, because Android drops a larger call without an error; so does a clip with more points than milliseconds, because each point lasts 1 ms or more.
 - **The strength of an envelope is the clip's amplitude** (`WaveformEnvelopeBuilder`), and its sharpness becomes a frequency over the range in which the phone's vibrator reaches 0.5 g. The builder takes the amplitude as a share of what the motor can do at that frequency, so a wider range makes clips of low sharpness much weaker than their waveform. A phone that reports no such range plays waveforms ([#148](https://github.com/basslet/haptics-studio/issues/148)).
-- **The shortest point a phone reports is a recommendation,** so the app plays points from 1 ms on ([#148](https://github.com/basslet/haptics-studio/issues/148)).
+- **The app plays points from 1 ms on, also where the phone reports a longer shortest one:** a Pixel 10 reports 20 ms and plays them whole ([#148](https://github.com/basslet/haptics-studio/issues/148)).
 
 On a phone without envelopes, Mid-range changes nothing. It is shown, not selectable, with "This is what your phone does".
 
@@ -56,7 +56,7 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 | Tap or hold on a playing one-shot | 400 ms, for clips of 1 s or longer |
 | Scroll | 12 steps a turn, hits at least 50 ms apart |
 | Swipe on the clip name | 40 points |
-| Silence that turns an Android motor off | from 15 ms, on trial ([#147](https://github.com/basslet/haptics-studio/issues/147)) |
+| Silence in a waveform that turns an Android motor off | from 80 ms ([#147](https://github.com/basslet/haptics-studio/issues/147)) |
 | Simpler phone | range ends at least 10 % apart; "full or nothing" switches at 2 % strength |
 
 - Screens are checked at these sizes, in points or dp: 375 by 667 (small phone), 390 by 844 (the mockups), 466 by 678 (iPhone Duo folded), 951 by 669 (iPhone Duo unfolded), 841 by 701 (Android unfolded), and once with the largest text size.

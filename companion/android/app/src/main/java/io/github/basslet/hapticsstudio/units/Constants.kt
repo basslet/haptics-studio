@@ -28,8 +28,8 @@ object Constants {
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
   /**
-   * The shortest point of an envelope. What a phone reports as its shortest is a recommendation: a
-   * Pixel 10 reports 20 ms and plays points of 1 ms whole.
+   * The shortest point of an envelope, also where the phone reports a longer one: a Pixel 10 reports
+   * 20 ms and plays points of 1 ms whole. No other phone was tried.
    */
   const val shortestEnvelopePointMs = 1L
   /**
@@ -41,8 +41,11 @@ object Constants {
    * `getFrequencyRange` returns `null`, and the phone plays waveforms.
    */
   const val sharpnessRangeG = 0.5f
-  /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
-  const val motorOffFromMs = 15
+  /**
+   * A silence of at least this length turns the motor off; a shorter one leaves it at 1 of 255. Off,
+   * the motor stays busy for about 65 ms, in which the start of the next hit is lost (#147, #149).
+   */
+  const val motorOffFromMs = 80
   /** A strength, 0 to 1: anything below it is silent. */
   const val silentBelow = 1.0 / 255
 }
