@@ -172,8 +172,10 @@ phone, and never waits for the reply: the clip can be played as a waveform befor
 
 The amplitude is the clip's. `BasicEnvelopeBuilder` would take it as a felt intensity on a decibel
 scale and play middle strengths far weaker. The sharpness, 0 to 1, becomes a frequency in Hz, linear
-over the range in which the phone's `VibratorFrequencyProfile` reaches 0.085 g. A phone without such
-a profile or range plays waveforms.
+over the range in which the phone's `VibratorFrequencyProfile` reaches 0.5 g, 96 to 164 Hz on a
+Pixel 10. The builder takes the amplitude as a share of what the motor can do at that frequency, so a
+wider range makes clips of low sharpness much weaker than their waveform. A phone without such a
+profile or range plays waveforms.
 
 `playback/Envelope.kt` fits the control points to the longest duration of a point that the phone
 reports in `VibratorEnvelopeEffectInfo`. The shortest one it reports is a recommendation, so a point

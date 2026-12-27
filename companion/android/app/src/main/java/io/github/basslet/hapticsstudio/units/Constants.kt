@@ -33,11 +33,14 @@ object Constants {
    */
   const val shortestEnvelopePointMs = 1L
   /**
-   * The output, in g, a frequency must reach to take part in the range of a sharpness. Android 16
-   * turns its own sharpness into a frequency over the range that is felt 10 dB above the threshold
-   * of touch (`BasicToPwleSegmentAdapter`); at 40 to 200 Hz that is 0.07 to 0.09 g.
+   * The output, in g, the motor must reach at a frequency for the range of a sharpness to hold it.
+   * The envelope builder takes an amplitude as a share of what the motor can do at that frequency, so
+   * a wide range makes clips of low sharpness up to 17 times weaker than their waveform: a Pixel 10
+   * reaches 0.085 g at 51 Hz and 1.49 g at its strongest. 0.5 g is 96 to 164 Hz there, narrower than
+   * the range Android gives its own sharpness. A motor that reaches it nowhere has no range,
+   * `getFrequencyRange` returns `null`, and the phone plays waveforms.
    */
-  const val usableAccelerationG = 0.085f
+  const val sharpnessRangeG = 0.5f
   /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
   const val motorOffFromMs = 15
   /** A strength, 0 to 1: anything below it is silent. */

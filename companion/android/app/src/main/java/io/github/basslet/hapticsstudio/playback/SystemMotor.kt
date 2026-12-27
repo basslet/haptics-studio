@@ -68,7 +68,7 @@ private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean, limits: En
 internal fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
   if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
   val range =
-      vibrator.frequencyProfile?.getFrequencyRange(Constants.usableAccelerationG) ?: return null
+      vibrator.frequencyProfile?.getFrequencyRange(Constants.sharpnessRangeG) ?: return null
   return EnvelopeLimits(
       vibrator.envelopeEffectInfo.maxControlPointDurationMillis, range.lower..range.upper)
 }
