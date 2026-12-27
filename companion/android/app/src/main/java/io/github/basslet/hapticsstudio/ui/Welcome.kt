@@ -11,12 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** The demo the first press plays. */
-private const val FIRST_CLIP = "rowing"
-
 /**
- * The first start: a clip to feel, then the choice between a computer and the demos. Once: [isDone]
- * says whether it was, [keep] remembers it.
+ * The first screen: a clip to feel, then, on a phone that is not paired, the choice between a
+ * computer and the demos. Once: [isDone] says whether it was, [keep] remembers it. Settings shows
+ * it again.
  */
 class Welcome(isDone: Boolean, private val keep: () -> Unit, private val model: PlayModel) {
   enum class Screen { FEEL, CHOOSE }
@@ -27,8 +25,12 @@ class Welcome(isDone: Boolean, private val keep: () -> Unit, private val model: 
   var isFelt by mutableStateOf(false)
     private set
 
+  /** Asked for in Settings: then there is something to go back to. */
+  var isAgain = false
+    private set
+
   init {
-    if (screen == Screen.FEEL) model.open(FIRST_CLIP)
+    if (screen == Screen.FEEL) model.isAtStart = true
   }
 
   fun press() {
@@ -37,12 +39,19 @@ class Welcome(isDone: Boolean, private val keep: () -> Unit, private val model: 
 
   fun next() {
     keep()
-    model.leave()
-    model.clips.firstOrNull()?.let { model.open(it.id) }
-    screen = Screen.CHOOSE
+    model.isAtStart = false
+    screen = Screen.CHOOSE.takeUnless { model.desk.isPaired }
   }
 
   fun done() {
+    model.isAtStart = false
     screen = null
+  }
+
+  fun again() {
+    isAgain = true
+    isFelt = false
+    screen = Screen.FEEL
+    model.isAtStart = true
   }
 }

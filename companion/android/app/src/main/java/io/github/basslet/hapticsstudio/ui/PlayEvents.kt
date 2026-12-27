@@ -19,7 +19,7 @@ import io.github.basslet.hapticsstudio.units.PlayLogic
 private const val READER_FINGER = -1
 
 fun PlayModel.send(event: PlayEvent, on: Trigger = Trigger.PLAY) {
-  val clip = clip ?: return
+  val clip = clipOf(on) ?: return
   val presses = event is PlayEvent.Press || event == PlayEvent.Activate
   if (event is PlayEvent.Press && event.finger != READER_FINGER) dropReader()
   // One button plays at a time.
@@ -49,14 +49,14 @@ private fun PlayModel.perform(command: Command, on: Trigger) {
   if (command == Command.START) {
     starts++
     playing = on
-    started = clip
+    started = clipOf(on)
   } else {
     playing = null
   }
   // The ring lights once the player says that the start is heard.
-  player.perform(command, modeOf(on) == Mode.LOOP, asDesigned = on == Trigger.DESIGNED)
+  player.perform(command, modeOf(on) == Mode.LOOP, asDesigned = on == Trigger.DESIGNED || on == Trigger.LESSON)
   // Without haptics nothing starts, and no end would come.
-  if (command == Command.START && clip?.shape?.lengthMs == 0) {
+  if (command == Command.START && clipOf(on)?.shape?.lengthMs == 0) {
     playing = null
     logics[on]?.on(PlayEvent.Ended, now())
   }

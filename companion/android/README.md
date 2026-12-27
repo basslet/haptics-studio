@@ -9,8 +9,9 @@
 
 The Android app of Haptics Studio, built as [the design](../../docs/design/mobile-app.md) says. Play
 feels clips in four modes, as designed or like a simpler phone: the built-in demos, or the clips of
-the project that is open in Haptics Studio on a paired computer. Learn, and Settings apart from the
-paired computer, are not built yet.
+the project that is open in Haptics Studio on a paired computer. Learn has two lessons that are
+played and the way to the desktop app; Settings has This phone (what Android reports about its
+haptics, and a test tap), the paired computer, the licences and the version.
 
 On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect
 on Play explains what the phone may ask, looks for computers or takes a typed address, and asks once
@@ -90,6 +91,8 @@ adb pull /data/local/tmp/pictures <folder>
 
 A debug build takes these intent extras, so that a picture of a state is the same every time:
 `uiTest` (haptics and volume as on a phone, `noHaptics` and `volumeOff` for the lack of them),
+`noFrequency` (a phone that plays no frequency; without it the screens are as in the mockups),
+`madeUpPhone` (what This phone says of a phone that reports most values),
 `testClips` (clips of 0 ms, 50 ms and 30 s, and one without sound), `clip`, `mode`, `elapsedMs` (the
 clock stands still), `halt`, `gripDeg`, `gapMs`, `phone` and `welcomed` (the first start is over).
 With `uiTest` no network is touched: a made-up computer answers, and `desktop` says how (`new`,
@@ -113,6 +116,10 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 | --- | --- |
 | `MainActivity.kt` | App entry point. Shows the first start or the tabs, keeps every phone but an unfolded one upright, and says when the app is left. |
 | `ui/*` | The screens. `AppShell` holds the tabs and panels, `PlayScreen` Play. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `PlayViewModel` owns it with the motor and sound; `Ring` draws the ring, `Fingers` takes the touches, `SimplerPhones` keeps the settings of the three simpler phones, `TimeWords` words lengths and ages. |
+| `ui/Stage.kt` | Which clips the first screen, a lesson step or the test tap play in place of Play's, from the tab and the screens on it. |
+| `ui/LearnScreen.kt`, `LessonScreen.kt`, `Lessons.kt` | Learn: its cards, a step, and the lessons' words and clips. |
+| `ui/SettingsScreen.kt`, `ThisPhoneScreen.kt`, `PhoneReport.kt`, `SystemReport.kt` | Settings and This phone: `SystemReport` asks the system, `PhoneReport` words the answers. |
+| `ui/Licences.kt`, `LicencesScreen.kt` | The licence texts in the APK's assets. A unit test holds them against the libraries the app links. |
 | `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |

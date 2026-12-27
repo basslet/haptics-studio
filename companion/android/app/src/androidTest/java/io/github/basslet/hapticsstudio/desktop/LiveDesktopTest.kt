@@ -108,6 +108,9 @@ class LiveDesktopTest {
     until("all clips", 90) { desktop.clips.keys == ALL }
     assertTrue(desktop.state.value is ConnectionState.Connected)
     assertEquals("Test desktop", desktop.project.project.value?.name)
+    // The typed address gives way to the name the desktop says.
+    assertNotEquals(HOST, desktop.paired.value?.name)
+    assertEquals(HOST, desktop.paired.value?.host)
     SystemSound(Device.context).use { speaker ->
       for (clip in desktop.clips.values) {
         if (clip.id == "without-haptics") continue
@@ -197,6 +200,8 @@ class LiveDesktopTest {
     // It never answers for the clip without haptics, which is given up after all tries.
     until("all clips", 120) { desktop.clips.keys == ALL }
     assertTrue(desktop.state.value is ConnectionState.Older)
+    // It says no name.
+    assertEquals(HOST, desktop.paired.value?.name)
     assertNotNull(desktop.clips["with-sound"]?.waveform)
     assertEquals(0, desktop.lengthMs("without-haptics"))
     Device.onMain { desktop.pick("short") }

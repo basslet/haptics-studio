@@ -14,6 +14,9 @@ interface Motor {
   /** `false` on a device without a vibrator. */
   val isAvailable: Boolean
 
+  /** Whether what [prepare] is given is felt with its frequency. */
+  val hasFrequency: Boolean
+
   /** Gets a rendered clip ready to be pressed; `null` when nothing of it can be played. */
   fun prepare(waveform: AndroidWaveform, lengthMs: Int): MotorVoice?
 }

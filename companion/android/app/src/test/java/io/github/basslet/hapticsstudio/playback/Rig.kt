@@ -32,6 +32,7 @@ class Rig : Motor, Sound {
   private val timers = mutableListOf<Pair<Long, () -> Unit>>()
 
   override var isAvailable = true
+  override var hasFrequency = false
   override var isVolumeZero = false
   override var onVolumeChange: (() -> Unit)? = null
   override var onInterrupted: (() -> Unit)? = null

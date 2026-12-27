@@ -37,7 +37,12 @@ sealed interface Message {
   data class AuthResult(val ok: Boolean) : Message
 
   /** The clips are in the order of the list, and every one is in one group. */
-  data class ProjectArrived(val project: Project, val isOlder: Boolean) : Message
+  data class ProjectArrived(
+      val project: Project,
+      val isOlder: Boolean,
+      /** What the computer calls itself; `null` where the desktop does not say. */
+      val computerName: String?,
+  ) : Message
 
   /** The reply to `get_clip`; no data for a clip without haptics. */
   data class ClipReply(val id: String, val data: ClipData?) : Message
@@ -174,7 +179,8 @@ sealed interface Message {
               groups = groups,
               lastUpdate = number(fields.opt("lastUpdate"))?.toLong() ?: 0,
           )
-      return ProjectArrived(project, isOlder = (number(fields.opt("protocol")) ?: 0.0) < 2)
+      val isOlder = (number(fields.opt("protocol")) ?: 0.0) < 2
+      return ProjectArrived(project, isOlder, text(fields.opt("hostname")))
     }
 
     /** Every clip in one group, once; a clip no group names stands alone at the end. */

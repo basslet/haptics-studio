@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -148,12 +149,14 @@ object Ui {
     }
   }
 
-  /** The keyboard goes from control to control until it is on [tag]. */
+  /** The keyboard goes from control to control, and back, until it is on [tag]. */
   fun tabTo(tag: String) {
-    repeat(20) {
-      Device.shell("input keyevent KEYCODE_TAB")
+    repeat(40) {
+      val back = if (it < 20) "" else "combination KEYCODE_SHIFT_LEFT "
+      Device.shell("input key${back.ifEmpty { "event " }}KEYCODE_TAB")
       Thread.sleep(200)
-      if (find(tag)?.also { it.refresh() }?.isFocused == true) return
+      // Fresh: a screen before may have had a node of the same tag.
+      if (nodes(fresh = true).any { it.viewIdResourceName == tag && it.isFocused }) return
     }
     error("the keyboard does not reach $tag")
   }
@@ -187,6 +190,8 @@ object Ui {
    */
   fun activate(tag: String) {
     node(tag)
+    // A screen that has just arrived takes no tap for this long, and a person is not faster.
+    Thread.sleep(ViewConfiguration.getDoubleTapTimeout().toLong())
     Device.until("an action on $tag", 10_000) {
       find(tag)?.takeIf { it.refresh() }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
@@ -206,14 +211,14 @@ object Ui {
 
   fun bounds(tag: String) = bounds(node(tag))
 
-  /** One finger on the screen. */
-  class Finger(x: Float, y: Float) {
-    private val down = SystemClock.uptimeMillis()
+  /** One finger on the screen, which touched [at] on the clock of the system. */
+  class Finger(x: Float, y: Float, at: Long = SystemClock.uptimeMillis()) {
+    private val down = at
     private var x = x
     private var y = y
 
     init {
-      send(MotionEvent.ACTION_DOWN)
+      send(MotionEvent.ACTION_DOWN, down)
     }
 
     fun move(toX: Float, toY: Float) {
@@ -255,8 +260,8 @@ object Ui {
       }
     }
 
-    private fun send(action: Int) {
-      val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+    private fun send(action: Int, time: Long = SystemClock.uptimeMillis()) {
+      val event = MotionEvent.obtain(down, time, action, x, y, 0)
       event.source = InputDevice.SOURCE_TOUCHSCREEN
       inject(event)
     }
