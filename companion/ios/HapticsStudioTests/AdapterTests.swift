@@ -77,7 +77,7 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
 
 /// One at a time: every instance hears the notifications the others post.
 @Suite(.serialized) struct EngineSoundTests {
-  @Test func asksForAShortBlockAtEveryStart() throws {
+  @Test func asksForAShortBlock() throws {
     let session = AVAudioSession.sharedInstance()
     try session.setPreferredIOBufferDuration(0.02)
     let speaker = Speaker()
@@ -291,14 +291,16 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
     var cuts = 0
     speaker.sound.onInterrupted = { cuts += 1 }
     let old = speaker.engine
-    // A reset of the system's audio also resets the category.
+    // A reset of the system's audio also resets the category and the length of a block.
     try AVAudioSession.sharedInstance().setCategory(.soloAmbient)
+    try AVAudioSession.sharedInstance().setPreferredIOBufferDuration(0.02)
     NotificationCenter.default.post(
       name: AVAudioSession.mediaServicesWereResetNotification,
       object: AVAudioSession.sharedInstance())
     #expect(cuts == 1)
     #expect(speaker.engine !== old)
     #expect(AVAudioSession.sharedInstance().category == .playback)
+    #expect(AVAudioSession.sharedInstance().preferredIOBufferDuration == 0.005)
     #expect(voice.play(everyMs: nil) {})
     #expect(try speaker.heard(1) == [0...0.3])
   }
