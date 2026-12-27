@@ -1,0 +1,138 @@
+# What Phones Do with Fast Haptics and Sound
+
+Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written for anyone who plays designed haptics on phones. Each finding says how it was measured and how far it reaches: one iPhone 15, one Pixel 10 (Android 16) and one Pixel 9 (Android 17), one tester.
+
+"Felt" is what the tester said. "Measured" comes from a log, a recording or the system's own record. "Likely" is a conclusion that nothing has tested yet.
+
+## In Short
+
+| If you | then |
+| :--- | :--- |
+| play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
+| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. |
+| repeat short waveforms on Android | make each one as short as its strong part. The motor stays busy for about 65 ms after a waveform, and what you send in that time is lost. |
+| write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
+| test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
+
+## iPhone: the Block of Sound Decides (#150)
+
+**Seen:** turning the app's ring fast plays one hit about every 50 to 64 ms. Haptics and sound got "sloppy", like "a horse gallop"; below 64 ms only the last hit was left.
+
+**Cause, measured.** The system takes sound from an app in blocks. On the iPhone 15 a block is 21.3 ms long (`ioBufferDuration`, 1024 frames at 48 kHz). The app stops its `AVAudioPlayerNode` and starts it again for each hit, and both take effect at a block's edge:
+
+- The calls for a hit with sound take 12 to 15 ms in the middle and up to 23 ms in this test, up to 77 ms in the app. The motor alone takes 0 to 1 ms.
+- Hits land on the grid of the blocks: meant 100 ms apart, they came 85 to 107 ms apart. That is the gallop.
+- At 64 and 50 ms, each stop removed the hit before it was played.
+
+**How it was measured:** a debug screen fires 20 hits by a timer and records the app's own mix (a tap on the engine's main mixer). The time between hits is counted in the recording. 20 hits in each run:
+
+| Way to start the sound | Block | 100 ms apart | 64 ms apart | 50 ms apart |
+| :--- | ---: | :--- | :--- | :--- |
+| Stop the player, start it | 21 ms | 20 hits, 85 to 107 ms | **1 hit**, the last | **1 hit**, the last |
+| Player never stops, "as soon as possible" | 21 ms | 20 hits, 85 to 127 ms | 20 hits, 64 ms | 20 hits, 42 to 64 ms |
+| Player never stops, each hit at an exact time 26 ms ahead | 21 ms | 9 hits | none at full strength | 10 hits |
+| Stop the player, start it | 5 ms | 20 hits, 100 ms | 20 hits, 60 to 65 ms | 20 hits, 50 ms |
+| Player never stops, "as soon as possible" | 5 ms | 100 ms (17 hits; the recording was copied before its end) | 20 hits, 60 to 65 ms | 20 hits, 50 ms |
+| Player never stops, each hit at an exact time 10 ms ahead | 5 ms | 20 hits, 99 to 101 ms | 20 hits, 63 to 65 ms | 20 hits, 49 to 51 ms |
+
+In the two runs with "as soon as possible", the first gap was up to 27 ms longer than the rest.
+
+**Felt:** with the 5 ms block every way played correctly, haptics and sound. With the 21 ms block there were hiccups and lost hits.
+
+**What follows:**
+
+- One line fixes it. A player that never stops is not needed, and with 21 ms blocks it does not help enough.
+- 64 ms looks perfect with the player that never stops only because it is three blocks long.
+- An exact time needs more lead than one block. With one block and 5 ms, hits came too late and lost their attack.
+- `.interrupts` without a time fades the old sound out for about one block before the next one starts. With a time, the change is exact to the sample. Seen in `AVAudioEngine`'s offline rendering on macOS.
+- The 5 ms are a wish. The system may give another length, so read `ioBufferDuration` back.
+
+**Core Haptics is not the limit.** 20 hits on one player, each with a stop before it, were felt at 200, 150, 100, 80, 64 and 50 ms. The engine keeps running, and each hit is one more pattern in it.
+
+**Open:** why hits were lost for the hand as well while sound played in 21 ms blocks, although the calls to the motor were on time. The price of the short block in battery is not measured, nor is a Bluetooth output.
+
+## Android: the Motor Is Busy after a Waveform (#149)
+
+**Seen:** on both Pixels the first of several fast hits is clear, and the next ones are soft or gone. The closer they are, the worse.
+
+**Cause, measured** in the log of the vibrator service: after a waveform ends or is cut off, the motor stays busy.
+
+| After this | the motor is busy for |
+| :--- | ---: |
+| a waveform (Pixel 9 and Pixel 10) | about 65 ms (62 to 77) |
+| an envelope at exact strength (Pixel 10) | about 20 ms |
+
+A waveform sent in that time starts on time in the system's record. Its steps are not moved back, so the first ones pass while the motor does not run. A click has its force in the first 40 ms, so the click is lost:
+
+| Time between hits | Force that gets through (worked out) | Felt |
+| ---: | ---: | :--- |
+| 200 ms | 100 % | all |
+| 150 ms | 45 % | starts to struggle |
+| 100 ms and less | 4 % | swallowed |
+
+**Tested by changing one thing:** the clip "ui_click" has 110 ms of steps, but its strong part is 30 ms. With only that part, a Pixel 9 plays every hit at 100 ms and at 80 ms.
+
+**The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
+
+**Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. The Pixel 9 has no envelopes.
+
+**Not the cause, each tested alone:** the stop before each hit, and the 0 in silences.
+
+## Android: Envelopes Have Two Scales (#148)
+
+Android 16 has two builders, and they do not mean the same by "strength":
+
+- `BasicEnvelopeBuilder` takes a *felt* intensity and a sharpness. The system turns the intensity into an amplitude on a decibel scale.
+- `WaveformEnvelopeBuilder` takes the amplitude and the frequency in Hz, and converts nothing.
+
+A designed clip holds amplitudes. Sent to the first builder, its middle strengths almost vanish (Pixel 10, from `dumpsys vibrator_manager`):
+
+| Clip and way | Peak sent | Peak played |
+| :--- | ---: | ---: |
+| Rain, waveform with emphasis | 0.58 | 0.58 |
+| Rain, `BasicEnvelopeBuilder` | 0.43 | 0.12 |
+| Kick, `BasicEnvelopeBuilder` | 0.85 | 0.54 |
+| Rain, `WaveformEnvelopeBuilder` | 0.43 | 0.43 |
+
+**Felt:** with the first builder, the waveform was preferred for Rain because it was stronger. With the second, the envelope was preferred; the waveform was "slightly stronger, but also a bit more crude".
+
+**The shortest point is a recommendation.** The Pixel 10 reports 20 ms (`getMinControlPointDurationMillis`). Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points.
+
+**Envelopes play no emphasis.** Turning emphasis into points of the envelope is an idea that nobody has tried yet.
+
+## Android: Silence That Hums (#147)
+
+The Haptics SDK writes silence as 1 of 255. On a Pixel 9 the motor hums at 1. With 0 it is still, but a 0 switches the motor off, and then the 65 ms from above apply to the next hit.
+
+- Two hits of 20 ms inside one waveform, 10 to 50 ms apart, on the Pixel 9: with 0 between them they are felt as two, but the second starts about 87 ms after the first, whatever the gap. With 1 between them they come on time and are felt as "one long squishy hit".
+- With 0 in every silence of 15 ms or more, the second click of a clip with a 20 ms silence was "really weak".
+- With 0 only in silences of 80 ms or more, both clicks were strong and nothing hummed after them.
+
+So 80 ms, about the time the motor needs to be ready again, is the limit between the two. It is confirmed on the Pixel 9.
+
+## What Was Suspected and Is Not So
+
+| Suspected | What showed otherwise |
+| :--- | :--- |
+| iPhone: the stop before a start cuts the haptics off | The motor alone, with the stop, keeps up at every rate. |
+| iPhone: a start fails and the haptic engines are made anew | The log of fast turning holds no failed start. |
+| iPhone: a sound player that never stops is the fix | With 21 ms blocks it still gallops; with 5 ms blocks the stop does no harm. |
+| Android: the 0 in silences made fast hits disappear | The same hits disappear with the steps from before that rule. |
+| Android: points closer than 20 ms are not played | They are. |
+| Android: 15 ms is the right limit for switching off | The next hit is weak; 80 ms works. |
+| It used to work on the Pixel 10 | The older build on the same phone loses the same hits. |
+
+## Does Anything Stream?
+
+The Haptics SDK can render haptics as a stream of samples, as headsets take it. The phone apps do not stream:
+
+- **iOS:** the haptic engine runs all the time, and each hit is a pattern that starts in it. That does the same as putting a hit into a running stream.
+- **Android:** each hit is one call, and it replaces the vibration before it. Sound files can carry haptic channels, but the constant for such a channel in an `AudioTrack` is not in the public API (checked in the Android 16 SDK). It was not tried.
+
+## How to Measure
+
+- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Both apps have a debug screen for it, on [iOS](../../companion/ios/README.md) and on [Android](../../companion/android/README.md).
+- **Android:** `adb shell dumpsys vibrator_manager` lists the latest vibrations with the strengths that were played; `adb logcat` has the times of the motor's start and end.
+- **iPhone, sound:** record the main mixer to a file and count the time between the hits in it.
+- **iPhone, haptics:** only the hand tells. The system reports no played haptics.
+- **Read the log before believing an answer.** More than once another clip or way had been played than was asked for.
