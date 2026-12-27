@@ -13,7 +13,7 @@ import org.junit.Test
 
 /** Hits of Scroll that follow closely, on a clip that plays as a waveform. Android only. */
 class CloseHitsTest {
-  private var gapMs = 90
+  private var gapMs = Constants.minWaveformHitGapMs
   private val logic = PlayLogic(Mode.SCROLL, 500) { gapMs }.apply { on(PlayEvent.Press(), 0) }
 
   private fun step(atMs: Long) = logic.on(PlayEvent.Turn(30.0), atMs)

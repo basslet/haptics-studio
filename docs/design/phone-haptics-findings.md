@@ -88,7 +88,16 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 **The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
 
-**At that limit it chokes after a while.** With hits asked for every 83 to 87 ms, turned by hand, Scroll "works for a while then starts to choke": the hits start on time at first and then up to 33 ms late, while their sound is not held back. The phone needs about 80 ms for each hit, so one slow hit delays all that follow. With a limit of 90 ms, hits came every 100 ms, because the app sees the finger once per frame of 16.7 ms. None of 68 hits in three turns was more than 8 ms late, and it "works". So leave a phone some slack above the shortest time it can play.
+**At that limit it chokes after a while.** Turned by hand, with a footstep of 30 ms and hits every 83 to 85 ms, Scroll "works for a while then starts to choke": the motor starts on time at first and then up to 33 ms after the call. The phone needs about 80 ms for each hit, so one slow hit delays all that follow. With a limit of 90 ms it stays steady:
+
+| Limit | Clip | Hits in each long turn | A hit every | Latest start of the motor | First hit more than 12 ms late |
+| ---: | :--- | :--- | ---: | ---: | :--- |
+| 80 ms | Snow step | 34, 49, 50 | 83 to 85 ms | 33 ms | the 17th, 33rd and 39th |
+| 80 ms | Kick | 21, 18, 14 | 83 to 87 ms | 11 ms | none |
+| 90 ms | Snow step | 48, 19, 18, 17 | 100 to 102 ms | 4 ms | none |
+| 90 ms | Kick | 27, 27, 15 | 100 to 101 ms | 8 ms | none |
+
+90 ms becomes 100 because the app sees the finger once per frame of the screen, 16.7 ms. So leave a phone some slack above the shortest time it can play, and try it with long turns: a short one does not show the fault.
 
 **Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. The Pixel 9 has no envelopes.
 
