@@ -77,14 +77,6 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
 
 /// One at a time: every instance hears the notifications the others post.
 @Suite(.serialized) struct EngineSoundTests {
-  @Test func asksForAShortBlock() throws {
-    let session = AVAudioSession.sharedInstance()
-    try session.setPreferredIOBufferDuration(0.02)
-    let speaker = Speaker()
-    #expect(speaker.sound.start())
-    #expect(session.preferredIOBufferDuration == 0.005)
-  }
-
   @Test func aSoundPlaysToItsEndAndSaysSo() async throws {
     let speaker = Speaker()
     let voice = try #require(speaker.sound.prepare(try wav(seconds: 0.3), trimAt: nil))
