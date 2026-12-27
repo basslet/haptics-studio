@@ -99,6 +99,7 @@ fun SimplerPanel(model: PlayModel, modifier: Modifier, done: () -> Unit) {
       if (!hasEnvelopes) Small(stringResource(R.string.mid_range_note))
       Buttons(model, selected)
       if (selected == null) {
+        UsedMethod(model)
         Text(
             stringResource(R.string.simpler_help),
             Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -110,6 +111,14 @@ fun SimplerPanel(model: PlayModel, modifier: Modifier, done: () -> Unit) {
       }
     }
   }
+}
+
+/** How this phone plays the open clip as designed; `null` where nothing of it vibrates. */
+internal fun PlayModel.methodOfOpenClip(): Method? {
+  val open = clip?.takeIf { hasHaptics && it.shape.lengthMs > 0 } ?: return null
+  // A debug build can say that the phone has no envelopes; the player asks the real motor.
+  val envelope = hasFrequency && player.playsEnvelope(open.id)
+  return if (envelope) Method.ENVELOPE else Method.WAVEFORM
 }
 
 @Composable
@@ -140,6 +149,15 @@ private fun Buttons(model: PlayModel, selected: Phone?) {
             textAlign = TextAlign.Center)
       }
     }
+  }
+}
+
+/** Named like the methods of the simpler phones, so that they compare. */
+@Composable
+private fun UsedMethod(model: PlayModel) {
+  val method = model.methodOfOpenClip() ?: return
+  Column(Modifier.testTag("method.used").fillMaxWidth().background(Chip, RoundedCornerShape(14.dp))) {
+    ValueRow(stringResource(R.string.method), stringResource(METHOD_NAMES.getValue(method)))
   }
 }
 

@@ -43,6 +43,8 @@ internal fun fitEnvelope(pwle: AndroidPwle, lengthMs: Long, limits: EnvelopeLimi
   return FittedEnvelope(initialSharpness, fitted)
 }
 
+private fun orZero(amplitude: Float) = amplitude.takeIf { it >= Constants.silentBelow } ?: 0f
+
 /** A jump, a point of 0 ms, takes [minMs], which the next points give back. None is dropped. */
 private fun spaced(pwle: AndroidPwle, minMs: Long): MutableList<ControlPoint>? {
   val out = mutableListOf<ControlPoint>()
@@ -53,8 +55,7 @@ private fun spaced(pwle: AndroidPwle, minMs: Long): MutableList<ControlPoint>? {
     if (ms in 1 until minMs) return null
     val givenMs = maxOf(ms - owedMs, minMs)
     owedMs += givenMs - ms
-    val amplitude = pwle.amplitudes[i].takeIf { it >= Constants.silentBelow } ?: 0f
-    out.add(ControlPoint(amplitude, pwle.frequencies[i], givenMs))
+    out.add(ControlPoint(orZero(pwle.amplitudes[i]), pwle.frequencies[i], givenMs))
   }
   return out
 }
@@ -102,7 +103,7 @@ private fun split(
         val t = k.toFloat() / pieces
         out.add(
             ControlPoint(
-                from.amplitude + (point.amplitude - from.amplitude) * t,
+                orZero(from.amplitude + (point.amplitude - from.amplitude) * t),
                 from.frequency + (point.frequency - from.frequency) * t,
                 if (k <= extraMs) pieceMs + 1 else pieceMs,
             ))

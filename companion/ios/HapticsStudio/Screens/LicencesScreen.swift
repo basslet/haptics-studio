@@ -30,14 +30,14 @@ struct LicencesScreen: View {
   }
 }
 
-/// One licence text, as its file has it.
+/// One licence text: the words of its file, with each paragraph on one line.
 struct LicenceScreen: View {
   let licence: Licence
 
   var body: some View {
     ScrollView {
       // The test of the licences reads every file.
-      Text(verbatim: (try? licence.text()) ?? "")
+      Text(verbatim: Licence.unwrapped((try? licence.text()) ?? ""))
         .inter(14, .regular, .footnote)
         .foregroundStyle(Colors.dimText.color)
         .fixedSize(horizontal: false, vertical: true)

@@ -77,13 +77,20 @@ object DrawCases {
   }
 
   fun ring(case: JSONObject) {
-    fields(case, "shape mode elapsedMs bars dots")
+    fields(case, "shape mode elapsedMs bars dots strokes")
     val elapsed = if (case.isNull("elapsedMs")) null else case.getLong("elapsedMs")
     val ring = Ring(readShape(case.getJSONObject("shape")), mode(case.getString("mode")))
     val lit = ring.lit(elapsed)
     val bars = ring.bars.mapIndexed { i, bar -> bar?.let { array(listOf(it.height, it.hue, lit[i])) } }
     same(case.getJSONArray("bars"), array(bars), "bars")
     same(case.getJSONArray("dots"), array(ring.dots.map { array(listOf(it.bar, it.strength)) }), "dots")
+    val strokes = JSONObject()
+    for (group in listOf(1, 2)) {
+      val starts = ring.bars.indices step group
+      val drawn = starts.map { ring.stroke(it, group)?.let { bar -> array(listOf(bar.height, bar.hue)) } }
+      strokes.put("$group", array(drawn))
+    }
+    same(case.getJSONObject("strokes"), strokes, "strokes")
   }
 
   fun dial(case: JSONObject) {

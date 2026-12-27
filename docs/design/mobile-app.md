@@ -52,6 +52,7 @@ One rule draws every clip, checked in the mockups with 50 ms and 30 s:
 - **Under 1 s, a full turn of the ring is one second.** 50 ms is a small arc, so the ring shows how short the clip is.
 - **From 1 s, a full turn is the whole clip.** The bars cover more time as the clip gets longer: about 0.4 s each at 30 s. Each bar shows the strongest moment inside it, and close emphasis points share one dot. While the clip plays, its length reads "12.4 of 30.0 s".
 - **In Loop, a full turn is always the clip**, so the ring closes, also for a clip under 1 s.
+- **Where a clip is silent, below 1/255 of full strength, its bars are the small grey dots of the time after its end**, lit or not.
 - **Played bars are bolder and stay lit for at least 0.3 s,** because 50 ms is over in three frames.
 - **There is no limit and no special case for clips over 30 s.** The desktop takes audio up to 10 minutes; such a clip plays in full and its ring gets coarser (decided 2026-12-25).
 
@@ -71,7 +72,7 @@ A button below the four modes opens a panel that slides up over Play. It makes e
 
 - **Three phones to pick from,** Mid-range, Budget and Old, and Off. Each can be changed, its settings are kept, and Reset brings back ours.
 - **Four settings:** fixed strength (full or nothing), fixed frequency (the middle of the range), emphasis points on or off, and a frequency range in percent. Frequencies outside the range move to its nearest end.
-- **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting: an envelope plays no emphasis (accepted for the first build, decided 2026-12-25), a waveform has no frequency, on/off has neither frequency nor strength. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them, and shows Mid-range as what it does already.
+- **On Android also the vibration method.** Envelope (Android 16, strength and frequency), Waveform (Android 8, strength only) or On/off (what older phones did). A method that cannot do something fixes that setting: an envelope plays no emphasis (accepted for the first build, decided 2026-12-25), a waveform has no frequency, on/off has neither frequency nor strength. The SDK renders the first two; On/off is the waveform without its strength values. A phone without envelopes does not offer them, and shows Mid-range as what it does already. With Off, the panel names the method the open clip uses on this phone.
 - **Side by side.** The panel has two play buttons, "As designed" and the simpler phone, for the clip that is open on Play.
 - **Never forgotten.** While it is on, the button on Play reads "Like a budget phone" in the colour of limits, and the ring is drawn as it plays. The sound does not change.
 

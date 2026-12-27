@@ -35,12 +35,14 @@ fun LicencesScreen(model: PlayModel, back: () -> Unit) {
   }
 }
 
-/** One licence text, as its file has it. */
+/** One licence text: the words of its file, with each paragraph on one line. */
 @Composable
 fun LicenceScreen(licence: Licence, back: () -> Unit) {
   val assets = LocalContext.current.assets
   // The test of the licences reads every file.
-  val text = remember(licence) { assets.open(licence.file).bufferedReader().use { it.readText() } }
+  val text = remember(licence) {
+    unwrapped(assets.open(licence.file).bufferedReader().use { it.readText() })
+  }
   ScrollColumn(licence.name) {
     BackRow(stringResource(R.string.licences), licence.name, back)
     Text(text, Modifier.testTag("licence.text"), style = inter(14), color = DimText)

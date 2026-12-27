@@ -7,6 +7,30 @@
 
 package io.github.basslet.hapticsstudio.ui
 
+/** A list item, a copyright notice or a rule of dashes, which begins a line of its own. */
+private val OWN_LINE =
+    Regex("""^\s*((\([a-z]\)|\d+[.)]|[A-Z]\.)\s|Copyright (\(c\)|[0-9{])|-+\s*$)""")
+
+/** As deep as only a centred heading stands. */
+private val CENTRED = " ".repeat(16)
+
+/** Whether [line] only stands below [above] because the file is wrapped there. */
+private fun continues(above: String, line: String): Boolean {
+  if (above.isBlank() || line.isBlank()) return false
+  if (listOf(above, line).any { it.startsWith(CENTRED) || it.all { c -> c == '-' } }) return false
+  // Wrapped: the next word would have made it long. A longer line was never wrapped.
+  val withNextWord = above.length + 1 + line.trim().substringBefore(' ').length
+  return above.length <= 90 && withNextWord > 58 && !OWN_LINE.containsMatchIn(line)
+}
+
+/** [text] with the lines of each paragraph joined, as a phone shows it. No word changes. */
+fun unwrapped(text: String): String {
+  val lines = text.lines()
+  return lines.zipWithNext().fold(lines.first()) { shown, (above, line) ->
+    if (continues(above, line)) "${shown.trimEnd()} ${line.trim()}" else "$shown\n$line"
+  }
+}
+
 /**
  * A licence text the app carries as an asset [file]. [libraries] are the beginnings of the
  * "group:name" of what the app links under it, which a test holds against the list of dependencies.

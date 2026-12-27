@@ -44,6 +44,16 @@ nonisolated struct Ring: Equatable, Sendable {
     loops = mode == .loop
   }
 
+  /// What one stroke for `group` bars from `from` stands for; `nil`, the small grey dot, where all of
+  /// them are silent or after the end.
+  func stroke(from: Int, group: Int) -> Bar? {
+    let sounding = bars[from..<min(from + group, bars.count)].compactMap(\.self)
+      .filter { $0.height >= Constants.silentBelow }
+    guard var bar = sounding.first else { return nil }
+    bar.height = sounding.map(\.height).max() ?? 0
+    return bar
+  }
+
   /// Which bars are lit, `elapsedMs` after the start; `nil` when nothing plays. Reads no points.
   func lit(elapsedMs: Double?) -> [Bool] {
     (0..<Constants.barCount).map { index in

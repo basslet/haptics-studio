@@ -49,4 +49,11 @@ struct DesignTests {
     #expect(Constants.swipeDistance == 40)
     #expect(Constants.minRangeWidthPercent == 10 && Constants.fullStrengthFrom == 0.02)
   }
+
+  /// The case files round to six decimals, so they cannot hold the threshold itself.
+  @Test func theThresholdItselfIsNotSilent() {
+    let points = [0.0, 50].map { Shape.Point(ms: $0, value: Constants.silentBelow) }
+    let shape = Shape(lengthMs: 50, amplitude: points, frequency: [], emphasis: [])
+    #expect(Ring(shape: shape, mode: .oneshot).stroke(from: 0, group: 1) != nil)
+  }
 }
