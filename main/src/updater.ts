@@ -5,132 +5,121 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/**
- * Updater class
- */
-import {dialog, MenuItem} from 'electron';
-import {autoUpdater, UpdateInfo} from 'electron-updater';
-import {toInteger} from 'lodash';
+import {dialog, MessageBoxOptions, net, shell} from 'electron';
+import semver from 'semver';
 
 import MainApplication from './application';
 import Logger from './common/logger';
-import {getReleaseChannel} from './common/utils';
-import Configs from './common/configs';
-import Constants from './common/constants';
+import {getAppVersion} from './common/utils';
 
-const singletonEnforcer = Symbol('singletonEnforcer');
+// scripts/probe_releases.js asks GitHub and Electron for what this file relies on.
+const RELEASES =
+  'https://api.github.com/repos/basslet/haptics-studio/releases?per_page=100';
+const RELEASE_PAGE = 'https://github.com/basslet/haptics-studio/releases/tag/';
+const TIMEOUT_MS = 10000;
 
-export interface ProgressInfo {
-  total: number;
-  delta: number;
-  transferred: number;
-  percent: number;
-  bytesPerSecond: number;
+/** What the app reads of a release in GitHub's list. */
+export interface Release {
+  tag_name: string;
+  prerelease: boolean;
 }
 
-export default class Updater {
-  public static checkForUpdates(silent = true): void {
-    return Updater.instance.checkForUpdates(silent);
+/**
+ * The newest release above `version`. Only someone on a pre-release is offered pre-releases.
+ * GitHub promises no order, so the versions are compared.
+ */
+export function newerRelease(
+  releases: Release[],
+  version: string,
+): Release | undefined {
+  const onPrerelease = semver.prerelease(version) !== null;
+  return releases
+    .filter(
+      ({tag_name: tag, prerelease}) =>
+        semver.valid(tag) &&
+        semver.gt(tag, version) &&
+        (onPrerelease || !(prerelease || semver.prerelease(tag))),
+    )
+    .sort((a, b) => semver.rcompare(a.tag_name, b.tag_name))[0];
+}
+
+async function fetchReleases(): Promise<Release[]> {
+  const response = await net.fetch(RELEASES, {
+    // GitHub refuses a request without a name; Electron's own would tell it the system as well.
+    headers: {'User-Agent': 'haptics-studio'},
+    credentials: 'omit',
+    // GitHub lets its answer be kept for a minute, so a check without a network would still succeed.
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub answered ${response.status}`);
+  }
+  return (await response.json()) as Release[];
+}
+
+export function updateMenuItem(label: string, enabled: boolean): void {
+  const menuItem = MainApplication.instance
+    .getApplicationMenu()
+    ?.getMenuItemById('updater');
+  if (menuItem) {
+    menuItem.enabled = enabled;
+    menuItem.label = label;
+    MainApplication.instance.reloadMenuItems();
+  }
+}
+
+/** Without a window to belong to, the message would stop the whole main process on macOS. */
+async function showMessage(options: MessageBoxOptions): Promise<number> {
+  const window = MainApplication.instance.getMainWindow();
+  const {response} = await (window
+    ? dialog.showMessageBox(window, options)
+    : dialog.showMessageBox(options));
+  return response;
+}
+
+/** Runs only when someone asks for it in the menu: the app contacts nobody at start. */
+export async function checkForUpdates(): Promise<void> {
+  const version = getAppVersion();
+  let release: Release | undefined;
+
+  updateMenuItem('Checking for Updates...', false);
+  try {
+    release = newerRelease(
+      await fetchReleases().finally(() =>
+        updateMenuItem('Check for Updates...', true),
+      ),
+      version,
+    );
+  } catch (error) {
+    Logger.logError(error as Error);
+    await showMessage({
+      type: 'warning',
+      message: 'Could not check for updates.',
+      detail:
+        'GitHub did not answer. Check your internet connection and try again later.',
+    });
+    return;
   }
 
-  private menuItem: MenuItem | undefined;
-
-  private silent: boolean;
-
-  private static singleton: Updater;
-
-  /**
-   * Represents an instance of the application updater
-   * @constructor
-   * */
-  constructor(enforcer: symbol) {
-    if (enforcer !== singletonEnforcer) {
-      throw new Error('Cannot construct singleton');
-    }
-    this.menuItem = MainApplication.instance
-      .getApplicationMenu()
-      ?.getMenuItemById('updater') as MenuItem;
-    this.silent = true;
-
-    autoUpdater.autoDownload = false;
-    autoUpdater.logger = Logger;
-    autoUpdater.fullChangelog = true;
-    autoUpdater.channel = getReleaseChannel();
-    autoUpdater.allowDowngrade = false;
-    if (Constants.AUTO_UPDATER.FEED_URL) {
-      autoUpdater.setFeedURL(Constants.AUTO_UPDATER.FEED_URL);
-    }
-
-    autoUpdater.on('error', (error: Error) => {
-      MainApplication.instance.sendToUI('update_error');
-      Logger.logError(error);
-      this.resetMenuItem();
+  if (!release) {
+    await showMessage({
+      type: 'info',
+      message: 'You have the latest version.',
+      detail: `Haptics Studio ${version}`,
     });
-
-    autoUpdater.on('update-available', (updateInfo: UpdateInfo) => {
-      MainApplication.instance.sendToUI('update_available', updateInfo);
-    });
-
-    autoUpdater.on('update-not-available', () => {
-      if (!this.silent) {
-        void dialog.showMessageBox({
-          title: 'No Updates',
-          message: 'Current version is up-to-date.',
-        });
-      }
-      this.resetMenuItem();
-    });
-
-    autoUpdater.on('download-progress', (progressObj: ProgressInfo) => {
-      const progress = toInteger(progressObj.percent);
-      MainApplication.instance.sendToUI('download_progress', {progress});
-    });
-
-    autoUpdater.on('update-downloaded', () => {
-      this.updateMenuItem('Update downloaded...', false);
-      MainApplication.instance.sendToUI('update_downloaded');
-    });
+    return;
   }
 
-  /**
-   * Returns the current instance
-   * @return { Updater } - Current Updater instance
-   * */
-  static get instance(): Updater {
-    if (!Updater.singleton) {
-      Updater.singleton = new Updater(singletonEnforcer);
-    }
-    return Updater.singleton;
+  const answer = await showMessage({
+    type: 'info',
+    message: `Haptics Studio ${semver.valid(release.tag_name)} is available.`,
+    detail: `You have ${version}. The release page has the download.`,
+    buttons: ['Open Release Page', 'Later'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (answer === 0) {
+    await shell.openExternal(`${RELEASE_PAGE}${release.tag_name}`);
   }
-
-  // export this to MenuItem click callback
-  public checkForUpdates = (silent = true): void => {
-    const {app} = Configs.configs;
-    if (!Constants.AUTO_UPDATER.FEED_URL) {
-      Logger.info('Skipping the update check - FEED_URL not defined...');
-      return;
-    }
-    if (app.env === 'production') {
-      this.silent = silent;
-      this.updateMenuItem('Updating...', false);
-      void autoUpdater.checkForUpdatesAndNotify();
-    } else {
-      Logger.info('Skipping the update check...');
-    }
-  };
-
-  private resetMenuItem = (): void => {
-    this.updateMenuItem('Check for Updates...', true);
-  };
-
-  public updateMenuItem = (label: string, enabled: boolean): void => {
-    this.menuItem = MainApplication.instance
-      .getApplicationMenu()
-      ?.getMenuItemById('updater') as MenuItem;
-    if (this.menuItem) {
-      this.menuItem.enabled = enabled;
-      this.menuItem.label = label;
-      MainApplication.instance.reloadMenuItems();
-    }
-  };
 }

@@ -22,14 +22,15 @@ This open-source build contains no telemetry transmission. These statements come
 git grep -n "ENDPOINT: ''" -- main/src/analytics.ts
 # Crash dumps stay on your computer
 git grep -n "uploadToServer" -- main/src/crashReporter.ts
-# Automatic updates are off
-git grep -n "FEED_URL: undefined" -- main/src/common/constants.ts
-# HTTP calls in the app's code: two read local media files, one imports a type
-git grep -nE "(^|[^a-zA-Z.])fetch\(|axios|https\.(get|request)|http\.(get|request)|net\.request|XMLHttpRequest" -- main/src frontend/src ':!*.test.*'
+# Only the menu item asks for a newer version: the import, the menu item, the function itself
+git grep -n "checkForUpdates" -- main/src
+# HTTP calls in the app's code: four read files on your computer, one imports a type, and main/src/updater.ts asks GitHub
+git grep -nE "(^|[^a-zA-Z])fetch\(|axios|https\.(get|request)|http\.(get|request)|net\.request|XMLHttpRequest" -- main/src frontend/src ':!*.test.*'
 ```
 
 What can leave your computer or reach it:
 
+- **Check for Updates.** Only when you choose this menu item, never at start, the app asks `api.github.com` for the list of this project's releases. GitHub sees your IP address, the time, the name `haptics-studio` and your system's language. The request holds no version, no account, no cookie and nothing about your projects; your computer compares the versions (`git grep -n -A 8 "net.fetch" -- main/src/updater.ts`). If you then open the release's page, your browser opens it on `github.com`. The app downloads and installs nothing by itself.
 - **Google Fonts.** The About and Acknowledgments windows load the Work Sans font from Google, so Google receives your IP address when you open them (`git grep -n "fonts.googleapis" -- main/assets`). No project or usage data is sent.
 - **The local network announcement.** From the moment it starts, the app announces your computer's hostname and port over UDP so companion apps can find it, pausing while a companion app is connected. The announcement stays on the local network (`git grep -n "hostname" -- main/src/wsServer.ts`).
 - **The companion connection.** The app listens on port 9999 on all network interfaces. A paired device can fetch any clip in the open project over that unencrypted connection, including its audio file, its name and the file's path on your computer.

@@ -17,7 +17,7 @@
 │   │   ├── hapticsSdk.ts    # Rust NAPI bridge — DSP, rendering, validation
 │   │   ├── wsServer.ts      # Socket.IO server for device preview
 │   │   ├── device.ts        # ADB device discovery & USB forwarding
-│   │   ├── updater.ts       # Auto-updater (electron-updater)
+│   │   ├── updater.ts       # Check for Updates: asks GitHub for a newer release
 │   │   ├── ffmpeg.ts        # Audio conversion (FFmpeg WASM)
 │   │   ├── listeners/       # IPC handlers (clips, project, files, device…)
 │   │   ├── actions/         # Business logic (analysis, files, project)

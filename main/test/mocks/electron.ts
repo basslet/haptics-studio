@@ -17,6 +17,7 @@ const webUtils = {
 const dialog = {
   showSaveDialogSync: jest.fn(),
   showOpenDialogSync: jest.fn(),
+  showMessageBox: jest.fn(),
   showMessageBoxSync: jest.fn(),
 };
 const clipboard = {
