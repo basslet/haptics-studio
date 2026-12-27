@@ -58,7 +58,7 @@ With the launch argument `-hapticTest YES`, a debug build shows one screen in pl
 ```bash
 xcrun devicectl device process launch --console --terminate-existing --device '<name>' \
   --environment-variables '{"OS_ACTIVITY_DT_MODE": "enable"}' \
-  io.github.basslet.hapticsstudio.companion -hapticTest YES
+  io.github.basslet.hapticsstudio.companion -- -hapticTest YES
 ```
 
 A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
