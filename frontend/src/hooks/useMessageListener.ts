@@ -243,17 +243,6 @@ const useMessageListener = (): void => {
       }
     };
 
-    const onTermsAndConditions = (
-      _event: Electron.IpcRendererEvent,
-      response: any,
-    ) => {
-      dispatch(
-        actions.app.updateTermsAndConditionsApprove({
-          termsAccepted: response.termsAccepted,
-        }),
-      );
-    };
-
     const onUpdateAvailable = (
       _event: Electron.IpcRendererEvent,
       response: any,
@@ -348,7 +337,6 @@ const useMessageListener = (): void => {
       typedOn(MainToRenderer.DevicesStatus, onDevicesStatus),
       typedOn(MainToRenderer.DeviceAuthRequest, onDeviceAuthRequest),
       typedOn(MainToRenderer.WindowInfo, onWindowInfo),
-      typedOn(MainToRenderer.TermsAndConditions, onTermsAndConditions),
       typedOn(MainToRenderer.UpdateAvailable, onUpdateAvailable),
       typedOn(MainToRenderer.UpdateDownloaded, onUpdateDownloaded),
       typedOn(MainToRenderer.DownloadProgress, onDownloadProgress),
