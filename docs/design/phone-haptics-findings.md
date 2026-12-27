@@ -18,7 +18,7 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
 | play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`, and know that a Pixel 10 with Android 16 stays silent for a whole envelope that has one point at the highest frequency it reports. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
 | repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
-| design a clip that will repeat fast | put its attack into the first 30 ms. What comes later than the next hit is never felt. |
+| design a clip that will repeat fast | put its attack into the first 30 ms. Where each hit stops the one before, what comes later than the next hit is never felt. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
 | test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
 
@@ -141,7 +141,7 @@ With Android 17 the same phone reports 1.76 g at 130 Hz, 0.82 g at 110 Hz and 0.
 
 A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g, about 95 to 164 Hz.
 
-**Felt:** the two ends of that range, 95 and 163.5 Hz at full strength, are both felt well, but the difference between them is "minor". In a slow sweep, full strength was preferred over a strength corrected to be equal at every frequency, also over a wider range of 78 to 163.5 Hz.
+**Felt, with Android 16:** 95 Hz and 163.5 Hz, just below the highest frequency the phone reports, are both felt well at full strength, but the difference between them is "minor". In a slow sweep, full strength was preferred over a strength corrected to be equal at every frequency, also over a wider range of 78 to 163.5 Hz.
 
 **With Android 16, the Pixel 10 refuses the highest frequency it reports; Android 17 fixed it.** With Android 16 (BD3A.251105.010.E1) that is 163.62167 Hz. An envelope with a point there stays silent as a whole, and the app is not told; the vibrator's log says "Invalid frequency 163.621674". 163.6216 Hz plays (four runs), and so does the lowest, 50 Hz (one run). `BasicEnvelopeBuilder` with a sharpness of 1 fails in the same way (one run). The cause is not known; a rounding error in the driver is likely. With Android 17 (CP3A.261005.005) the same phone reports 163.5 Hz, and that plays, with both builders (four runs and one). With Android 16, 18 of the 132 sample clips of Haptics Studio are silent (#179).
 
