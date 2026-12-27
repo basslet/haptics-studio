@@ -16,7 +16,7 @@
  *   Menu        – Context menus, dropdown menus
  *   Popover     – Floating panels (device panel, bug report)
  *   System      – System dialogs (telemetry, external auditioning)
- *   TopLevel    – Blocking modals and toasts (T&C, snackbar)
+ *   TopLevel    – Blocking toasts (snackbar)
  */
 export const enum ZIndex {
   Toolbar = 100,

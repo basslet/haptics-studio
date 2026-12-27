@@ -22,14 +22,14 @@ describe('preload bridge', () => {
     const send = jest.spyOn(ipcRenderer, 'send').mockImplementation();
 
     await bridge.invoke(IpcInvokeChannel.RecentProjects);
-    bridge.send(IpcSendChannel.QuitApplication);
+    bridge.send(IpcSendChannel.OpenExportFolder);
 
     expect(invoke).toHaveBeenCalledWith(
       IpcInvokeChannel.RecentProjects,
       undefined,
     );
     expect(send).toHaveBeenCalledWith(
-      IpcSendChannel.QuitApplication,
+      IpcSendChannel.OpenExportFolder,
       undefined,
     );
   });

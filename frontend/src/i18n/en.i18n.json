@@ -5,7 +5,6 @@
     "next": "Next",
     "previous": "Previous",
     "close": "Close",
-    "app-name": "Haptics Studio",
     "full-app-name": "Haptics Studio",
     "action-done": "Done",
     "amplitude": "Amplitude",
@@ -15,14 +14,6 @@
     "sharpness": "Sharpness",
     "multiple": "Multiple",
     "time": "Time",
-    "terms-and-conditions": {
-      "title": "Terms and Conditions",
-      "content-before-link": "By clicking \"I accept\" below, you agree that your use of this Haptics Studio and any companion VR application is subject to the Meta Platform Technologies ",
-      "content-link": "SDK License",
-      "content-after-link": ".",
-      "action-agree": "I Accept",
-      "action-reject": "Reject"
-    },
     "disconnect": "Disconnect"
   },
   "bugreport": {

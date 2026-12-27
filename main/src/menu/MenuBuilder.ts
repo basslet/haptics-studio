@@ -94,8 +94,6 @@ export default class MenuBuilder {
    * the macOS menu bar flashing on every Menu.setApplicationMenu call.
    */
   public build(options: MenuBuildOptions): Menu {
-    const {termsAccepted} = options;
-
     // Get previous menu state before computing fingerprint / rebuilding
     const emphasisState = this.getEmphasisState();
     const exportState = this.getExportState();
@@ -111,24 +109,7 @@ export default class MenuBuilder {
     }
     this.lastBuildFingerprint = fingerprint;
 
-    const aboutMenu = this.buildAboutMenu(options);
-
-    if (!termsAccepted) {
-      this.menu = Menu.buildFromTemplate(
-        [aboutMenu].concat(
-          options.isDevelopment
-            ? [
-                {
-                  label: 'View',
-                  submenu: [{role: 'reload'}, {role: 'toggleDevTools'}],
-                },
-              ]
-            : [],
-        ),
-      );
-      Menu.setApplicationMenu(this.menu);
-      return this.menu;
-    }
+    const aboutMenu = this.buildAboutMenu();
 
     const template: Array<MenuItemConstructorOptions | MenuItem> = [];
 
@@ -223,11 +204,8 @@ export default class MenuBuilder {
   /**
    * Builds the About menu (app menu on macOS)
    */
-  private buildAboutMenu(
-    options: MenuBuildOptions,
-  ): MenuItemConstructorOptions {
+  private buildAboutMenu(): MenuItemConstructorOptions {
     const {callbacks} = this.config;
-    const {termsAccepted} = options;
 
     const updaterItem = {
       id: 'updater',
@@ -237,7 +215,7 @@ export default class MenuBuilder {
       click: () => callbacks.onCheckForUpdates(),
     };
 
-    const aboutMenu: MenuItemConstructorOptions = {
+    return {
       label: this.config.productName,
       submenu: [
         {
@@ -256,21 +234,11 @@ export default class MenuBuilder {
             callbacks.sendToUI(action, message);
           },
         },
+        updaterItem,
+        {type: 'separator'},
+        {role: 'quit', label: `Quit ${this.config.productName}`},
       ],
     };
-
-    if (termsAccepted) {
-      (aboutMenu.submenu as MenuItemConstructorOptions[]).push(updaterItem);
-    }
-    (aboutMenu.submenu as MenuItemConstructorOptions[]).push({
-      type: 'separator',
-    });
-    (aboutMenu.submenu as MenuItemConstructorOptions[]).push({
-      role: 'quit',
-      label: `Quit ${this.config.productName}`,
-    });
-
-    return aboutMenu;
   }
 
   /**

@@ -19,7 +19,7 @@ import {findLatestBuild, parseElectronApp} from 'electron-playwright-helpers';
 import rimraf from 'rimraf';
 import {promisify} from 'util';
 import {build} from '../../package.json';
-import {acceptTerms, delay} from './utils';
+import {delay} from './utils';
 
 const latestBuild = findLatestBuild('dist');
 const appInfo = parseElectronApp(latestBuild);
@@ -53,8 +53,6 @@ test.afterEach(async () => {
 
 test.describe('tutorial project', () => {
   test('user should be able to load the tutorial', async () => {
-    await acceptTerms(page);
-
     await page.getByRole('menuitem', {name: 'Learning'}).click();
     await page.getByText('The Basics of Haptic Design').click();
     expect(await page.getByText('Tutorial').count()).toBeGreaterThanOrEqual(1);

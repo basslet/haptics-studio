@@ -134,7 +134,6 @@ export interface Config {
   currentProject: CurrentProject;
   currentProjectOrigin?: CurrentProjectOrigin;
   knownDevices: string[];
-  termsAccepted: boolean;
   deviceId: string;
   userId: string;
   lastExportedPath: string;
@@ -148,7 +147,6 @@ const persistedKeys: PersistedKey[] = [
   'currentProjectOrigin',
   'version',
   'knownDevices',
-  'termsAccepted',
   'deviceId',
   'userId',
   'lastExportedPath',

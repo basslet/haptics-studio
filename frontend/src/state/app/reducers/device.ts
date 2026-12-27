@@ -8,14 +8,12 @@
 import {PayloadAction} from '@reduxjs/toolkit';
 import {TelemetryConsentState} from 'main/src/analytics';
 import {Device, UpdateState, WindowInformation, UpdateInfo} from '../../types';
-import {TermsAcceptedKey} from '../../../globals/constants';
 
 export interface DeviceState {
   wsAuthCode?: string;
   connectedDevices: {[serial: string]: Device};
   showDevicePanel: boolean;
   windowInformation: WindowInformation;
-  termsAccepted: boolean;
   updater: UpdateState | undefined;
   telemetry: TelemetryConsentState;
 }
@@ -33,7 +31,6 @@ export const deviceInitialState: DeviceState = {
     version: '',
     flags: {},
   },
-  termsAccepted: true,
   updater: undefined,
   telemetry: {
     shouldShowTelemetryConsentWindow: false,
@@ -82,18 +79,6 @@ export const deviceReducers = {
     action: PayloadAction<{windowInformation: WindowInformation}>,
   ) {
     state.windowInformation = action.payload.windowInformation;
-  },
-
-  updateTermsAndConditionsApprove(
-    state: {termsAccepted: boolean},
-    action: PayloadAction<{termsAccepted: boolean}>,
-  ) {
-    if (action.payload.termsAccepted) {
-      window.localStorage.setItem(TermsAcceptedKey, 'true');
-    } else {
-      window.localStorage.removeItem(TermsAcceptedKey);
-    }
-    state.termsAccepted = action.payload.termsAccepted;
   },
 
   updateAvailable(
@@ -149,9 +134,6 @@ export const deviceReducers = {
       state.updater = undefined;
     }
   },
-
-  /** IPC: Send quit_application to main process */
-  quitApplication() {},
 
   /** IPC: Request download of available update */
   downloadUpdate() {},

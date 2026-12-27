@@ -5,37 +5,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {app, clipboard, shell} from 'electron';
-import {IpcInvokeChannel, IpcSendChannel} from '../../../shared';
+import {clipboard, shell} from 'electron';
+import {IpcSendChannel} from '../../../shared';
 import type {
   OpenExternalUrlRequest,
   RendererFatalErrorRequest,
   WriteClipboardTextRequest,
 } from '../../../shared';
-import {createIPCHandler, createIPCListener} from './ipcHandlerUtils';
-import MainApplication from '../application';
-import Configs from '../common/configs';
+import {createIPCListener} from './ipcHandlerUtils';
 import Logger from '../common/logger';
-
-/**
- * Accept terms and conditions
- */
-function termsAndConditions(): void {
-  createIPCHandler<{termsAccepted: boolean}>(
-    IpcInvokeChannel.TermsAndConditions,
-    args => {
-      Configs.instance.set('termsAccepted', args.termsAccepted);
-      MainApplication.instance.reloadMenuItems();
-      return {payload: {termsAccepted: args.termsAccepted}};
-    },
-  );
-}
-
-function quitApplication(): void {
-  createIPCListener<void>(IpcSendChannel.QuitApplication, () => {
-    app.quit();
-  });
-}
 
 /**
  * The renderer hit an unrecoverable error, log it.
@@ -93,9 +71,7 @@ function writeClipboardText(): void {
  * Bind IPC messages
  */
 export default function (): void {
-  quitApplication();
   rendererFatalError();
   openExternalUrl();
   writeClipboardText();
-  termsAndConditions();
 }
