@@ -88,6 +88,8 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 **The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
 
+**At that limit it chokes after a while.** With hits asked for every 83 to 87 ms, turned by hand, Scroll "works for a while then starts to choke": the hits start on time at first and then up to 33 ms late, while their sound is not held back. The phone needs about 80 ms for each hit, so one slow hit delays all that follow. With a limit of 90 ms, hits came every 100 ms, because the app sees the finger once per frame of 16.7 ms. None of 68 hits in three turns was more than 8 ms late, and it "works". So leave a phone some slack above the shortest time it can play.
+
 **Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. The Pixel 9 has no envelopes.
 
 **Not the cause, each tested alone:** the stop before each hit, and the 0 in silences.

@@ -22,10 +22,10 @@ object Constants {
   /** The least time between two hits of Scroll, as both apps have it. */
   const val minHitGapMs = 50
   /**
-   * The same for a clip that plays as a waveform, on Android: a Pixel 9 plays at most one waveform
-   * every 80 ms.
+   * The same for a clip that plays as a waveform, on Android. A Pixel 9 needs about 80 ms for each. At
+   * that limit it has no time to catch up, and in a long fast turn the hits fall behind their sound.
    */
-  const val minWaveformHitGapMs = 80
+  const val minWaveformHitGapMs = 90
   /**
    * How long before the next hit a cut hit ends. A Pixel 9's motor stays busy for 80 to 95 ms after
    * the last step of a waveform that ends by itself, as a cut hit does; after one that is cut off, for
