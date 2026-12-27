@@ -222,7 +222,7 @@
     <string name="modulation_text">Modulation is change over time. A vibration that builds up and fades feels more natural than one that stays the same.</string>
     <string name="frequency_title">Frequency</string>
     <string name="frequency_text">Frequency is how fast the motor moves. Low, in blue, feels deep; High, in pink, sharp. Sweep steps between them, then glides.</string>
-    <string name="frequency_alike">The app plays no frequency on this phone: Low and High feel alike.</string>
+    <string name="frequency_alike">The app plays no frequency on this phone, so these feel alike.</string>
     <string name="emphasis_title">Emphasis</string>
     <string name="emphasis_text">An emphasis point is a short, crisp click, drawn as a dot. These go from soft, like a keyboard key, to sharp, like the button on the side of a phone.</string>
     <string name="tips_title">Design tips</string>

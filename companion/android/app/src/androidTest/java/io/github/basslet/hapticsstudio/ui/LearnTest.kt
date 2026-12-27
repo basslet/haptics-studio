@@ -296,9 +296,9 @@ class LearnTest {
   fun aPhoneThatPlaysNoFrequencySaysSoWhereAStepIsAboutIt() =
       Ui.play("noFrequency" to true) {
         step(3)
-        assertTrue(!Ui.says("The app plays no frequency on this phone: Low and High feel alike."))
+        assertTrue(!Ui.says("The app plays no frequency on this phone, so these feel alike."))
         Ui.activate("next")
-        says("The app plays no frequency on this phone: Low and High feel alike.")
+        says("The app plays no frequency on this phone, so these feel alike.")
       }
 
   @Test
