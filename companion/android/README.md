@@ -113,9 +113,8 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 ### What a Phone's Motor Can Do
 
 A debug build has one screen more, for finding out on a phone why something is not felt. A release
-build does not contain it (`app/src/debug`). It plays a clip as an envelope, as an envelope at
-exact strength (the amplitude as drive, not as felt intensity) or as a waveform, whatever the app
-would choose; 20 hits of it, 200 to 50 ms apart by a timer, either as a turn of the ring
+build does not contain it (`app/src/debug`). It plays a clip as an envelope or as a waveform whatever
+the app would choose; 20 hits of it, 200 to 50 ms apart by a timer, either as a turn of the ring
 plays them, with sound, or on the motor alone, with or without the stop before each start; and two
 hits with a gap of 10 to 50 ms in which the motor is off or at its weakest.
 
@@ -164,27 +163,30 @@ local network, the app allows cleartext traffic in
 
 On Android 16 (API 36) a phone whose vibrator takes envelope effects
 (`Vibrator.areEnvelopeEffectsSupported()`) plays a clip as an envelope: strength and frequency along
-straight lines, built with `VibrationEffect.BasicEnvelopeBuilder` and repeated in Loop with
+straight lines, built with `VibrationEffect.WaveformEnvelopeBuilder` and repeated in Loop with
 `VibrationEffect.createRepeatingEffect`. An envelope has no emphasis, so Play says "without emphasis"
 beside the length of a clip that has some.
 
 The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
 phone, and never waits for the reply: the clip can be played as a waveform before it is there.
 
-`playback/Envelope.kt` fits the control points to the shortest and longest duration of a point that
-the phone reports in `VibratorEnvelopeEffectInfo`. A jump takes the shortest duration, which the next
-points give back, longer points are split, and the envelope ends at zero at the clip's length. No
-point is dropped or merged. A strength below 1/255 becomes 0, because the system turns the motor off
-only there and raises every other value until it is felt. Played once, the envelope ends where it
-reaches zero for the last time. A clip plays as its waveform when another point of it is closer than the
-shortest duration, when it needs more points than one call to the system takes (`MAX_STEPS`), or when
-it never reaches 2 % strength. Neither the number of points nor the length the phone reports limits an
-envelope: Android's documentation of the envelope builders says "If a pattern exceeds the maximum
-number of allowed control points, the framework will automatically break down the effect to ensure it
-plays correctly." A coarser clip for phones with a longer shortest duration is work for the SDK, not
-for the app. A lesson, the test tap and the first screen play a clip with emphasis as its waveform
-and a clip without emphasis as its envelope; a step about frequency says so where one of its clips
-plays without.
+The amplitude is the clip's. `BasicEnvelopeBuilder` would take it as a felt intensity on a decibel
+scale and play middle strengths far weaker. The sharpness, 0 to 1, becomes a frequency in Hz, linear
+over the range in which the phone's `VibratorFrequencyProfile` reaches 0.085 g. A phone without such
+a profile or range plays waveforms.
+
+`playback/Envelope.kt` fits the control points to the longest duration of a point that the phone
+reports in `VibratorEnvelopeEffectInfo`. The shortest one it reports is a recommendation, so a point
+lasts 1 ms or more. A jump takes 1 ms, which the next points give back, longer points are split, and
+the envelope ends at zero at the clip's length. No point is dropped or merged. A strength below 1/255
+becomes 0. Played once, the envelope ends where it reaches zero for the last time. A clip plays as its
+waveform when it has more points than milliseconds or than one call to the system takes
+(`MAX_STEPS`), or when it never reaches 2 % strength. Neither the number of points nor the length the
+phone reports limits an envelope: Android's documentation of the envelope builders says "If a pattern
+exceeds the maximum number of allowed control points, the framework will automatically break down the
+effect to ensure it plays correctly." A lesson, the test tap and the first screen play a clip with
+emphasis as its waveform and a clip without emphasis as its envelope; a step about frequency says so
+where one of its clips plays without.
 
 A debug build with `uiTest` shows the screens of a phone with envelopes, and with `noFrequency` those of
 one without.

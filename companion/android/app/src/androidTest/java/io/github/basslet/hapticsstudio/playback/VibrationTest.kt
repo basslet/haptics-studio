@@ -197,7 +197,7 @@ class VibrationTest {
     }
   }
 
-  /** High has no point shorter than the emulator takes; Rain, the clip of the other tests, has. */
+  /** A short clip of the lessons, without emphasis. */
   private val high = library.lessons.first { it.id == "high" }
   private fun envelope(mode: Mode, holdMs: Long): String {
     assumeTrue(SystemMotor(Device.context).hasFrequency)

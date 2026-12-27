@@ -34,11 +34,10 @@ class HapticTestActivityTest {
         press("50", row)
         Thread.sleep(2000)
       }
-      for (way in listOf(Way.ENVELOPE, Way.EXACT)) {
-        if (named(way.label) == null) continue
-        press(way.label)
+      if (named(Way.ENVELOPE.label) != null) {
+        press(Way.ENVELOPE.label)
         press("Once")
-        forced += "${way.label}: an envelope"
+        forced = listOf("Envelope: an envelope")
       }
       // What is out of view is not in the tree.
       do {
@@ -51,7 +50,7 @@ class HapticTestActivityTest {
     }
     val log = Device.shell("logcat -d -v raw -s HapticTest").substringAfter("test $start")
     for (way in listOf("hits every 50 ms, ", "hits every 50 ms as the ring, ")) {
-      val run = log.substringAfter("Kick, 20 $way").substringBefore("20 hits every")
+      val run = log.substringAfter("kick, 20 $way").substringBefore("20 hits every")
       assertTrue("$way: no last hit in $log", "hit 20 " in run)
     }
     for (line in

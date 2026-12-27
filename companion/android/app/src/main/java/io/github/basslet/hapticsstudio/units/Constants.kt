@@ -27,6 +27,17 @@ object Constants {
   const val fullStrengthFrom = 0.02
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
+  /**
+   * The shortest point of an envelope. What a phone reports as its shortest is a recommendation: a
+   * Pixel 10 reports 20 ms and plays points of 1 ms whole.
+   */
+  const val shortestEnvelopePointMs = 1L
+  /**
+   * The output, in g, a frequency must reach to take part in the range of a sharpness. Android 16
+   * turns its own sharpness into a frequency over the range that is felt 10 dB above the threshold
+   * of touch (`BasicToPwleSegmentAdapter`); at 40 to 200 Hz that is 0.07 to 0.09 g.
+   */
+  const val usableAccelerationG = 0.085f
   /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
   const val motorOffFromMs = 15
   /** A strength, 0 to 1: anything below it is silent. */

@@ -17,6 +17,7 @@ import android.os.VibratorManager
 import androidx.annotation.RequiresApi
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Constants
 
 private fun vibrator(context: Context): Vibrator =
     context.getSystemService(VibratorManager::class.java).defaultVibrator
@@ -40,12 +41,19 @@ internal fun Vibrator.play(wave: AndroidWaveform, repeat: Int) {
   }
 }
 
-/** An envelope repeats as a whole, so Loop plays it like a waveform, without a timer of the app. */
+/**
+ * An envelope repeats as a whole, so Loop plays it like a waveform, without a timer of the app.
+ *
+ * Not `BasicEnvelopeBuilder`: it takes a felt intensity on a decibel scale, and a clip holds
+ * amplitudes, so a strength of 0.43 was played as 0.12. This builder converts nothing.
+ */
 @RequiresApi(36)
-private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean) {
-  val builder = VibrationEffect.BasicEnvelopeBuilder()
-  builder.setInitialSharpness(envelope.initialSharpness)
-  envelope.points.forEach { builder.addControlPoint(it.amplitude, it.frequency, it.durationMs) }
+private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean, limits: EnvelopeLimits) {
+  val builder = VibrationEffect.WaveformEnvelopeBuilder()
+  builder.setInitialFrequencyHz(limits.hz(envelope.initialSharpness))
+  envelope.points.forEach {
+    builder.addControlPoint(it.amplitude, limits.hz(it.frequency), it.durationMs)
+  }
   val once = builder.build()
   vibrate(
       if (repeats) VibrationEffect.createRepeatingEffect(once) else once,
@@ -53,12 +61,16 @@ private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean) {
   )
 }
 
-/** What the vibrator takes as an envelope, `null` where it takes none. */
+/**
+ * What the vibrator takes as an envelope, `null` where it takes none or does not say at which
+ * frequencies it can be felt: the phone then plays the waveform.
+ */
 internal fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
   if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
-  val info = vibrator.envelopeEffectInfo
+  val range =
+      vibrator.frequencyProfile?.getFrequencyRange(Constants.usableAccelerationG) ?: return null
   return EnvelopeLimits(
-      info.minControlPointDurationMillis, info.maxControlPointDurationMillis)
+      vibrator.envelopeEffectInfo.maxControlPointDurationMillis, range.lower..range.upper)
 }
 
 /**
@@ -85,7 +97,7 @@ internal constructor(
       vibrator::cancel,
       limits,
       { envelope, repeats ->
-        if (Build.VERSION.SDK_INT >= 36) vibrator.play(envelope, repeats)
+        if (Build.VERSION.SDK_INT >= 36 && limits != null) vibrator.play(envelope, repeats, limits)
       },
   )
 
