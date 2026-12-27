@@ -36,8 +36,7 @@ internal class HapticBench(context: Context, private val player: Player) {
   private val motors =
       mapOf(
           Way.APP to SystemMotor(vibrator),
-          // Points as close together as the clip has them.
-          Way.ENVELOPE to SystemMotor(vibrator, limits?.copy(minPointDurationMs = 1)),
+          Way.ENVELOPE to SystemMotor(vibrator, limits),
           Way.WAVEFORM to SystemMotor(vibrator, null),
       )
   private val timer = Handler(Looper.getMainLooper())

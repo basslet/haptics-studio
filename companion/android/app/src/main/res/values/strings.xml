@@ -272,7 +272,7 @@
     <string name="fact_resonance">Resonance</string>
     <string name="fact_q">Q factor</string>
     <string name="fact_envelopes">Smooth envelopes</string>
-    <string name="fact_shortest">Shortest point</string>
+    <string name="fact_shortest">Recommended shortest point</string>
     <string name="fact_longest">Longest point</string>
     <string name="fact_envelope">Longest envelope</string>
     <string name="fact_strongest">Strongest output</string>

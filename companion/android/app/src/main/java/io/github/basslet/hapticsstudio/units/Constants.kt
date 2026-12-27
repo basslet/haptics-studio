@@ -28,6 +28,20 @@ object Constants {
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
   /**
+   * The shortest point of an envelope, also where the phone reports a longer one: a Pixel 10 reports
+   * 20 ms and plays points of 1 ms whole. No other phone was tried.
+   */
+  const val shortestEnvelopePointMs = 1L
+  /**
+   * The output, in g, the motor must reach at a frequency for the range of a sharpness to hold it.
+   * The envelope builder takes an amplitude as a share of what the motor can do at that frequency, so
+   * a wide range makes clips of low sharpness up to 17 times weaker than their waveform: a Pixel 10
+   * reaches 0.085 g at 51 Hz and 1.49 g at its strongest. 0.5 g is 96 to 164 Hz there, narrower than
+   * the range Android gives its own sharpness. A motor that reaches it nowhere has no range,
+   * `getFrequencyRange` returns `null`, and the phone plays waveforms.
+   */
+  const val sharpnessRangeG = 0.5f
+  /**
    * A silence of at least this length turns the motor off; a shorter one leaves it at 1 of 255. Off,
    * the motor stays busy for about 65 ms, in which the start of the next hit is lost (#147, #149).
    */

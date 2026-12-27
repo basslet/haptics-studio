@@ -119,7 +119,7 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 
 A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
 
-**The shortest point is a recommendation.** The Pixel 10 reports 20 ms (`getMinControlPointDurationMillis`). Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points.
+**The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
 **Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy (counted, not felt). Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
 
