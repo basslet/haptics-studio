@@ -11,7 +11,6 @@ import dgram from 'dgram';
 import {isEmpty, isNil, pick} from 'lodash';
 import {createServer, Server as HttpServer} from 'http';
 import {v4 as uuidv4} from 'uuid';
-import {getPwleControlPoints} from './hapticsSdk';
 
 import Logger from './common/logger';
 import Constants from './common/constants';
@@ -22,7 +21,6 @@ import Configs from './common/configs';
 import {
   generateRandomDigits,
   getAppVersion,
-  sanitizedEnvelopes,
 } from './common/utils';
 // @oss-disable
 import {
@@ -31,6 +29,7 @@ import {
   audioMessage,
   clipMessage,
   projectMessage,
+  pwleMessage,
   readRequest,
   speaksProtocol2,
 } from './wsClipPayload';
@@ -584,23 +583,11 @@ export default class WSServer {
       },
     );
 
-    client.on('get_android_pwle', (args: {clipId: string; gain?: number}) => {
-      const {clipId = '', gain} = args;
-      const clip = Project.instance.getClipById(clipId);
-      if (clip) {
-        const {haptic} = clip;
-        if (haptic) {
-          const data = sanitizedEnvelopes(haptic);
-          if (data) {
-            try {
-              const pwleData = getPwleControlPoints(data, gain);
-              this.sendToRoom('get_android_pwle', {clipId, data: pwleData});
-            } catch (error) {
-              Logger.logError(error as Error);
-            }
-          }
-        }
-      }
+    client.on('get_android_pwle', (args: unknown) => {
+      const request = readRequest(args);
+      const clip = Project.instance.getClipById(request.clipId);
+      const message = pwleMessage(clip, request, isNew);
+      if (message) this.reply(client, 'get_android_pwle', message);
     });
   }
 

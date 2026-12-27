@@ -48,6 +48,7 @@
     <string name="simpler_help">Pick a phone to feel what is left of your clip on simpler hardware. You can change its settings, and they are kept.</string>
     <string name="as_designed">As designed</string>
     <string name="method">Vibration method</string>
+    <string name="method_envelope">Envelope</string>
     <string name="method_waveform">Waveform</string>
     <string name="method_onoff">On/off</string>
     <string name="fixed_strength">Fixed strength</string>
@@ -65,6 +66,7 @@
     <string name="length_ms">%1$d ms</string>
     <string name="length_s">%1$d.%2$d s</string>
     <string name="length_playing">%1$d.%2$d of %3$d.%4$d s</string>
+    <string name="length_without_emphasis">%1$s, without emphasis</string>
     <string name="length_no_sound">%1$s, no sound</string>
     <string name="length_volume_off">%1$s, volume off</string>
 

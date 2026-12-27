@@ -45,6 +45,7 @@ class Fetched(
  */
 class Fetcher(
     private val wait: (ms: Int, then: () -> Unit) -> Unit,
+    private val wantsEnvelopes: Boolean,
     private val send: (event: String, fields: JSONObject) -> Unit,
     private val order: () -> List<String>,
     private val onFetched: (Fetched) -> Boolean,
@@ -54,6 +55,8 @@ class Fetcher(
     CLIP,
     WAVEFORM,
     PLAIN,
+    /** Asked for after what a clip is played with: none waits for it. */
+    ENVELOPE,
   }
 
   private class Job(var lastUpdate: Long) {
@@ -102,14 +105,13 @@ class Fetcher(
 
   private var timers = 0
 
-  /** Fetches the clip unless the phone holds it as of [lastUpdate]. */
-  fun want(id: String, lastUpdate: Long) {
+  /** Fetches the clip unless the phone holds it as of [lastUpdate]; `true` when it starts over. */
+  fun want(id: String, lastUpdate: Long): Boolean {
     val job = active[id] ?: waiting[id] ?: queued[id]
-    if (job != null) {
-      if (job.lastUpdate != lastUpdate) change(id) { it.lastUpdate = lastUpdate }
-    } else if (held[id] != lastUpdate) {
-      queued[id] = Job(lastUpdate)
-    }
+    if ((job?.lastUpdate ?: held[id]) == lastUpdate) return false
+    if (job != null) change(id) { it.lastUpdate = lastUpdate }
+    else queued[id] = Job(lastUpdate)
+    return true
   }
 
   /** The desktop announced a change: what is here of the clip is out of date. */
@@ -150,6 +152,12 @@ class Fetcher(
       if (plain) it.plain = waveform else it.waveform = waveform
     }
   }
+
+  /** The envelope is kept by the caller: a clip is complete without it. */
+  fun receiveEnvelope(id: String) = arrived(id, Piece.ENVELOPE) {}
+
+  /** Whether a new version of the clip is on its way. */
+  fun isFetching(id: String) = id in queued || id in active || id in waiting
 
   fun receiveSound(id: String, bytes: ByteArray?) {
     val asked = sounding?.takeIf { it.id == id } ?: return
@@ -204,6 +212,7 @@ class Fetcher(
     job.tries = 0
     apply(job)
     if (id !in active) {
+      job.asked.remove(Piece.ENVELOPE)
       queued[id] = job
       return
     }
@@ -230,12 +239,14 @@ class Fetcher(
       if (!job.hasData) missing.add(Piece.CLIP)
       if (job.waveform == null) missing.add(Piece.WAVEFORM)
       if (job.plain == null && !isOlder) missing.add(Piece.PLAIN)
+      if (wantsEnvelopes && !isOlder) missing.add(Piece.ENVELOPE)
     }
     for (piece in missing) {
       if (!job.asked.add(piece)) continue
       val fields = JSONObject().put("clipId", id)
       when (piece) {
         Piece.CLIP -> send("get_clip", fields)
+        Piece.ENVELOPE -> send("get_android_pwle", fields)
         Piece.WAVEFORM -> send("get_android", fields)
         Piece.PLAIN -> send("get_android", fields.put("emphasis", false))
       }

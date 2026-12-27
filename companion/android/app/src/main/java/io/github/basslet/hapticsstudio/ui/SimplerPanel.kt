@@ -68,6 +68,13 @@ private val PHONE_NAMES =
         Phone.OLD to R.string.phone_old,
     )
 
+private val METHOD_NAMES =
+    mapOf(
+        Method.ENVELOPE to R.string.method_envelope,
+        Method.WAVEFORM to R.string.method_waveform,
+        Method.ONOFF to R.string.method_onoff,
+    )
+
 /** Three simpler phones to pick from, each with its settings, beside the clip as designed. */
 @Composable
 fun SimplerPanel(model: PlayModel, modifier: Modifier, done: () -> Unit) {
@@ -78,17 +85,18 @@ fun SimplerPanel(model: PlayModel, modifier: Modifier, done: () -> Unit) {
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
         Arrangement.spacedBy(8.dp),
     ) {
-      // Until the app plays envelopes, Mid-range takes nothing away from any phone.
+      // Without envelopes Mid-range, which is one, takes nothing away.
+      val hasEnvelopes = model.hasFrequency
       Segments(
           listOf(null) + Phone.entries,
           selected,
           { stringResource(PHONE_NAMES.getValue(it)) },
           { "phone.${it?.name ?: "OFF"}" },
-          enabled = { it != Phone.MID_RANGE },
+          enabled = { hasEnvelopes || it != Phone.MID_RANGE },
       ) {
         model.pick(it)
       }
-      Small(stringResource(R.string.mid_range_note))
+      if (!hasEnvelopes) Small(stringResource(R.string.mid_range_note))
       Buttons(model, selected)
       if (selected == null) {
         Text(
@@ -112,7 +120,6 @@ private fun Small(text: String, modifier: Modifier = Modifier) {
 /** As designed and, when one is on, like the simpler phone. */
 @Composable
 private fun Buttons(model: PlayModel, selected: Phone?) {
-  val line = lengthLine(model)
   Row(Modifier.fillMaxWidth().background(Chip, RoundedCornerShape(16.dp)).padding(vertical = 8.dp)) {
     val sides = mutableListOf(Trigger.DESIGNED to R.string.as_designed)
     if (selected != null) sides.add(Trigger.SIMPLER to PHONE_NAMES.getValue(selected))
@@ -121,7 +128,8 @@ private fun Buttons(model: PlayModel, selected: Phone?) {
       Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(156.dp), Alignment.Center) {
           LiveRing(model, on, RingStyle.PANEL, Modifier.size(156.dp))
-          PlayButton(model, on, 72.dp, "play.${on.name.lowercase()}", line, name)
+          PlayButton(
+              model, on, 72.dp, "play.${on.name.lowercase()}", lengthLine(model, on), name)
         }
         Text(
             name,
@@ -145,9 +153,9 @@ private fun SettingsCard(model: PlayModel, settings: Settings) {
     Small(stringResource(R.string.method), Modifier.padding(top = 8.dp, bottom = 4.dp))
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
       Segments(
-          listOf(Method.WAVEFORM, Method.ONOFF),
+          Method.entries.filter { model.hasFrequency || it != Method.ENVELOPE },
           method,
-          { stringResource(if (it == Method.ONOFF) R.string.method_onoff else R.string.method_waveform) },
+          { stringResource(METHOD_NAMES.getValue(it!!)) },
           { "method.${it?.name}" },
           ground = Card,
       ) {
@@ -157,7 +165,7 @@ private fun SettingsCard(model: PlayModel, settings: Settings) {
     Toggle("strength", R.string.fixed_strength, limits.fixedStrength, !onOff) {
       model.change(settings.copy(fixedStrength = it))
     }
-    Toggle("frequency", R.string.fixed_frequency, limits.fixedFrequency, false) {
+    Toggle("frequency", R.string.fixed_frequency, limits.fixedFrequency, method == Method.ENVELOPE) {
       model.change(settings.copy(fixedFrequency = it))
     }
     Toggle("emphasis", R.string.emphasis_points, limits.emphasis, method != Method.ENVELOPE) {

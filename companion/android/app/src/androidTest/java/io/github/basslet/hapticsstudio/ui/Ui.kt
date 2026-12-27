@@ -274,7 +274,7 @@ object Ui {
   }
 
   /** The frame of a node that has stopped moving: a panel slides in. */
-  private fun still(tag: String): Rect {
+  fun still(tag: String): Rect {
     var last = Rect()
     Device.until("$tag to stand still", 10_000) {
       val now = bounds(node(tag).also { it.refresh() })

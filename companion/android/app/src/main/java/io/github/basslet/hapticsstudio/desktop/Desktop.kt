@@ -35,6 +35,8 @@ class Desktop(
     now: () -> Long = System::currentTimeMillis,
     private val defaultPort: Int = Address.DESKTOP_PORT,
     private val memory: PairedComputer = PairedComputer({ null }) {},
+    /** Whether this phone plays envelopes; only then are they asked for. */
+    wantsEnvelopes: Boolean = false,
 ) {
   private val mutableState = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
   val state: StateFlow<ConnectionState> = mutableState.asStateFlow()
@@ -50,7 +52,9 @@ class Desktop(
    * runs.
    */
   private var wasOff: Boolean? = null
-  val project = DesktopProject(cache, wait, now) { event, fields -> link?.send(event, fields) }
+  val project =
+      DesktopProject(
+          cache, wait, now, { event, fields -> link?.send(event, fields) }, wantsEnvelopes)
   var onTestPattern: (() -> Unit)? = null
 
   /** Each refusal of a code, also one that leaves the state as it was. */
