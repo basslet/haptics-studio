@@ -26,10 +26,3 @@ export async function dropTestFile(page: Page, testId: string, file?: string): P
   await page.getByTestId(testId).dispatchEvent('drop', { dataTransfer });
   await delay(1000);
 }
-
-export async function acceptTerms(page: Page): Promise<void> {
-  if (await page.getByRole('button', { name: 'I Accept' }).count() > 0) {
-    await page.getByRole('button', { name: 'I Accept' }).click();
-    await delay(100);
-  }
-}

@@ -8,8 +8,6 @@
 import {v4 as uuidv4} from 'uuid';
 import {defaultDspSettings, packDspSettings} from '../dsp';
 import {RootState, createStore, initialValues} from '../store';
-import {TERMS_ACCEPTED} from '../../../../shared';
-import {selectAreTermsAccepted} from './selectors';
 import appSlice from './slice';
 import editorDataMock from '../../__mocks__/editorDataMock';
 import {
@@ -20,7 +18,7 @@ import {
   RightPanelSection,
   SnackbarType,
 } from '../types';
-import Constants, {TermsAcceptedKey} from '../../../src/globals/constants';
+import Constants from '../../../src/globals/constants';
 import projectSlice from '../project/slice';
 import editingToolsSlice from '../editingTools/slice';
 
@@ -491,23 +489,6 @@ describe('project slice', () => {
         (store.getState() as RootState).app.windowInformation.flags
           .externalAudio,
       ).toBeTruthy();
-    });
-  });
-
-  describe('updateTermsAndConditionsApprove', () => {
-    // The main process's half is in main/test/terms.test.ts.
-    it('should be accepted exactly when they are for the menu', () => {
-      expect(selectAreTermsAccepted(store.getState() as RootState)).toBe(
-        TERMS_ACCEPTED,
-      );
-    });
-
-    it('should set the terms as accepted', () => {
-      store.dispatch(
-        appSlice.actions.updateTermsAndConditionsApprove({termsAccepted: true}),
-      );
-      expect(window.localStorage.getItem(TermsAcceptedKey)).toEqual('true');
-      expect((store.getState() as RootState).app.termsAccepted).toEqual(true);
     });
   });
 

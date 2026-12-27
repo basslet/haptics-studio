@@ -20,7 +20,7 @@ import {findLatestBuild, parseElectronApp} from 'electron-playwright-helpers';
 import rimraf from 'rimraf';
 import {promisify} from 'util';
 import {build} from '../../package.json';
-import {delay, dropTestFile, acceptTerms} from './utils';
+import {delay, dropTestFile} from './utils';
 
 const latestBuild = findLatestBuild('dist');
 const appInfo = parseElectronApp(latestBuild);
@@ -101,33 +101,13 @@ test.afterEach(async () => {
 });
 
 test.describe('general smoke test', () => {
-  test('app should save the terms and conditions acceptance', async () => {
-    await acceptTerms(page);
-
-    await delay(1000);
-    await electronApp.close();
-    await delay(1000);
-    electronApp = await electron.launch({
-      args: [appInfo.main, '--force-device-scale-factor=2'],
-      executablePath: appInfo.executable,
-    });
-    page = await electronApp.firstWindow();
-    await delay(1000);
-
-    expect(await page.getByText(/new project/i).count()).toBe(1);
-  });
-
   test('dragging an audio file creates a new project', async () => {
-    await acceptTerms(page);
-
     await dropTestFile(page, 'landing-content');
 
     await expect(page).toHaveScreenshot({maxDiffPixelRatio: 0.01});
   });
 
   test('selecting an audio file from the open dialog creates a new project', async () => {
-    await acceptTerms(page);
-
     await page.getByText('New Project').click();
     await page.waitForSelector('[data-testid="create-audio"]');
 
@@ -146,7 +126,6 @@ test.describe('general smoke test', () => {
   });
 
   test('double click on a clip should allow rename', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await page.getByTestId('clip').dblclick();
@@ -159,7 +138,6 @@ test.describe('general smoke test', () => {
   });
 
   test('dragging an audio in an existing project adds a new clip', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await dropTestFile(page, 'navigator');
@@ -168,7 +146,6 @@ test.describe('general smoke test', () => {
   });
 
   test('grouping clips and group renaming', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await page.getByTestId('clip').first().dblclick();
@@ -199,7 +176,6 @@ test.describe('general smoke test', () => {
   });
 
   test('project rename', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await renameAndSaveProject(electronApp, page, userDataPath, false);
@@ -208,7 +184,6 @@ test.describe('general smoke test', () => {
   });
 
   test('recent projects are shown', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await renameAndSaveProject(electronApp, page, userDataPath, true);
@@ -218,7 +193,6 @@ test.describe('general smoke test', () => {
   });
 
   test('open a recent project', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
     await dropTestFile(page, 'navigator');
 
@@ -232,7 +206,6 @@ test.describe('general smoke test', () => {
   });
 
   test('edit amplitude', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     const editorBounds = await page.getByTestId('editor').boundingBox();
@@ -277,7 +250,6 @@ test.describe('general smoke test', () => {
   });
 
   test('create emphasis point', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     const editorBounds = await page.getByTestId('editor').boundingBox();
@@ -312,7 +284,6 @@ test.describe('general smoke test', () => {
   });
 
   test('create a marker', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await createMarker(electronApp, page, {x: 0, y: 10});
@@ -320,7 +291,6 @@ test.describe('general smoke test', () => {
   });
 
   test('rename and delete marker', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await createMarker(electronApp, page, {x: 0, y: 10});
@@ -334,7 +304,6 @@ test.describe('general smoke test', () => {
   });
 
   test('create a second marker', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await createMarker(electronApp, page, {x: -50, y: 10});
@@ -345,7 +314,6 @@ test.describe('general smoke test', () => {
   });
 
   test('export a clip', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await electronApp.evaluate(async ({app}) => {
@@ -372,7 +340,6 @@ test.describe('general smoke test', () => {
   });
 
   test('save as', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     await renameAndSaveProject(electronApp, page, userDataPath, false);

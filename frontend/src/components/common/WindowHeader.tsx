@@ -76,7 +76,6 @@ function WindowHeader() {
   const isOnWindows = selectors.app.isOnWindows();
   const project = selectors.project.getProjectInfo();
   const windowInfo = selectors.app.getWindowInformation();
-  const termsAccepted = selectors.app.areTermsAccepted();
   const updateInfo = selectors.app.getUpdaterInfo();
   const currentSection = selectors.app.getLandingPageSection();
 
@@ -94,9 +93,8 @@ function WindowHeader() {
   return (
     <div
       className={classes.container}
-      style={project.isOpen || !termsAccepted ? {borderWidth: 0} : {}}>
+      style={project.isOpen ? {borderWidth: 0} : {}}>
       <SnowParticles />
-      {termsAccepted ? (
         <div
           className={classes.leftToolbar}
           style={{
@@ -121,7 +119,6 @@ function WindowHeader() {
             </button>
           ) : null}
         </div>
-      ) : null}
       <div
         className={classes.title}
         style={{left: '50%', transform: 'translateX(-50%)'}}>
@@ -129,7 +126,7 @@ function WindowHeader() {
       </div>
       <div className={classes.rightToolbar} style={{right: '12px'}}>
         {extenalAudioFlagEnabled ? <ExternalAuditioning /> : null}
-        {termsAccepted ? <DevicePanel /> : null}
+        <DevicePanel />
       </div>
     </div>
   );

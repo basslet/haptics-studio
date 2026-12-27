@@ -9,13 +9,11 @@ import React, {useContext, useEffect} from 'react';
 import {useDispatch} from 'react-redux';
 
 import {AppContext} from './App';
-import TermsAndConditionsModal from '../components/home/TermsAndConditionsModal';
 import HomePage from './HomePage';
 import useActiveInput from '../hooks/useActiveInput';
 
 function MainContent() {
-  const {selectors, actions} = useContext(AppContext);
-  const termsAccepted = selectors.app.areTermsAccepted();
+  const {actions} = useContext(AppContext);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -31,7 +29,7 @@ function MainContent() {
     },
   );
 
-  return termsAccepted ? <HomePage /> : <TermsAndConditionsModal />;
+  return <HomePage />;
 }
 
 export default React.memo(MainContent);

@@ -11,7 +11,6 @@
 
 export const IpcInvokeChannel = {
   // App / globals
-  TermsAndConditions: 'terms_and_conditions',
   RecentProjects: 'recent_projects',
   Samples: 'samples',
   ToggleDefaultControls: 'toggle_default_controls',
@@ -87,7 +86,6 @@ export type IpcInvokeChannelName =
 // ---------------------------------------------------------------------------
 
 export const IpcSendChannel = {
-  QuitApplication: 'quit_application',
   RendererFatalError: 'renderer_fatal_error',
   OpenExternalUrl: 'open_external_url',
   WriteClipboardText: 'write_clipboard_text',
