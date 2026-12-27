@@ -83,7 +83,7 @@ Companion ──── Socket.IO connect ────► desktop:9999
 
 ```
 
-The connection uses Socket.IO (Engine.IO v4) over HTTP with a 5-second ping interval.
+The connection uses Socket.IO (Engine.IO v4) over HTTP, at the path `/ws`, with a 5-second ping interval.
 
 USB alternative: For Android devices (e.g. Meta Quest) connected via USB, the ADB Device Manager on the desktop sets up port forwarding (`adb reverse`), allowing the companion app to connect to `localhost:9999` without network discovery.
 
@@ -123,7 +123,7 @@ Once connected and authenticated, the desktop pushes project and clip data to th
 | `current_project`   | desktop → device | Clip list (names, IDs, MIME types), groups, current selection, the computer's name   | Sync project state                |
 | `clip_update`       | desktop → device | Full clip: HapticData JSON, waveform SVG, markers, settings                          | Push edits in real time           |
 | `get_clip`          | device ↔ desktop | Request by clip ID → full clip data response                                         | On-demand clip fetch              |
-| `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI or binary buffer                       | Audio for synchronized playback   |
+| `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI; with `binary: true` the reply is `get_audio_binary`, with a binary buffer | Audio for synchronized playback   |
 | `get_ahap`          | device ↔ desktop | Request by clip ID (+ optional emphasis) → AHAP JSON (Apple Core Haptics format)     | iOS haptic playback               |
 | `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate, emphasis) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
 | `get_android_pwle`  | device ↔ desktop | Request by clip ID (+ optional gain, emphasis) → control points + transients         | Android envelope playback         |
