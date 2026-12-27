@@ -7,9 +7,9 @@
 #
 """What timeline.py and hits.py share: reading the Android app's log and the system's record.
 
-Input: a log saved with `adb logcat -v time -s HapticTest` (the default format is read too) and
-dumps saved with `adb shell dumpsys vibrator_manager`. Android stamps both with the phone's clock,
-without a year, so the two can be laid side by side.
+Input: a log saved with `adb logcat -v time -s HapticTest Vibrator` (the default format is read too)
+and dumps saved with `adb shell dumpsys vibrator_manager`. Android stamps both with the phone's
+clock, without a year, so the two can be laid side by side.
 Output: `log_lines` and `vibrations`, lists sorted by time. Not run by itself.
 Example: `from vibrator_log import log_lines, vibrations`
 """

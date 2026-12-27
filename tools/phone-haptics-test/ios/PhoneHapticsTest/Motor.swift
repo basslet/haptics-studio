@@ -64,8 +64,9 @@ final class Motor {
   }
 
   /// Starts the next player; with `stopsBefore` the one that started last is stopped first.
-  func hit(stopsBefore: Bool) {
-    guard !players.isEmpty else { return }
+  /// `false` if nothing plays; the log says why.
+  func hit(stopsBefore: Bool) -> Bool {
+    guard !players.isEmpty else { return false }
     do {
       if stopsBefore, next > 0 {
         try players[(next - 1) % players.count].stop(atTime: CHHapticTimeImmediate)
@@ -73,8 +74,10 @@ final class Motor {
       try players[next % players.count].start(atTime: CHHapticTimeImmediate)
     } catch {
       log("haptics failed: \(error.localizedDescription)")
+      return false
     }
     next += 1
+    return true
   }
 
   func stop() {

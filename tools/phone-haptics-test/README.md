@@ -103,7 +103,8 @@ xcrun devicectl device copy from --device '<device>' \
 
 Each run logs one line with what is played and the audio values, then per hit
 `hit 3 0.4 ms late, called for 12.3 ms`: how late the timer was and how long the call took. Wait for
-`all runs done` (and `recorded <name>` for each file) before you copy.
+`all runs done` (and `recorded <name>` for each file) before you copy. A run in which motor or sound
+do not start ends, and the screen says `Failed, see the log`; in the simulator every run does.
 
 ```bash
 python3 ../scripts/onsets.py $(find rec -name '*.wav')
@@ -124,7 +125,7 @@ was played, not what left the loudspeaker, and nothing about the motor.
 
 ```bash
 cd android
-export JAVA_HOME=<path to JDK 17> ANDROID_HOME=<path to the Android SDK>
+export JAVA_HOME='<path to JDK 17>' ANDROID_HOME='<path to the Android SDK>'
 ./gradlew assembleDebug
 
 adb devices
@@ -134,9 +135,8 @@ adb -s <serial> install build/outputs/apk/debug/PhoneHapticsTest-debug.apk
 adb -s <serial> shell am start -n io.github.basslet.phonehapticstest/.MainActivity
 
 # In a second terminal, in the same folder, for as long as you press buttons:
-adb -s <serial> logcat -c
-# Unfiltered: the lines of the motor's driver are needed too. The grep only thins the screen.
-adb -s <serial> logcat -v time | tee -a ../run.log | grep --line-buffered HapticTest
+# `Vibrator` is the motor's driver. Nothing else of the phone's log is saved.
+adb -s <serial> logcat -v time -T 1 -s HapticTest Vibrator | tee -a ../run.log
 # After EACH run, with a new file name:
 mkdir -p ../dumps
 adb -s <serial> shell dumpsys vibrator_manager > ../dumps/run-1.txt
@@ -155,7 +155,7 @@ run.
 | Clip | The pattern that Once, Loop and the hits play | |
 | Way: Waveform, 0 in long silences | Silence as 0 (motor off) where it lasts as long as chosen below, else 1 of 255 | From which length on can the motor be switched off? |
 | Way: Waveform, 1 in every silence | As the Haptics SDK writes silence | Does the phone hum at 1? |
-| Way: Waveform, strong part only | From the first to the last step of a fifth of the strongest, or more | Is a fast hit lost because the motor is busy with a weak tail? |
+| Way: Waveform, strong part only | Motor off after the last step of a fifth of the strongest, or more | Is a fast hit lost because the motor is busy with a weak tail? |
 | Way: BasicEnvelopeBuilder | An envelope of felt intensity and sharpness (Android 16) | How does this builder scale a strength? |
 | Way: WaveformEnvelopeBuilder | An envelope of amplitude and frequency (Android 16) | The same, with nothing converted |
 | 0 from a silence of | The length for the first way | |

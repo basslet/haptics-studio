@@ -12,7 +12,7 @@ the last 20 vibrations one by one, so take a dump after each run.
 Output: per run one line with: hits asked for and found in the record; those that never started;
 the time from the request to the motor's start and the time the motor ran (least/median/most, ms);
 how long the app's call took; how many hits ended in which status; and how long the motor stayed
-busy after it was told to stop, from the driver's own lines, which only an unfiltered log has.
+busy after it was told to stop, from the driver's own lines (log tag Vibrator).
 It stops with a message where the dumps have no entry for a run.
 Example: python3 hits.py run.log dumps/
 

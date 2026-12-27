@@ -87,8 +87,9 @@ private fun Vibrator.waveform(
       }
   if (strongOnly) {
     val from = steps.maxOf { it.first } / 5
-    val first = steps.indexOfFirst { it.first >= from }
-    steps = steps.subList(first, steps.indexOfLast { it.first >= from } + 1)
+    val last = steps.indexOfLast { it.first >= from }
+    // Motor off, not cut away: a loop stays as long as its sound.
+    steps = steps.mapIndexed { i, step -> if (i > last) 0 to step.second else step }
   }
   if (!repeats) steps = steps.dropLastWhile { it.first <= SILENT }
   return Effect(

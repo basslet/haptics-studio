@@ -60,10 +60,10 @@ final class Bench {
 
   /// Ends the run: a screen that says "Done" would pass for a run that played. The run that was
   /// cancelled must not end the one after it.
-  private func noSound() {
+  private func failed() {
     if Task.isCancelled { return }
     stop()
-    status = "No sound, see the log"
+    status = "Failed, see the log"
   }
 
   /// The motor alone: 20 hits, `periodMs` apart.
@@ -74,7 +74,7 @@ final class Bench {
       log(
         "\(clip.name), \(Self.count) hits every \(periodMs) ms, motor alone, "
           + "\(stopsBefore ? "with" : "no") stop before, \(players) players, \(Speaker.values())")
-      await each(periodMs) { motor.hit(stopsBefore: stopsBefore) }
+      await each(clip, periodMs) { motor.hit(stopsBefore: stopsBefore) }
       motor.stop()
     }
   }
@@ -98,7 +98,7 @@ final class Bench {
   private func hits(
     _ clip: Clip, _ way: Way, _ block: Block, _ periodMs: Int, stopsBefore: Bool, players: Int
   ) async {
-    guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return noSound() }
+    guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return failed() }
     motor.prepare(clip, players: players)
     status = "\(way.rawValue), \(block.rawValue) block, \(periodMs) ms"
     log(
@@ -109,12 +109,9 @@ final class Bench {
     speaker.record("hits-\(Int(Date.now.timeIntervalSince1970))-\(way)-\(block)-\(periodMs)")
     let lead = speaker.lead(blocks: 1)
     if way != .restarted { speaker.startPlayer() }
-    await each(periodMs) {
-      motor.hit(stopsBefore: stopsBefore)
-      speaker.hit(way, lead: lead)
+    await each(clip, periodMs) {
+      motor.hit(stopsBefore: stopsBefore) && speaker.hit(way, lead: lead)
     }
-    // The last hit is still on its way to the mixer.
-    try? await Task.sleep(for: .milliseconds(300))
     speaker.stop()
     motor.stop()
   }
@@ -122,7 +119,7 @@ final class Bench {
   /// One hit a second with its sound at an exact time; the motor starts as `start` says.
   func inStep(_ clip: Clip, _ motorStart: MotorStart, block: Block) {
     start { [self] in
-      guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return noSound() }
+      guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return failed() }
       motor.prepare(clip, players: 1)
       // A sound that comes late or cut would spoil the judgement of what is in step.
       let lead = speaker.lead(blocks: 2)
@@ -138,23 +135,25 @@ final class Bench {
           + String(format: "%.1f ms after the timer, sound %.1f ms, ", wait * 1000, lead * 1000)
           + "\(block.rawValue) block, \(Speaker.values())")
       speaker.startPlayer()
-      await each(1000) {
+      let mine = run
+      await each(clip, 1000) {
         let due = ContinuousClock.now + .seconds(wait)
-        speaker.hit(.exact, lead: lead)
+        guard speaker.hit(.exact, lead: lead) else { return false }
         if wait == 0 { return motor.hit(stopsBefore: false) }
         Task {
           try? await ContinuousClock().sleep(until: due, tolerance: .zero)
-          // Stop does not reach this task.
-          if run?.isCancelled == false { motor.hit(stopsBefore: false) }
+          // A cancel does not reach this task, and `run` may be the next one by now.
+          if mine?.isCancelled == false, !motor.hit(stopsBefore: false) { failed() }
         }
+        return true
       }
-      try? await Task.sleep(for: .milliseconds(500))
       speaker.stop()
     }
   }
 
-  /// Calls `play` 20 times by a timer and logs how late each call came and how long it took.
-  private func each(_ periodMs: Int, _ play: () -> Void) async {
+  /// Calls `play` 20 times by a timer and logs how late each call came and how long it took. Returns
+  /// when the last hit has played out.
+  private func each(_ clip: Clip, _ periodMs: Int, _ play: () -> Bool) async {
     let clock = ContinuousClock()
     let first = clock.now
     for hit in 0..<Self.count {
@@ -162,10 +161,11 @@ final class Bench {
       try? await clock.sleep(until: due, tolerance: .zero)
       if Task.isCancelled { return }
       let at = clock.now
-      play()
+      guard play() else { return failed() }
       let late = (at - due) / .milliseconds(1)
       let took = (clock.now - at) / .milliseconds(1)
       log(String(format: "hit %d %.1f ms late, called for %.1f ms", hit + 1, late, took))
     }
+    try? await Task.sleep(for: .seconds(clip.seconds + 0.5))
   }
 }

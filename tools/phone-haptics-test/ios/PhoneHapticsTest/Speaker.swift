@@ -35,7 +35,6 @@ final class Speaker {
 
   /// Sets the block, starts the engine and makes the clip's sound. Takes a second.
   func prepare(_ clip: Clip, block: Block) async -> Bool {
-    engine.stop()
     do {
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.playback, options: .mixWithOthers)
@@ -79,11 +78,13 @@ final class Speaker {
   /// For the ways that never stop the player.
   func startPlayer() { node.play() }
 
-  /// One hit of the sound. An exact time lies `lead` ahead.
-  func hit(_ way: Way, lead: Double) {
-    guard let buffer else { return }
+  /// One hit of the sound, `false` if there is none. An exact time lies `lead` ahead.
+  func hit(_ way: Way, lead: Double) -> Bool {
     // The system stops the engine when the output changes, and in a call.
-    guard engine.isRunning else { return log("no sound: the engine has stopped") }
+    guard let buffer, engine.isRunning else {
+      log("no sound: the engine has stopped")
+      return false
+    }
     switch way {
     case .restarted:
       node.stop()
@@ -96,6 +97,7 @@ final class Speaker {
         hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: lead))
       node.scheduleBuffer(buffer, at: time, options: .interrupts)
     }
+    return true
   }
 
   /// `blocks` of sound and 5 ms. One block is what the runs of 20 hits try, and with the 21 ms
@@ -127,6 +129,7 @@ final class Speaker {
 
   func stop() {
     node.stop()
+    engine.stop()
     guard let recording else { return }
     engine.mainMixerNode.removeTap(onBus: 0)
     recording.close()
