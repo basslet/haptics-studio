@@ -120,7 +120,7 @@ hits with a gap of 10 to 50 ms in which the motor is off or at its weakest.
 
 ```bash
 adb shell am start -n io.github.basslet.hapticsstudio.companion/io.github.basslet.hapticsstudio.HapticTestActivity
-adb logcat -s HapticTest              # every start, how late it was and how long the call took
+adb logcat -s HapticTest              # every start; of the 20 hits also how late the timer was and how long the call took
 adb shell dumpsys vibrator_manager    # what the system made of it
 ```
 

@@ -29,6 +29,11 @@ class HapticTestActivityTest {
       press("Stop before each hit")
       press("200")
       press("Kick")
+      // To the end, on the motor alone and as the ring.
+      for (row in 0..1) {
+        press("50", row)
+        Thread.sleep(2000)
+      }
       if (named(Way.ENVELOPE.label) != null) {
         press(Way.ENVELOPE.label)
         press("Once")
@@ -37,12 +42,17 @@ class HapticTestActivityTest {
       // What is out of view is not in the tree.
       do {
         for (node in Ui.nodes(fresh = true, hidden = true).filter { it.isClickable }) click(node)
-        val more = Ui.nodes().firstOrNull { AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
-        more?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        val more =
+            Ui.nodes().firstOrNull { AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
+        val scrolled = more?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) == true
         Thread.sleep(500)
-      } while (more != null)
+      } while (scrolled)
     }
     val log = Device.shell("logcat -d -v raw -s HapticTest").substringAfter("test $start")
+    for (way in listOf("hits every 50 ms, ", "hits every 50 ms as the ring, ")) {
+      val run = log.substringAfter("kick, 20 $way").substringBefore("20 hits every")
+      assertTrue("$way: no last hit in $log", "hit 20 " in run)
+    }
     for (line in
         listOf("once", "in a loop") +
             HapticBench.PERIODS_MS.map { "hits every $it ms, " } +
@@ -56,11 +66,11 @@ class HapticTestActivityTest {
     }
   }
 
-  private fun named(text: String) =
-      Ui.nodes(hidden = true).firstOrNull { it.text?.toString() == text }
+  private fun named(text: String, row: Int = 0) =
+      Ui.nodes(hidden = true).filter { it.text?.toString() == text }.getOrNull(row)
 
-  private fun press(text: String) {
-    var node = named(text)!!
+  private fun press(text: String, row: Int = 0) {
+    var node = named(text, row)!!
     while (!node.isClickable) node = node.parent
     click(node)
   }

@@ -44,7 +44,7 @@
       logger.notice(
         """
         \(clip.id, privacy: .public), \(Self.count) hits every \(periodMs) ms, \
-        \(stopsBefore ? "with" : "no", privacy: .public) stop before, \(players) players
+        \(stopsBefore ? "with" : "no", privacy: .public) stop before, \(self.voices.count) players
         """)
       repeated(every: periodMs) { [voices] hit in
         if stopsBefore, hit > 0 { voices[(hit - 1) % voices.count].stop() }
@@ -83,7 +83,8 @@
         let start = clock.now
         for hit in 0..<Self.count {
           let due = start + .milliseconds(ms * (hit + 1))
-          do { try await clock.sleep(until: due, tolerance: .zero) } catch { return }
+          try? await clock.sleep(until: due, tolerance: .zero)
+          if Task.isCancelled { return }
           let at = clock.now
           play(hit)
           let late = (at - due) / .milliseconds(1)
@@ -150,7 +151,11 @@
           }
           Text(verbatim: audio)
         }
-        button("Stop") { _ in bench.stop() }
+        Button {
+          bench.stop()
+        } label: {
+          Text(verbatim: "Stop")
+        }
       }
       .preferredColorScheme(.dark)
       .onAppear { logger.notice("\(audio, privacy: .public)") }

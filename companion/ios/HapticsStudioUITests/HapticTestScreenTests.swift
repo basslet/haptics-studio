@@ -10,7 +10,7 @@ import XCTest
 /// The screen that only debug builds have. A simulator has no motor, so only the hits that go
 /// through the player run here, with their sound.
 @MainActor final class HapticTestScreenTests: XCTestCase {
-  func testEveryButtonAnswers() {
+  func testEveryButtonTakesATap() {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-hapticTest", "YES"]
