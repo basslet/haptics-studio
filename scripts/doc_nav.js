@@ -1,6 +1,6 @@
 // doc_nav.js: the navigation block every documentation page of the three Haptics repositories starts with
 // (layout C of basslet/haptics-studio#32). The SHARED files below are the same in basslet/haptics-studio,
-// basslet/haptics-sdk and basslet/haptics-studio-examples: change them in one, copy them to the other two, then run
+// basslet/haptics-sdk and basslet/haptics-skills: change them in one, copy them to the other two, then run
 // `node scripts/doc_nav.js --compare`, which names every repository whose copy on main differs.
 // An entry is listed once its page exists on its repository's working branch; until that reaches main, links to it
 // from the other repositories 404 (accepted by the maintainers on basslet/haptics-studio#32).
@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path').posix;
 
-const REPOS = ['haptics-studio', 'haptics-sdk', 'haptics-studio-examples'];
+const REPOS = ['haptics-studio', 'haptics-sdk', 'haptics-skills'];
 const SHARED = ['doc_nav.js', 'doc_nav.test.js', 'check_doc_links.js', 'check_doc_links.test.js'];
 
 // [group, repository (null: the page's own), [[label, path from that repository's root]]].
@@ -33,8 +33,8 @@ const NAV = [
     ],
   ],
   [
-    'Haptics Studio Examples',
-    'haptics-studio-examples',
+    'Haptics Skills',
+    'haptics-skills',
     [
       ['Overview', 'README.md'],
       ['Guidelines', '1 Design Guidelines/README.md'],
