@@ -13,6 +13,7 @@ import io.github.basslet.hapticsstudio.playback.clip
 import io.github.basslet.hapticsstudio.playback.pwle
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Emphasis
+import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Phone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,5 +99,26 @@ class PlayModelEnvelopeTest {
     rig.player.update(envelopeClip("a", emphasis = true))
     rig.advance(2000)
     assertTrue(rig.player.leavesEmphasisOut.value)
+  }
+
+  @Test
+  fun offSaysWhichMethodTheOpenClipUses() {
+    val table = table(envelopeClip("a", emphasis = false), clip("b", 2000))
+    assertEquals(Method.ENVELOPE, table.model.methodOfOpenClip())
+    table.model.open("b")
+    assertEquals(Method.WAVEFORM, table.model.methodOfOpenClip())
+    // The envelope arrives late.
+    val late = envelopeClip("b", emphasis = false)
+    table.rig.player.update(late)
+    table.model.show(listOf(ClipSection(null, listOf(late))), "b")
+    assertEquals(Method.ENVELOPE, table.model.methodOfOpenClip())
+  }
+
+  @Test
+  fun offNamesNoMethodWhereNothingVibrates() {
+    assertNull(table(clip("a", 0)).model.methodOfOpenClip())
+    val table = table(clip("a", 2000))
+    table.model.hasHaptics = false
+    assertNull(table.model.methodOfOpenClip())
   }
 }
