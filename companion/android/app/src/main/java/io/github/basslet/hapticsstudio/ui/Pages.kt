@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +69,7 @@ import io.github.basslet.hapticsstudio.ui.theme.Limit
 import io.github.basslet.hapticsstudio.ui.theme.LowFrequency
 import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
 import io.github.basslet.hapticsstudio.ui.theme.TextColor
+import io.github.basslet.hapticsstudio.ui.theme.ParagraphText
 import io.github.basslet.hapticsstudio.ui.theme.Touch
 import io.github.basslet.hapticsstudio.ui.theme.inter
 import io.github.basslet.hapticsstudio.ui.theme.tabular
@@ -110,13 +112,17 @@ fun Page(
 }
 
 @Composable
-fun PageTitle(text: String) {
-  Text(text, Modifier.semantics { heading() }, style = inter(32, FontWeight.SemiBold), color = Touch)
+fun PageTitle(text: String, modifier: Modifier = Modifier, size: Int = 32, line: Int = 36) {
+  Text(
+      text,
+      modifier.semantics { heading() },
+      style = inter(size, FontWeight.SemiBold, line.toDouble(), -0.4),
+      color = Touch)
 }
 
 @Composable
-fun Paragraph(text: String, modifier: Modifier = Modifier) {
-  Text(text, modifier, style = inter(17), color = BodyText)
+fun Paragraph(text: String, modifier: Modifier = Modifier, style: TextStyle = ParagraphText) {
+  Text(text, modifier, style = style, color = BodyText)
 }
 
 @Composable
@@ -126,9 +132,10 @@ fun BigButton(
     primary: Boolean = true,
     enabled: Boolean = true,
     ground: Color = Chip,
+    icon: ImageVector? = null,
     action: () -> Unit,
 ) {
-  Box(
+  Row(
       Modifier.testTag(tag)
           .fillMaxWidth()
           .clip(RoundedCornerShape(12.dp))
@@ -136,12 +143,16 @@ fun BigButton(
           .background(if (primary && enabled) Touch else ground)
           .heightIn(min = 52.dp)
           .padding(horizontal = 16.dp, vertical = 8.dp),
-      Alignment.Center,
+      Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+      Alignment.CenterVertically,
   ) {
+    val color = if (!enabled) DisabledText else if (primary) LabelOnSelected else TextColor
+    if (icon != null && !largeText()) Icon(icon, null, Modifier.size(20.dp), color)
     Text(
         title,
+        Modifier.weight(1f, fill = false),
         style = inter(17, FontWeight.SemiBold),
-        color = if (!enabled) DisabledText else if (primary) LabelOnSelected else TextColor,
+        color = color,
         textAlign = TextAlign.Center)
   }
 }

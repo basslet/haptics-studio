@@ -46,7 +46,7 @@ class SimplerPanelTest {
 
   @Test
   fun midRangeIsShownAsWhatThisPhoneDoesAlready() =
-      Ui.play {
+      Ui.play("noFrequency" to true) {
         Ui.activate("simpler")
         assertFalse(Ui.node("phone.MID_RANGE").isEnabled)
         // The panel slides in, so its words arrive after its first node.
@@ -56,7 +56,7 @@ class SimplerPanelTest {
 
   @Test
   fun aPhoneWithEnvelopesOffersThemAndMidRangeIsOne() =
-      Ui.play("envelopes" to true) { activity ->
+      Ui.play { activity ->
         Ui.activate("simpler")
         until("Mid-range") { Ui.node("phone.MID_RANGE").isEnabled }
         Ui.tap("phone.MID_RANGE")
@@ -71,15 +71,16 @@ class SimplerPanelTest {
 
   @Test
   fun draggingAnEndOfTheRangeChangesIt() =
-      Ui.play("envelopes" to true, "phone" to "MID_RANGE") { activity ->
+      Ui.play("phone" to "MID_RANGE") { activity ->
         Ui.activate("simpler")
         val model = Ui.model(activity)
         Ui.node("range").performAction(AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
-        val range = Ui.touch("range")
-        val box = Ui.bounds("range")
-        // The lower end stands a quarter along.
-        range.move(box.left + box.width() * 0.25f, box.exactCenterY())
-        range.move(box.left + box.width() * 0.05f, box.exactCenterY())
+        val box = Ui.still("range")
+        // The lower end stands a quarter along: the finger takes the end it touches.
+        val range = Ui.Finger(box.left + box.width() * 0.25f, box.exactCenterY())
+        for (along in listOf(0.2f, 0.1f, 0.05f)) {
+          range.move(box.left + box.width() * along, box.exactCenterY())
+        }
         range.up()
         until("a lower end") { model.phones.active!!.range.first < 20 }
         assertEquals(75, model.phones.active!!.range.last)

@@ -43,7 +43,8 @@ class Pairing(
   init {
     model.desk = Desk(isPaired = desktop.paired.value != null)
     desktop.onCodeRefused = { announce(Said.CodeRefused) }
-    desktop.project.onClip = model.player::update
+    // While a lesson or the test tap has the player, an edit waits: Play takes it when it is back.
+    desktop.project.onClip = { if (model.staged.isEmpty()) model.player.update(it) }
     model.onPick = desktop::pick
     model.onWayIn = { opened -> if (opened) connect.begin() else connect.close() }
   }

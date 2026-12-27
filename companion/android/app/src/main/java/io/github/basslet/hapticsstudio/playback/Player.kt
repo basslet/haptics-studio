@@ -87,10 +87,16 @@ class Player(
 
   /** The same for a press on As designed, which differs while a simpler phone is played. */
   val designedLeavesEmphasisOut: StateFlow<Boolean> = designedEmphasisOut.asStateFlow()
-  val hasFrequency: Boolean
-    get() = motor.hasFrequency
   val hasHaptics: Boolean
     get() = motor.isAvailable
+  val hasFrequency: Boolean
+    get() = motor.hasFrequency
+
+  /** Whether a press on As designed plays the ready clip [id] as an envelope. */
+  fun playsEnvelope(id: String): Boolean {
+    val there = ready[id] ?: return false
+    return (if (simpler == null) there.motor else there.designed)?.leavesEmphasisOut == true
+  }
 
   /** The open clip and its neighbours, by id. */
   private var ready: Map<String, Ready> = emptyMap()

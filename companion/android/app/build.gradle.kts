@@ -81,15 +81,28 @@ android {
     // What the tests read as assets is what goes into the APK.
     unitTests.all {
       it.inputs.files(copyAssets)
+      it.inputs.dir("src/main/assets")
       // The tests of the words read them from the file.
       it.inputs.file("src/main/res/values/strings.xml")
       it.systemProperty("assetsDir", sharedAssets.get().asFile.path)
       it.systemProperty("expectedDir", rootDir.resolve("../shared/expected").path)
+      // What the app links, for the test of the licences.
+      val linked =
+          configurations.named("releaseRuntimeClasspath").map { classpath ->
+            classpath.incoming.resolutionResult.allComponents
+                .mapNotNull { component -> component.id as? ModuleComponentIdentifier }
+                .joinToString(",") { id -> "${id.group}:${id.module}" }
+          }
+      it.inputs.property("linked", linked)
+      val test = it
+      test.doFirst { test.systemProperty("linked", linked.get()) }
     }
   }
 
   buildFeatures {
     compose = true
+    // The version on Settings is the build's.
+    buildConfig = true
   }
 
   packaging {
@@ -110,7 +123,8 @@ dependencies {
   implementation(libs.androidx.ui.tooling.preview)
   implementation(libs.androidx.material3)
   implementation(libs.androidx.material.icons.extended)
-  implementation(libs.socket.io.client)
+  // Android has its own org.json, which is the one that runs.
+  implementation(libs.socket.io.client) { exclude(group = "org.json", module = "json") }
   debugImplementation(libs.androidx.ui.tooling)
   testImplementation(libs.junit)
   testImplementation(libs.json)
