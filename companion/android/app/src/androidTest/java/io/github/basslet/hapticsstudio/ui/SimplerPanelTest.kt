@@ -9,12 +9,14 @@ package io.github.basslet.hapticsstudio.ui
 
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import io.github.basslet.hapticsstudio.playback.Device
+import io.github.basslet.hapticsstudio.playback.SystemMotor
 import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Phone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -43,6 +45,31 @@ class SimplerPanelTest {
           Ui.nodes().any { it.text?.startsWith("Pick a phone to feel") == true }
         }
       }
+
+  /**
+   * The method row after Off, with High open: a lesson's clip, with no point shorter than the
+   * emulator takes, as most demos have.
+   */
+  private fun offNames(method: String, vararg extras: Pair<String, Any>) =
+      Ui.play("phone" to "BUDGET", *extras) { activity ->
+        val model = Ui.model(activity)
+        activity.onActivity {
+          val high = model.library.filter { it.id == "high" }
+          model.show(listOf(ClipSection(null, high)), "high")
+        }
+        Ui.activate("simpler")
+        Ui.tap("phone.OFF")
+        Ui.reads("method.used", method)
+      }
+
+  @Test
+  fun offNamesWaveformOnAPhoneWithoutEnvelopes() = offNames("Waveform", "noFrequency" to true)
+
+  @Test
+  fun offNamesTheEnvelopeWhereThePhoneTakesOne() {
+    assumeTrue(SystemMotor(Device.context).hasFrequency)
+    offNames("Envelope")
+  }
 
   @Test
   fun midRangeIsShownAsWhatThisPhoneDoesAlready() =

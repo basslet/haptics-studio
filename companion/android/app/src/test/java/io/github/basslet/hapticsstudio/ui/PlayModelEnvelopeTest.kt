@@ -34,6 +34,7 @@ class PlayModelEnvelopeTest {
   private fun table(vararg clips: RenderedClip, has: Boolean = true): Table {
     val table = Table(clips.toList())
     table.rig.hasFrequency = has
+    table.model.hasFrequency = has
     // Made ready again, now that the motor says what it has.
     table.model.show(listOf(ClipSection(null, clips.map { it.copy(name = it.name + "!") })), null)
     table.rig.envelopes.clear()
@@ -112,6 +113,14 @@ class PlayModelEnvelopeTest {
     table.rig.player.update(late)
     table.model.show(listOf(ClipSection(null, listOf(late))), "b")
     assertEquals(Method.ENVELOPE, table.model.methodOfOpenClip())
+  }
+
+  /** A debug build can make the phone one without envelopes. */
+  @Test
+  fun offNamesWaveformWhereThePhoneHasNoEnvelopes() {
+    val table = table(envelopeClip("a", emphasis = false))
+    table.model.hasFrequency = false
+    assertEquals(Method.WAVEFORM, table.model.methodOfOpenClip())
   }
 
   @Test
