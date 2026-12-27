@@ -49,4 +49,26 @@ struct DesignTests {
     #expect(Constants.swipeDistance == 40)
     #expect(Constants.minRangeWidthPercent == 10 && Constants.fullStrengthFrom == 0.02)
   }
+
+  /// A clip of 72 ms in Loop has a bar for each ms; bars 2 to 5 touch the loud part.
+  private func ring(_ quiet: Double) -> Ring {
+    let points = [(0.0, quiet), (3, quiet), (3, 0.5), (5, 0.5), (5, quiet), (72, quiet)]
+      .map { Shape.Point(ms: $0.0, value: $0.1) }
+    return Ring(
+      shape: Shape(lengthMs: 72, amplitude: points, frequency: [], emphasis: []), mode: .loop)
+  }
+
+  @Test func aBarBelowTheThresholdIsTheGreyDot() {
+    #expect(ring(0).stroke(from: 0, group: 1) == nil)
+    #expect(ring(0.0002).stroke(from: 0, group: 1) == nil)
+    #expect(ring(0.0039).stroke(from: 10, group: 1) == nil)
+    #expect(ring(Constants.silentBelow).stroke(from: 10, group: 1) != nil)
+  }
+
+  @Test func aStrokeForTwoBarsIsSilentOnlyIfBothAre() {
+    #expect(ring(0).stroke(from: 0, group: 2) == nil)
+    #expect(ring(0).stroke(from: 1, group: 2)?.height == 0.5)
+    #expect(ring(0).stroke(from: 5, group: 2)?.height == 0.5)
+    #expect(ring(0).stroke(from: 6, group: 2) == nil)
+  }
 }

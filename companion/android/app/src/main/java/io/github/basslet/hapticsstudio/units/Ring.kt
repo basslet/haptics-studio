@@ -43,6 +43,18 @@ class Ring(shape: Shape, mode: Mode) {
         elapsedMs != null && i < count && isLit(start(i), elapsedMs)
       }
 
+  /**
+   * What one stroke for [group] bars from [from] stands for; `null`, the small grey dot, where all of
+   * them are silent or after the end.
+   */
+  fun stroke(from: Int, group: Int): Bar? {
+    val sounding =
+        bars.subList(from, min(from + group, bars.size)).filterNotNull().filter {
+          it.height >= Constants.silentBelow
+        }
+    return sounding.firstOrNull()?.copy(height = sounding.maxOf { it.height })
+  }
+
   private fun start(bar: Int) = bar.toDouble() * lengthMs / count
 
   private fun bar(shape: Shape, from: Double, to: Double): Bar {

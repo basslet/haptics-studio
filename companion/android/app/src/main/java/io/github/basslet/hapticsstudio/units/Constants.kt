@@ -27,4 +27,6 @@ object Constants {
   const val fullStrengthFrom = 0.02
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
+  /** A strength, 0 to 1: anything below it is silent. */
+  const val silentBelow = 1.0 / 255
 }

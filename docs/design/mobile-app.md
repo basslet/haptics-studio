@@ -52,6 +52,7 @@ One rule draws every clip, checked in the mockups with 50 ms and 30 s:
 - **Under 1 s, a full turn of the ring is one second.** 50 ms is a small arc, so the ring shows how short the clip is.
 - **From 1 s, a full turn is the whole clip.** The bars cover more time as the clip gets longer: about 0.4 s each at 30 s. Each bar shows the strongest moment inside it, and close emphasis points share one dot. While the clip plays, its length reads "12.4 of 30.0 s".
 - **In Loop, a full turn is always the clip**, so the ring closes, also for a clip under 1 s.
+- **Where a clip is silent, below 1/255 of full strength, its bars are the small grey dots of the time after its end**, lit or not.
 - **Played bars are bolder and stay lit for at least 0.3 s,** because 50 ms is over in three frames.
 - **There is no limit and no special case for clips over 30 s.** The desktop takes audio up to 10 minutes; such a clip plays in full and its ring gets coarser (decided 2026-12-25).
 
