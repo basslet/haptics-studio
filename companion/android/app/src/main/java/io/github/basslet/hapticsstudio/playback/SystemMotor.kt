@@ -100,12 +100,18 @@ internal constructor(
     val wave = fitted(waveform, lengthMs, hasAmplitudeControl)
     val fittedEnvelope =
         limits?.let { of -> envelope?.let { fitEnvelope(it, lengthMs.toLong(), of) } }
+    // Only a loop needs the silence at the end.
+    val waveOnce = untilLastFelt(wave)
+    val envelopeOnce = fittedEnvelope?.untilLastFelt()
     return object : MotorVoice {
       override val leavesEmphasisOut = fittedEnvelope != null
 
-      override fun play(repeats: Boolean) =
-          if (fittedEnvelope != null) vibrateEnvelope(fittedEnvelope, repeats)
-          else vibrate(wave, if (repeats) 0 else -1)
+      override fun play(repeats: Boolean) {
+        val envelopeNow = if (repeats) fittedEnvelope else envelopeOnce
+        if (envelopeNow != null) vibrateEnvelope(envelopeNow, repeats)
+        else if (waveOnce.timings.isNotEmpty())
+            vibrate(if (repeats) wave else waveOnce, if (repeats) 0 else -1)
+      }
 
       override fun stop() = cancel()
     }

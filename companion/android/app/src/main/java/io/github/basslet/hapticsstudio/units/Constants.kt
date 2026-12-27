@@ -27,6 +27,8 @@ object Constants {
   const val fullStrengthFrom = 0.02
   /** An envelope that never reaches this strength, 0 to 1, plays as a waveform. */
   const val faintestEnvelope = 0.02f
+  /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
+  const val motorOffFromMs = 15
   /** A strength, 0 to 1: anything below it is silent. */
   const val silentBelow = 1.0 / 255
 }

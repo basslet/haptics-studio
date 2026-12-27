@@ -50,6 +50,37 @@ class SystemMotorTest {
         listOf("[3, 90] [10, 10] repeat -1", "[3, 90] [10, 10] repeat 0", "cancel"), calls)
   }
 
+  /** Once, nothing follows the last hit; repeated, the silence belongs to the clip. */
+  @Test
+  fun onlyALoopPlaysTheSilenceAtTheEnd() {
+    val hit = AndroidWaveform(intArrayOf(90, 1), longArrayOf(10, 40))
+    val fading = pwle(Triple(1f, 0.5f, 10), Triple(0.0002f, 0.5f, 10), Triple(0f, 0.5f, 30))
+    for (given in listOf(null, limits)) {
+      val voice =
+          motor(vibrator = true, amplitudeControl = true, given).prepare(hit, fading, 50)!!
+      voice.play(repeats = false)
+      voice.play(repeats = true)
+    }
+    assertEquals(
+        listOf(
+            "[90] [10] repeat -1",
+            "[90, 0] [10, 40] repeat 0",
+            "envelope [1.0@10, 0.0@10] repeats false",
+            "envelope [1.0@10, 0.0@10, 0.0@30] repeats true",
+        ),
+        calls)
+  }
+
+  /** The system takes no empty waveform, and one that is never felt would only hum in Loop. */
+  @Test
+  fun aClipThatIsNeverFeltPlaysNothing() {
+    val silent = AndroidWaveform(intArrayOf(1), longArrayOf(10))
+    val voice = motor(vibrator = true, amplitudeControl = true).prepare(silent, null, 10)!!
+    voice.play(repeats = false)
+    voice.play(repeats = true)
+    assertEquals(emptyList<String>(), calls)
+  }
+
   @Test
   fun noVibratorIsNoError() {
     val motor = motor(vibrator = false, amplitudeControl = false)

@@ -55,6 +55,7 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 | Tap or hold on a playing one-shot | 400 ms, for clips of 1 s or longer |
 | Scroll | 12 steps a turn, hits at least 50 ms apart |
 | Swipe on the clip name | 40 points |
+| Silence that turns an Android motor off | from 15 ms, on trial ([#147](https://github.com/basslet/haptics-studio/issues/147)) |
 | Simpler phone | range ends at least 10 % apart; "full or nothing" switches at 2 % strength |
 
 - Screens are checked at these sizes, in points or dp: 375 by 667 (small phone), 390 by 844 (the mockups), 466 by 678 (iPhone Duo folded), 951 by 669 (iPhone Duo unfolded), 841 by 701 (Android unfolded), and once with the largest text size.

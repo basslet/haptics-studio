@@ -123,7 +123,7 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 | `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
-| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, with the motor off in a silence of 15 ms or more, at media usage; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
 | `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
@@ -156,7 +156,9 @@ phone, and never waits for the reply: the clip can be played as a waveform befor
 `playback/Envelope.kt` fits the control points to the shortest and longest duration of a point that
 the phone reports in `VibratorEnvelopeEffectInfo`. A jump takes the shortest duration, which the next
 points give back, longer points are split, and the envelope ends at zero at the clip's length. No
-point is dropped or merged. A clip plays as its waveform when another point of it is closer than the
+point is dropped or merged. A strength below 1/255 becomes 0, because the system turns the motor off
+only there and raises every other value until it is felt. Played once, the envelope ends where it
+reaches zero for the last time. A clip plays as its waveform when another point of it is closer than the
 shortest duration, when it needs more points than one call to the system takes (`MAX_STEPS`), or when
 it never reaches 2 % strength. Neither the number of points nor the length the phone reports limits an
 envelope: Android's documentation of the envelope builders says "If a pattern exceeds the maximum
