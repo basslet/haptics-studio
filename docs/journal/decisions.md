@@ -25,3 +25,4 @@
 - An iPhone talks to the desktop over HTTP long-polling, not over a WebSocket: with the Socket.IO library's WebSocket, 20 MB took 5 to 6 s and 115 MB dropped the connection (#120).
 - The desktop tells `protocol=2` devices the version of a clip's sound, made of the file's size and time, so that an edit of the haptics does not send the sound again (#120).
 - A phone fetches the open clip whole first, then the haptics of all clips, then their sounds one at a time. A sound that ended the connection goes behind the others (#120).
+- The iOS app asks the system for blocks of sound of 5 ms and still stops and starts the sound at each hit. In the usual blocks of 21 ms, hits of a fast Scroll cancel each other; a player that never stops does not help there and is not needed with 5 ms. Haptics and sound are started one after the other without a common start time, because a delay of the haptics would make every press later (#150, #151).
