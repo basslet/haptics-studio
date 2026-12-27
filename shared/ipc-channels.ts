@@ -157,7 +157,6 @@ export const MainToRenderer = {
   DeviceAuthRequest: 'device_auth_request',
 
   // Legal & telemetry
-  TermsAndConditions: 'terms_and_conditions',
   TelemetryConsentState: 'telemetry_consent_state',
   TelemetryConsentSettings: 'telemetry_consent_settings',
 
