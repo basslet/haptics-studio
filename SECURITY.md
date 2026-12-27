@@ -15,7 +15,7 @@ Haptics Studio is maintained by volunteers in their free time, so handling is be
 
 ## Privacy: No Telemetry
 
-This open-source build contains no telemetry transmission. These statements come from reading the source; traffic from a running app has not been captured. Run these commands in a clone to check the source yourself:
+This open-source build contains no telemetry transmission. These statements come from reading the source. Of a running app, only the web requests of the packaged macOS app at its start and during Check for Updates have been recorded: none at the start, and one address, `api.github.com`, during the check. Run these commands in a clone to check the source yourself:
 
 ```bash
 # Analytics has no address to send to, and events only reach the local log

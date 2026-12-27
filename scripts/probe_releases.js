@@ -3,6 +3,7 @@
  *   npx electron scripts/probe_releases.js
  */
 const http = require('http');
+const https = require('https');
 const semver = require('semver');
 const {app, net} = require('electron');
 
@@ -72,6 +73,22 @@ async function github() {
     'control: a refusal resolves with ok false',
     !unknown.ok,
     unknown.status,
+  );
+  const latest = await get('basslet/haptics-studio/releases/latest');
+  const leftOut = latest.status === 404 || !(await latest.json()).prerelease;
+  check('"latest release" leaves pre-releases out', leftOut, latest.status);
+  const nameless = await new Promise((done, reject) =>
+    https
+      .get(`${API}/basslet/haptics-studio/releases`, r => {
+        r.resume();
+        done(r.statusCode);
+      })
+      .on('error', reject),
+  );
+  check(
+    'a request without a User-Agent is refused',
+    nameless === 403,
+    nameless,
   );
   const many = await (
     await get('electron/electron/releases?per_page=100')

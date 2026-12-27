@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {app, dialog, net, shell} from 'electron';
+import {app, BrowserWindow, dialog, net, shell} from 'electron';
 
 import MainApplication from '../src/application';
 import {checkForUpdates, newerRelease, Release} from '../src/updater';
@@ -85,11 +85,32 @@ describe('Check for Updates', () => {
     );
   });
 
-  it('opens nothing when the answer is Later', async () => {
+  it('opens nothing when the answer is Later or Esc', async () => {
     answer([release('v2.5.0')]);
     (dialog.showMessageBox as jest.Mock).mockResolvedValue({response: 1});
     await checkForUpdates();
+    expect(dialog.showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        buttons: ['Open Release Page', 'Later'],
+        cancelId: 1,
+      }),
+    );
     expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['on the window', false, 2],
+    ['on its own when the window is gone', true, 1],
+  ])('shows the message %s', async (_name, destroyed, args) => {
+    const window = {isDestroyed: () => destroyed} as BrowserWindow;
+    jest
+      .spyOn(MainApplication.instance, 'getMainWindow')
+      .mockReturnValue(window);
+    answer([]);
+    await checkForUpdates();
+    const [call] = (dialog.showMessageBox as jest.Mock).mock.calls;
+    expect(call).toHaveLength(args);
+    expect(call[0] === window).toBe(!destroyed);
   });
 
   it('says that this is the latest version', async () => {
@@ -98,7 +119,12 @@ describe('Check for Updates', () => {
     expect(messages()).toEqual(['You have the latest version.']);
     expect(net.fetch).toHaveBeenCalledWith(
       expect.stringContaining('api.github.com'),
-      expect.objectContaining({cache: 'no-store', credentials: 'omit'}),
+      {
+        headers: {'User-Agent': 'haptics-studio'},
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: expect.any(AbortSignal),
+      },
     );
     expect(shell.openExternal).not.toHaveBeenCalled();
   });

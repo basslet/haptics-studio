@@ -58,7 +58,7 @@ async function fetchReleases(): Promise<Release[]> {
   return (await response.json()) as Release[];
 }
 
-export function updateMenuItem(label: string, enabled: boolean): void {
+function updateMenuItem(label: string, enabled: boolean): void {
   const menuItem = MainApplication.instance
     .getApplicationMenu()
     ?.getMenuItemById('updater');
@@ -72,7 +72,7 @@ export function updateMenuItem(label: string, enabled: boolean): void {
 /** Without a window to belong to, the message would stop the whole main process on macOS. */
 async function showMessage(options: MessageBoxOptions): Promise<number> {
   const window = MainApplication.instance.getMainWindow();
-  const {response} = await (window
+  const {response} = await (window && !window.isDestroyed()
     ? dialog.showMessageBox(window, options)
     : dialog.showMessageBox(options));
   return response;
@@ -97,7 +97,7 @@ export async function checkForUpdates(): Promise<void> {
       type: 'warning',
       message: 'Could not check for updates.',
       detail:
-        'GitHub did not answer. Check your internet connection and try again later.',
+        'GitHub gave no usable answer. Check your internet connection, or try again later.',
     });
     return;
   }
