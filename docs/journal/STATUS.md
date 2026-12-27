@@ -19,4 +19,4 @@ The mobile app stream (#97) turns the iOS and Android sample apps into one desig
 
 - #10: a confirmation the Studio guide waits on.
 - #11: the name of the maintainer collective.
-- #108: the phones for the second test round of the mobile app. The checklist is on the card.
+- #108: the rows of the phone checklist that two test rounds left open; the results are on the card.
