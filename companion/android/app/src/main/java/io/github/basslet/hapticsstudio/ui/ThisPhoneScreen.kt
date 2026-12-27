@@ -141,11 +141,11 @@ private fun OutputCard(range: String, output: Output?, graph: String?) {
             graph?.let { contentDescription = it }
           }) {
             val from = output.curve.first().first
-            val across = (output.curve.last().first - from).coerceAtLeast(1)
+            val to = output.curve.last().first
             val most = output.curve.maxOf { it.second }.coerceAtLeast(0.001f)
             val points =
                 output.curve.map { (hz, g) ->
-                  Offset(size.width * (hz - from) / across, size.height * (1 - g / most))
+                  Offset(size.width * logPosition(hz, from, to), size.height * (1 - g / most))
                 }
             val line = Path().apply { moveTo(points.first().x, points.first().y) }
             points.drop(1).forEach { line.lineTo(it.x, it.y) }

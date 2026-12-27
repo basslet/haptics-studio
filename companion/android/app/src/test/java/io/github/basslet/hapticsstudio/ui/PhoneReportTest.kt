@@ -128,4 +128,16 @@ class PhoneReportTest {
     assertEquals("OnePlus 12", modelName("OnePlus", "OnePlus 12"))
     assertEquals("Samsung SM-S921B", modelName("samsung", "SM-S921B"))
   }
+
+  @Test
+  fun theFrequenciesStandOnALogarithmicAxis() {
+    assertEquals(0f, logPosition(50, 50, 800), 0f)
+    assertEquals(0.25f, logPosition(100, 50, 800), 1e-6f)
+    assertEquals(0.5f, logPosition(200, 50, 800), 1e-6f)
+    assertEquals(1f, logPosition(800, 50, 800), 0f)
+    // A lowest frequency of 0 or less counts as 1, and a range of one frequency is no range.
+    assertEquals(0f, logPosition(0, 0, 100), 0f)
+    assertEquals(0.5f, logPosition(10, -5, 100), 1e-6f)
+    assertEquals(0f, logPosition(100, 100, 100), 0f)
+  }
 }
