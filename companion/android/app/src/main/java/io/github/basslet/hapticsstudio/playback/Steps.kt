@@ -41,7 +41,7 @@ private const val SILENT = 1
 
 /**
  * Silence as 0, the only strength that turns the motor off. A silence shorter than
- * [Constants.motorOffFromMs] stays at [SILENT], because the motor would not come to rest in it.
+ * [Constants.motorOffFromMs] stays at [SILENT].
  */
 // shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join them
 // if a hum between two turns is ever felt.
@@ -54,6 +54,21 @@ private fun switchedOff(steps: List<Step>) =
 internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
   val count = wave.amplitudes.indexOfLast { it > SILENT } + 1
   return AndroidWaveform(wave.amplitudes.copyOf(count), wave.timings.copyOf(count))
+}
+
+/** The first [ms] of [wave]. */
+private fun first(wave: AndroidWaveform, ms: Int): AndroidWaveform {
+  var left = ms.toLong()
+  val timings = wave.timings.map { step -> minOf(step, left).also { left -= it } }.filter { it > 0 }
+  return AndroidWaveform(wave.amplitudes.copyOf(timings.size), timings.toLongArray())
+}
+
+/** [wave] cut to its first [ms], or whole where that would lose [Constants.keptPeakOfACut]. */
+internal fun cut(wave: AndroidWaveform, ms: Int): AndroidWaveform {
+  // What is left may end in silence.
+  val kept = untilLastFelt(first(wave, ms))
+  fun AndroidWaveform.peak() = amplitudes.maxOrNull() ?: 0
+  return if (kept.peak() >= wave.peak() * Constants.keptPeakOfACut) kept else wave
 }
 
 /** The strongest amplitude in each stretch of [widthMs]. */

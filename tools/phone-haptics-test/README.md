@@ -223,8 +223,9 @@ read in its Android 15 source; another phone may write none.
 ## Known Traps
 
 - The call returns on time also when nothing is felt.
-- After a waveform the motor of the measured Pixels stays busy for about 65 ms. A hit sent in that
-  time starts on time in the record and is lost.
+- After a waveform the motor of the measured Pixels stays busy, for about 65 ms if it was cut off and
+  80 to 95 ms if it ended by itself. A hit sent in that time starts on time in the record, late on
+  the motor, and loses its attack.
 - Android's media vibration setting applies to these vibrations. Android 12 treats a short one as
   touch feedback, so the touch setting can silence it.
 - `WaveformEnvelopeBuilder` takes a share of what the motor can do at that frequency. One Pixel 10

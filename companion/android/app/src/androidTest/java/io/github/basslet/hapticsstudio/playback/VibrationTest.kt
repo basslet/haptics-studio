@@ -7,6 +7,7 @@
 
 package io.github.basslet.hapticsstudio.playback
 
+import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
@@ -14,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
+import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.PlayLogic
@@ -59,17 +61,22 @@ class VibrationTest {
       val before = over().toSet()
       val sound = SystemSound(Device.context)
       val player = Device.onMain { Player(SystemMotor(Device.context), sound) }
-      val logic = PlayLogic(mode, clip.shape.lengthMs)
+      val logic = PlayLogic(mode, clip.shape.lengthMs) { player.minHitGapMs }
+      var started = false
       var ended = false
       val send = { event: PlayEvent ->
-        Device.onMain {
-          logic.on(event, System.currentTimeMillis())?.let {
-            player.perform(it, repeats = mode == Mode.LOOP)
-          }
-        }
-        Unit
+        val command =
+            Device.onMain {
+              started = false
+              logic.on(event, System.currentTimeMillis())?.also {
+                player.perform(it, repeats = mode == Mode.LOOP, hapticsCutMs = logic.hapticsCutMs)
+              }
+            }
+        // A finger that lifts while the sound still loads starts nothing.
+        if (command == Command.START) Device.until("the start") { started }
       }
       Device.onMain {
+        player.onStarted = { started = true }
         player.onEnded = {
           ended = true
           logic.on(PlayEvent.Ended, System.currentTimeMillis())
@@ -160,18 +167,24 @@ class VibrationTest {
     assertTrue(line, line.has("repeat=0"))
   }
 
+  /** Each hit cuts the one before, and a close hit of a waveform arrives with its first steps only. */
   @Test
   fun inScrollEachHitCutsTheOneBefore() {
     val lines =
-        play(Mode.SCROLL, 2) { send ->
+        play(Mode.SCROLL, 3) { send ->
           send(PlayEvent.Press())
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
+          // The first waits for its sound. The last comes 300 ms after the second, so it is cut: any
+          // closer, and Rain, which starts softly, would play whole.
+          repeat(3) {
+            send(PlayEvent.Turn(30.0))
+            Thread.sleep(300)
+          }
           send(PlayEvent.Release())
         }
-    for (line in lines) assertTrue(line, line.has("cancelled"))
+    val whole = lines.maxBy { it.length }
+    assertTrue(whole, whole.has("cancelled"))
+    val cut = lines.minBy { it.length }
+    assertEquals(cut, !SystemMotor(Device.context).hasFrequency, cut.length < whole.length / 2)
   }
 
   @Test
@@ -197,10 +210,20 @@ class VibrationTest {
     }
   }
 
-  /** High has no point shorter than the emulator takes; Rain, the clip of the other tests, has. */
+  /** A short clip of the lessons, without emphasis. */
   private val high = library.lessons.first { it.id == "high" }
+
+  /** The app's motor on a phone that plays envelopes. The app has to find out the same. */
+  private fun envelopeMotor(): SystemMotor {
+    assumeTrue(
+        Build.VERSION.SDK_INT >= 36 &&
+            vibrator.areEnvelopeEffectsSupported() &&
+            (vibrator.frequencyProfile?.maxOutputAccelerationGs ?: 0f) >= Constants.sharpnessRangeG)
+    return SystemMotor(Device.context).also { assertTrue("no envelopes", it.hasFrequency) }
+  }
+
   private fun envelope(mode: Mode, holdMs: Long): String {
-    assumeTrue(SystemMotor(Device.context).hasFrequency)
+    envelopeMotor()
     return play(mode, 1, high) { send ->
           send(PlayEvent.Press())
           Thread.sleep(holdMs)
@@ -241,8 +264,7 @@ class VibrationTest {
             FloatArray(count) { if (it == count - 1) 0f else 0.4f + 0.2f * (it % 2) },
             FloatArray(count) { 0.5f },
             durations)
-    val motor = SystemMotor(Device.context)
-    assumeTrue(motor.hasFrequency)
+    val motor = envelopeMotor()
     val wave = AndroidWaveform(intArrayOf(100), longArrayOf(durations.sum()))
     val voice = Device.onMain { motor.prepare(wave, envelope, durations.sum().toInt())!! }
     assertTrue("not an envelope", voice.leavesEmphasisOut)

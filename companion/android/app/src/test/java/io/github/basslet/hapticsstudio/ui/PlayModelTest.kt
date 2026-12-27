@@ -10,6 +10,7 @@ package io.github.basslet.hapticsstudio.ui
 import io.github.basslet.hapticsstudio.playback.RenderedClip
 import io.github.basslet.hapticsstudio.playback.Rig
 import io.github.basslet.hapticsstudio.playback.clip
+import io.github.basslet.hapticsstudio.playback.pwle
 import io.github.basslet.hapticsstudio.units.Column
 import io.github.basslet.hapticsstudio.units.Emphasis
 import io.github.basslet.hapticsstudio.units.Mode
@@ -280,6 +281,41 @@ class PlayModelTest {
     assertEquals(STOPPED, table.rig.take())
   }
 
+  /** The motor is busy after a waveform, so close hits are fewer and shorter. */
+  @Test
+  fun closeHitsOfAWaveformAreDroppedOrCutWithTheirSoundWhole() {
+    val table = Table(listOf(clip("a", 460)))
+    table.model.mode = Mode.SCROLL
+    table.press()
+    table.model.turn(30.0, 1)
+    table.rig.take()
+    table.rig.advance(60)
+    table.model.turn(30.0, 1)
+    assertEquals(emptyList<String>(), table.rig.take())
+    table.rig.advance(40)
+    table.model.turn(1.0, 1)
+    assertEquals(
+        listOf("motor stop a", "sound stop a.wav", "motor play a first 30", "sound play a.wav"),
+        table.rig.take())
+  }
+
+  @Test
+  fun closeHitsOfAnEnvelopePlayAsBefore() {
+    val envelope = pwle(Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
+    val table = Table(listOf(clip("a", 460).copy(envelope = envelope)))
+    table.rig.hasFrequency = true
+    table.model.player.update(table.model.clip!!)
+    table.model.mode = Mode.SCROLL
+    table.press()
+    table.model.turn(30.0, 1)
+    table.rig.take()
+    table.rig.advance(50)
+    table.model.turn(30.0, 1)
+    assertEquals(
+        listOf("motor stop a", "sound stop a.wav", "motor play a", "sound play a.wav"),
+        table.rig.take())
+  }
+
   @Test
   fun aScreenReaderTurnsTheRingAStepAtATime() {
     val table = Table(listOf(clip("a", 2000)))
@@ -290,7 +326,7 @@ class PlayModelTest {
     table.rig.advance(100)
     table.model.adjust(-1)
     assertEquals(90.0, table.model.gripDeg, 0.0)
-    assertTrue("motor play a" in table.rig.take())
+    assertTrue("motor play a first 30" in table.rig.take())
     // A finger that comes down takes over.
     table.press()
     table.model.turn(30.0, 1)

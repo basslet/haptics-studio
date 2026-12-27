@@ -29,8 +29,12 @@ interface MotorVoice {
   /** Whether it plays an envelope, which carries no emphasis. */
   val leavesEmphasisOut: Boolean
 
-  /** From the beginning; with [repeats] the system repeats it after the clip's length. */
-  fun play(repeats: Boolean)
+  /**
+   * From the beginning; with [repeats] the system repeats it after the clip's length. A waveform
+   * that is played once stops after [firstMs], where given and what is left is still strong; an
+   * envelope is always whole.
+   */
+  fun play(repeats: Boolean, firstMs: Int? = null)
 
   fun stop()
 }

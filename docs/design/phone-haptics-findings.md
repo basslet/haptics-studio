@@ -17,7 +17,7 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
 | play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
-| repeat short waveforms on Android | make each one as short as its strong part. The motor stays busy for about 65 ms after a waveform, and what you send in that time is lost. |
+| repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
 | test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
 
@@ -72,7 +72,7 @@ With that one line in the normal app and nothing else changed, turning the ring 
 | a waveform that ended by itself (Pixel 9, 30 ms long) | about 80 to 95 ms after its last step |
 | an envelope at exact strength that is cut off (Pixel 10) | about 20 ms: 14 to 31 |
 
-A waveform sent in that time starts on time in the system's record. Its steps are not moved back, so the first ones pass while the motor does not run. A click has its force in the first 40 ms, so the click is lost:
+A waveform sent in that time starts on time in the system's record. The motor itself starts late, but the steps are not moved back, so the first ones pass while it does not run. A click has its force in the first 40 ms, so the click is lost:
 
 | Time between hits | Force that gets through (worked out) | Felt |
 | ---: | ---: | :--- |
@@ -81,6 +81,10 @@ A waveform sent in that time starts on time in the system's record. Its steps ar
 | 100 ms and less | 4 % | swallowed |
 
 **Tested by changing one thing:** the clip "ui_click" has 110 ms of steps, but its strong part is 30 ms. With only that part, a Pixel 9 plays every hit at 100 ms and at 80 ms.
+
+**A hit that comes too early starts late and still lasts its full time.** Measured with hits of 30 ms, 80 ms apart: after the first hit the motor is free 25 to 34 ms into the next one, after the second 46 to 54 ms, and from the third on 62 to 69 ms (two runs). So the hits push each other back until each one lies wholly in the busy time, and yet all 20 were felt. Likely the motor then plays the strength that is due at that moment, or the last one, which is still strong in a hit of 30 ms and only the weak tail in a longer click.
+
+**What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this; it is worked out from the numbers above, and only the case of 30 ms has been felt.
 
 **The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
 
@@ -119,7 +123,7 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 
 A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
 
-**The shortest point is a recommendation.** The Pixel 10 reports 20 ms (`getMinControlPointDurationMillis`). Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points.
+**The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
 **Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy (counted, not felt). Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
 

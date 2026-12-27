@@ -53,6 +53,9 @@ final class EngineSound: Sound {
     do {
       // Here, not once: a reset of the system's audio also resets the category.
       try session.setCategory(.playback, options: .mixWithOthers)
+      // A stop and a start take effect at the next block of sound. In the usual 21 ms, hits of a
+      // fast Scroll cancel each other. Only a wish: without it there is still sound.
+      try? session.setPreferredIOBufferDuration(0.005)
       try session.setActive(true)
       // The engine needs its mixer before it starts.
       _ = engine.mainMixerNode

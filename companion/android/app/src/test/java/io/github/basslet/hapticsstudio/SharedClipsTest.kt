@@ -51,11 +51,10 @@ class SharedClipsTest {
     }
   }
 
-  private val finest = EnvelopeLimits(1, 1000)
-  private val coarse = EnvelopeLimits(20, 1000)
+  private val limits = EnvelopeLimits(1000, 50f..150f)
 
-  /** Each clip that [limits] take as an envelope, by name, with the clip's own envelope. */
-  private fun envelopes(limits: EnvelopeLimits): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
+  /** Each clip that is played as an envelope, by name, with the clip's own envelope. */
+  private fun envelopes(): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
       index()
           .mapNotNull { entry ->
             val name = entry.getString("file").removeSuffix(".json")
@@ -71,13 +70,13 @@ class SharedClipsTest {
 
   /** Three clicks is emphasis alone, so its envelope is never felt. */
   @Test
-  fun aPhoneWithShortPointsTakesEveryClipThatIsEverFelt() {
-    assertEquals(names - "three_clicks", envelopes(finest).keys)
+  fun everyClipThatIsEverFeltPlaysAsAnEnvelope() {
+    assertEquals(names - "three_clicks", envelopes().keys)
   }
 
   @Test
   fun aFullStrengthIsReachedAtOnceAndHeld() {
-    val fitted = envelopes(finest)
+    val fitted = envelopes()
     for (name in listOf("strong", "constant")) {
       val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
       val at = times(envelope.points.map { it.durationMs })
@@ -91,8 +90,8 @@ class SharedClipsTest {
 
   /** The first point of a rendered envelope takes no time, which the system refuses. */
   @Test
-  fun aPhoneWithShortPointsHoldsTheStrengthOfTheClips() {
-    val fitted = envelopes(finest)
+  fun theEnvelopesHoldTheStrengthOfTheClips() {
+    val fitted = envelopes()
     for (name in listOf("strong", "subtle", "constant", "changing", "low", "high", "kick")) {
       val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
       val at = times(envelope.points.map { it.durationMs })
@@ -112,25 +111,9 @@ class SharedClipsTest {
   }
 
   @Test
-  fun aPhoneWithLongPointsTakesOnlyTheClipsWithoutShortOnes() {
-    val short =
-        names.filter { name ->
-          val clip = JSONObject(File(folder, "$name.json").readText())
-          AndroidPwle.fromJson(clip.getJSONObject("envelope")).durationsMs.any { it in 1..19 }
-        }
-    val fitted = envelopes(coarse)
-    assertEquals(names - short.toSet() - "three_clicks", fitted.keys)
-    for ((name, pair) in fitted) {
-      assertTrue(name, pair.second.points.all { it.durationMs >= 20 })
-    }
-  }
-
-  @Test
   fun noEnvelopeOfAClipIsSilent() {
-    for (limits in listOf(finest, coarse)) {
-      for ((name, pair) in envelopes(limits)) {
-        assertTrue(name, pair.second.points.any { it.amplitude >= 0.02f })
-      }
+    for ((name, pair) in envelopes()) {
+      assertTrue(name, pair.second.points.any { it.amplitude >= 0.02f })
     }
   }
 }

@@ -125,7 +125,7 @@ What the motor and the sound of a phone do is measured with the [standalone test
 | `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
-| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, with the motor off in a silence of 15 ms or more, at media usage; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, with the motor off in a silence of 80 ms or more, at media usage; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
 | `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
@@ -144,31 +144,51 @@ Because the desktop connection is an unencrypted Socket.IO connection (`ws://<ip
 local network, the app allows cleartext traffic in
 `res/xml/network_security_config.xml`.
 
+## Fast Hits of the Ring
+
+After a waveform that ends by itself the motor stays busy for 80 to 95 ms, and after one that is cut
+off for about 65 ms. A waveform sent in that time starts late, at the step that is due by then, and
+loses the force of its first steps. So in Scroll a clip that plays as a waveform hits at most every
+80 ms, and a hit T ms after the one before it in the same turn, T up to 500, plays only the first
+max(30, T − 95) ms of its haptics, unless that would lose half of its strongest step: then nothing is
+cut. 500 ms is the slow end of Scroll, and in a slower turn nothing is cut either. The sound is never
+cut to the length of the haptics, so after a fast turn the haptics of the last hit end before its
+sound; the next hit stops both. The first hit of a turn is not cut, because nobody knows yet how fast
+the turn is, so in a turn that starts fast, or that speeds up at once, one hit can be late or weak. A
+clip that plays as an envelope keeps the 50 ms of both apps and is never cut. `units/PlayLogic.kt`
+decides how much of a hit is left, `playback/Steps.kt` whether it is enough, with the values in
+`units/Constants.kt`.
+
 ## Envelopes
 
 On Android 16 (API 36) a phone whose vibrator takes envelope effects
 (`Vibrator.areEnvelopeEffectsSupported()`) plays a clip as an envelope: strength and frequency along
-straight lines, built with `VibrationEffect.BasicEnvelopeBuilder` and repeated in Loop with
+straight lines, built with `VibrationEffect.WaveformEnvelopeBuilder` and repeated in Loop with
 `VibrationEffect.createRepeatingEffect`. An envelope has no emphasis, so Play says "without emphasis"
 beside the length of a clip that has some.
 
 The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
 phone, and never waits for the reply: the clip can be played as a waveform before it is there.
 
-`playback/Envelope.kt` fits the control points to the shortest and longest duration of a point that
-the phone reports in `VibratorEnvelopeEffectInfo`. A jump takes the shortest duration, which the next
-points give back, longer points are split, and the envelope ends at zero at the clip's length. No
-point is dropped or merged. A strength below 1/255 becomes 0, because the system turns the motor off
-only there and raises every other value until it is felt. Played once, the envelope ends where it
-reaches zero for the last time. A clip plays as its waveform when another point of it is closer than the
-shortest duration, when it needs more points than one call to the system takes (`MAX_STEPS`), or when
-it never reaches 2 % strength. Neither the number of points nor the length the phone reports limits an
-envelope: Android's documentation of the envelope builders says "If a pattern exceeds the maximum
-number of allowed control points, the framework will automatically break down the effect to ensure it
-plays correctly." A coarser clip for phones with a longer shortest duration is work for the SDK, not
-for the app. A lesson, the test tap and the first screen play a clip with emphasis as its waveform
-and a clip without emphasis as its envelope; a step about frequency says so where one of its clips
-plays without.
+The amplitude is the clip's. `BasicEnvelopeBuilder` would take it as a felt intensity on a decibel
+scale and play middle strengths far weaker. The sharpness, 0 to 1, becomes a frequency in Hz, linear
+over the range in which the phone's `VibratorFrequencyProfile` reaches 0.5 g, 96 to 164 Hz on a
+Pixel 10. The builder takes the amplitude as a share of what the motor can do at that frequency, so a
+wider range makes clips of low sharpness much weaker than their waveform. A phone without such a
+profile or range plays waveforms.
+
+`playback/Envelope.kt` fits the control points to the longest duration of a point that the phone
+reports in `VibratorEnvelopeEffectInfo`. A Pixel 10 plays shorter ones than it reports, so a point
+lasts 1 ms or more. A jump takes 1 ms, which the next points give back, longer points are split, and
+the envelope ends at zero at the clip's length. No point is dropped or merged. A strength below 1/255
+becomes 0. Played once, the envelope ends where it reaches zero for the last time. A clip plays as its
+waveform when it has more points than milliseconds or than one call to the system takes
+(`MAX_STEPS`), or when it never reaches 2 % strength. Neither the number of points nor the length the
+phone reports limits an envelope: Android's documentation of the envelope builders says "If a pattern
+exceeds the maximum number of allowed control points, the framework will automatically break down the
+effect to ensure it plays correctly." A lesson, the test tap and the first screen play a clip with
+emphasis as its waveform and a clip without emphasis as its envelope; a step about frequency says so
+where one of its clips plays without.
 
 A debug build with `uiTest` shows the screens of a phone with envelopes, and with `noFrequency` those of
 one without.

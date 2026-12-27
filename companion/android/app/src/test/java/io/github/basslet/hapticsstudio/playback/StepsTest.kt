@@ -32,10 +32,10 @@ class StepsTest {
 
   @Test
   fun itIsExactlyAsLongAsTheClip() {
-    assertWave(wave(5 to 10, 0 to 20), fitted(wave(5 to 10), 30))
+    assertWave(wave(5 to 10, 1 to 20), fitted(wave(5 to 10), 30))
     assertWave(wave(5 to 10, 9 to 2), fitted(wave(5 to 10, 9 to 10, 7 to 10), 12))
-    assertWave(wave(0 to 30), fitted(wave(), 30))
-    assertWave(wave(0 to 30), fitted(wave(5 to -4), 30))
+    assertWave(wave(1 to 30), fitted(wave(), 30))
+    assertWave(wave(1 to 30), fitted(wave(5 to -4), 30))
   }
 
   /** The SDK writes 1 where a clip is silent, and the motor hums at 1. */
