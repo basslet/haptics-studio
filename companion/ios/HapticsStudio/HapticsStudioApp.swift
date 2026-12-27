@@ -19,7 +19,15 @@ struct HapticsStudioApp: App {
   var body: some Scene {
     WindowGroup {
       if let parts {
-        RootScreen(model: parts.model, pairing: parts.pairing, welcome: parts.welcome)
+        #if DEBUG
+          if HapticTestScreen.isAskedFor {
+            HapticTestScreen(model: parts.model)
+          } else {
+            RootScreen(model: parts.model, pairing: parts.pairing, welcome: parts.welcome)
+          }
+        #else
+          RootScreen(model: parts.model, pairing: parts.pairing, welcome: parts.welcome)
+        #endif
       }
     }
   }

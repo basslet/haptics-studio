@@ -26,7 +26,7 @@ private fun vibrator(context: Context): Vibrator =
  * 12 has no such vibration usage: it takes the audio attributes, and counts a short vibration as
  * touch feedback all the same, which [pastTouchLength] prevents.
  */
-private fun Vibrator.play(wave: AndroidWaveform, repeat: Int) {
+internal fun Vibrator.play(wave: AndroidWaveform, repeat: Int) {
   fun effect(of: AndroidWaveform) =
       VibrationEffect.createWaveform(of.timings, of.amplitudes, repeat)
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -54,7 +54,7 @@ private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean) {
 }
 
 /** What the vibrator takes as an envelope, `null` where it takes none. */
-private fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
+internal fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
   if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
   val info = vibrator.envelopeEffectInfo
   return EnvelopeLimits(
@@ -74,14 +74,16 @@ internal constructor(
     private val limits: EnvelopeLimits? = null,
     private val vibrateEnvelope: (FittedEnvelope, Boolean) -> Unit = { _, _ -> },
 ) : Motor {
-  private constructor(
-      vibrator: Vibrator
+  /** Without [limits] every clip plays as its waveform. */
+  internal constructor(
+      vibrator: Vibrator,
+      limits: EnvelopeLimits? = envelopeLimits(vibrator),
   ) : this(
       vibrator.hasVibrator(),
       vibrator.hasAmplitudeControl(),
       vibrator::play,
       vibrator::cancel,
-      envelopeLimits(vibrator),
+      limits,
       { envelope, repeats ->
         if (Build.VERSION.SDK_INT >= 36) vibrator.play(envelope, repeats)
       },

@@ -8,7 +8,7 @@ Ready-to-install releases are a stream (#57). Milestone A is done: the release w
 
 Meta's changes through 2026-11-25 are in (#94): the Quest dialog fix and the "Android PWLE" export behind the `pwle` flag. The Android app plays such envelopes on phones that take them (#125). The pinned Haptics SDK misaligns MP3 and Ogg Vorbis imports (debt row).
 
-The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop: the clip drawn as a ring around the play button. Both apps are built on `integration/mobile-app`, as `docs/design/mobile-app.md` and `docs/design/mobile-app-plan.md` say. Next is the test round on real phones (#108, with the measurements of #100), then the final review of the whole branch, then one pull request into `main`.
+The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop: the clip drawn as a ring around the play button. Both apps are built on `integration/mobile-app`, as `docs/design/mobile-app.md` and `docs/design/mobile-app-plan.md` say. The first round on an iPhone 15, a Pixel 10 and a Pixel 9 is done; the results are on #108. Next: with a debug screen in each app, find out on the phones why fast Scroll loses its haptics (#149, #150), why the iPhone's haptics lead the sound (#151), whether a Pixel 10 plays envelopes with points closer than the 20 ms it reports (#148), and which silence has to turn an Android motor off (#147). Then the fixes, a second round, the final review of the whole branch, and one pull request into `main`.
 
 ## Open Now That the Repository Is Public
 
@@ -19,4 +19,4 @@ The mobile app stream (#97) turns the iOS and Android sample apps into one desig
 
 - #10: a confirmation the Studio guide waits on.
 - #11: the name of the maintainer collective.
-- #108: the test round of the mobile app on real phones. The builds and the checklist are on the card.
+- #108: the phones for the measurements of #147 to #151, then for the second test round of the mobile app. The checklist is on the card.
