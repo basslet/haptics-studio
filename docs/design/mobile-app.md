@@ -83,8 +83,6 @@ A button below the four modes opens a panel that slides up over Play. It makes e
 
 These start values are guesses until they are compared with real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)). The simulation can only take away: a good motor still starts and stops faster than a cheap one, so it shows which parts of a clip are lost, not how another phone feels.
 
-Open for the build: the desktop mixes emphasis into the waveform before it sends it, so switching emphasis off there needs a waveform rendered without it ([#105](https://github.com/basslet/haptics-studio/issues/105)).
-
 ### Learn
 
 Three short lessons follow the desktop's tutorials, in their order, with their words and their clips, so both teach the same thing with the same feel (decided 2026-12-25).

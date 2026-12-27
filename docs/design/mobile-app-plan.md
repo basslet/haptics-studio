@@ -15,6 +15,8 @@
 
 **Design:** [mobile-app.md](mobile-app.md), with every screen in [`mobile-mockups/`](mobile-mockups). Where the two differ, the design wins. Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
 
+**State:** all parts but the test round are built. Where building led to another decision than this plan had, the text says what was decided, with a link. All decisions are listed on [#108](https://github.com/basslet/haptics-studio/issues/108).
+
 ## Does the SDK Have What the App Needs?
 
 Yes, and it stays as it is. Checked on 2026-12-25 with the SDK at `03b22a1` by rendering the 132 clips of the sample and tutorial projects; 9 hold no haptics, which leaves 123.
@@ -33,7 +35,8 @@ What follows for an Android phone with envelopes:
 - "As designed" plays the envelope. Its ring still draws the clip as it was designed, dots and colours included, on every phone; what this phone leaves out is said in words beside the length, "without emphasis". Only the ring of a simulated phone is drawn as it plays.
 - In the simulation, Envelope fixes the emphasis switch to off, like every setting a method cannot do.
 - **A clip made only of emphasis plays as a waveform:** one whose envelope never reaches 2 % strength. That is 7 of the 123, the clip of the Emphasis lesson among them.
-- A clip that does not fit plays as a waveform too. Android promises [16 points](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) per envelope, and 73 of the 123 clips fit into that; a phone may allow more.
+- **An envelope may have more points than the phone promises to take,** which is [16](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) at least and enough for 73 of the 123 clips: [Android splits it by itself](https://developer.android.com/reference/android/os/VibrationEffect.BasicEnvelopeBuilder) ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103752721)).
+- **A clip with points closer together than the phone allows plays as a waveform.** The app does not make it coarser; that is work for the SDK ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103488281)).
 
 On a phone without envelopes, Mid-range changes nothing. It is shown, not selectable, with "This is what your phone does".
 
@@ -74,7 +77,7 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 
 | Job | Runs on | Does |
 | :--- | :--- | :--- |
-| Desktop | `macos-latest`, as today | Link check, audit, both test suites |
+| Desktop | `macos-latest`, as today | Link check, audit, type check of the main process, both test suites |
 | iOS | `xcode-27`, with Xcode 27.2 chosen by name | Format check, build, unit tests on a simulator, coverage |
 | Android | `ubuntu-latest`, Java 17 | Lint, unit tests, coverage, and a debug APK to download |
 
@@ -119,7 +122,7 @@ A changed rule changes `expected/` first; then both apps fail until they follow.
 
 ## Messages From the Desktop
 
-An app that knows the new replies says `protocol=2` when it connects, and only such an app gets them. The older sample apps and the Quest app get the replies of today, because the Quest app would write a `null` into its clip file. The first and the last two rows are for everyone.
+An app that knows the new replies says `protocol=2` when it connects, and only such an app gets them. The older sample apps and the Quest app get the replies of today, because the Quest app would write a `null` into its clip file. The first and the last two rows are for everyone. `get_android_pwle`, the envelopes for Android, follows the rows of `get_android`; it has no emphasis to leave out.
 
 | Message | Today | After |
 | :--- | :--- | :--- |
@@ -146,7 +149,7 @@ Each part is one pull request into `integration/mobile-app`, small enough to be 
 | i4, a4 | **Play screen:** ring, modes, clip list, swipe, simpler phone, unfolded layout ([#103](https://github.com/basslet/haptics-studio/issues/103), [#106](https://github.com/basslet/haptics-studio/issues/106)) | i2, a2 | Pictures `Play-*`, `Short*`, `Long*`, `Simpler*` (on Android without Envelope until a7), `Fold`; leaving Play stops the clip, turning and folding do not; changed settings of the simpler phones survive a restart |
 | i5, a5 | **First start and connecting** ([#121](https://github.com/basslet/haptics-studio/issues/121), [#124](https://github.com/basslet/haptics-studio/issues/124)) | i3, i4, a3, a4 | Pictures `Start*`, `Connect-*`, `Paired-*`; permission refused and nothing found |
 | i6, a6 | **Learn, Settings, This phone** ([#104](https://github.com/basslet/haptics-studio/issues/104), [#107](https://github.com/basslet/haptics-studio/issues/107)) | i4, a4 | Pictures `Learn*`, `Settings*`, `Phone-*`, with the network off; an iPad says it has no haptics |
-| a7 | **Android envelopes** ([#125](https://github.com/basslet/haptics-studio/issues/125)) | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes; `get_android_pwle` follows the table above; picture `Simpler-Android`. Not in `main` by then: a7 is left out, and every Android phone plays waveforms |
+| a7 | **Android envelopes** ([#125](https://github.com/basslet/haptics-studio/issues/125)) | a6, and [#96](https://github.com/basslet/haptics-studio/pull/96) in `main` | Envelopes play where they fit, waveforms otherwise and for clips made only of emphasis; the demos gain their envelopes; `get_android_pwle` follows the table above; picture `Simpler-Android`. |
 | 4 | **Test round and documentation** ([#108](https://github.com/basslet/haptics-studio/issues/108)) | all | See below |
 
 Every screen part also has: VoiceOver or TalkBack can do everything a finger can, the largest text cuts nothing off, and Reduce Motion is followed.
@@ -181,7 +184,7 @@ After the test round and before `main`, the whole branch is read as one change, 
 
 Inputs the design does not mention. Each has a test in the part named.
 
-1. **A 10-minute clip on Android** is about 60,000 waveform steps, and Android limits what one call may carry. Its sound takes 100 MB decoded, so it is streamed, not decoded ahead. It plays or says that it cannot; it never crashes the app (a2, and the sound in i2 too).
+1. **A 10-minute clip on Android** is about 60,000 waveform steps, and Android limits what one call may carry. Its sound takes 100 MB decoded, so it is streamed, not decoded ahead. Past 5,000 steps a waveform plays in a coarser form, because Android drops one that is too large without an error ([decided](https://github.com/basslet/haptics-studio/issues/105#issuecomment-8076802739); a2, and the sound in i2 too).
 2. **An edit arrives while its clip plays.** The running play ends as it began; the next press plays the edit, in Loop too (i3, a3).
 3. **A call, an alarm or unplugged headphones** interrupt a clip. It stops, and the next press works again; on iOS the haptic engine has to be started anew (i2, a2).
 4. **Sound the phone cannot read,** or none. The haptics play, and the app says "no sound" (i2, a2).
@@ -190,8 +193,9 @@ Inputs the design does not mention. Each has a test in the part named.
 ## Decided for This Build
 
 - The build does not wait for #100. What it could change are constants, or `Motor` and `Sound` behind their interface.
-- Sound is ready before a clip can be pressed. The Android sample app starts the sound and waits 170 ms before it vibrates; the app must not, because a press answers at once. Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
+- A press answers at once, so the app does not start the sound and wait 170 ms, as the Android sample app did. Sounds are decoded when their clip is opened; a press that comes sooner plays both together once the sound is ready ([decided](https://github.com/basslet/haptics-studio/issues/106#issuecomment-8086115543)). Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
 - In Loop, the system repeats the clip, not a timer in the app. Whether an iPhone starts a clip's curves anew on each repeat was not found in Apple's documentation, so the test round checks it.
 - On an iPhone the first connection may need a typed address: finding the desktop needs an entitlement from Apple.
+- The iPhone talks to the desktop over HTTP long-polling, because the Socket.IO library's WebSocket drops the connection on a long sound ([decided](https://github.com/basslet/haptics-studio/issues/120#issuecomment-8078404734)).
 - The privacy policy has no address yet. Until it has one, Settings leaves the link out, and [#66](https://github.com/basslet/haptics-studio/issues/66) needs it.
 - Stronger pairing ([#25](https://github.com/basslet/haptics-studio/issues/25)) and the store releases (#65, #66) are not part of this plan.
