@@ -84,11 +84,11 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 **A hit that comes too early starts late and still lasts its full time.** Measured with hits of 30 ms, 80 ms apart: after the first hit the motor is free 25 to 34 ms into the next one, after the second 46 to 54 ms, and from the third on 62 to 69 ms (two runs). So the hits push each other back until each one lies wholly in the busy time, and yet all 20 were felt. Likely the motor then plays the strength that is due at that moment, or the last one, which is still strong in a hit of 30 ms and only the weak tail in a longer click.
 
-**What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this; it is worked out from the numbers above, and only the case of 30 ms has been felt.
+**What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this. The 95 ms are worked out from the numbers above. Felt since then in the app itself, on a Pixel 10 that plays waveforms: with a kick whose felt part is about 0.5 s, slow and fast turns "all work well". In the fast part, 19 hits came 80 to 115 ms apart, each cut to 30 ms at its full peak.
 
 **The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
 
-**Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. The Pixel 9 has no envelopes.
+**Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. In the app, turned by hand, 20 hits in a row came 43 to 130 ms apart, uncut, and all were felt. The Pixel 9 has no envelopes.
 
 **Not the cause, each tested alone:** the stop before each hit, and the 0 in silences.
 
@@ -121,13 +121,15 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 | 130 Hz | 1.49 g |
 | 164 Hz | 1.06 g |
 
-A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
+A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g, about 95 to 164 Hz.
+
+**Felt:** the two ends of that range, 95 and 163.5 Hz at full strength, are both felt well, but the difference between them is "minor". It is clearer as steps from one to the other and back. In a slow sweep, full strength was preferred over a strength corrected to be equal at every frequency, also over a wider range of 78 to 163.5 Hz.
 
 **The Pixel 10 refuses the highest frequency it reports.** That is 163.62167 Hz. An envelope with a point there stays silent as a whole, and the app is not told; the vibrator's log says "Invalid frequency 163.621674". 163.6216 Hz plays (four runs each), and so does the lowest, 50 Hz (one run). `BasicEnvelopeBuilder` with a sharpness of 1 fails in the same way (one run). The cause is not known; a rounding error in the driver is likely. The Haptics Studio app does not work around it, because the fault belongs in the driver: 18 of its 132 sample clips reach that frequency and are silent on a Pixel 10 (#179).
 
 **The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
-**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy (counted, not felt). Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
+**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy. A sword hit that loses 51 % "feels good" both ways, as an envelope and as a waveform with its emphasis; it is the only one compared so far. Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
 
 ## Android: Silence That Hums (#147)
 
