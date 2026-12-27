@@ -29,7 +29,7 @@ enum class Way(val label: String) {
 /** An effect and, for the log, what is in it: what was sent is what can be compared later. */
 class Effect(val effect: VibrationEffect, val sent: String)
 
-/** 1 of 255 is how the Haptics SDK writes silence; only 0 turns the motor off. */
+/** 1 of 255 is how the Haptics SDK writes a short silence; only 0 turns the motor off. */
 private const val SILENT = 1
 
 /** The acceleration from which Android counts a frequency as usable, in g. */
