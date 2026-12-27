@@ -82,7 +82,7 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 **Tested by changing one thing:** the clip "ui_click" has 110 ms of steps, but its strong part is 30 ms. With only that part, a Pixel 9 plays every hit at 100 ms and at 80 ms.
 
-**A hit that comes too early starts late and still lasts its full time.** Measured with hits of 30 ms, 80 ms apart: the motor is free 34, 54 and 66 ms after the start of the next hit, and then stays at 63 to 69 ms. So the hits push each other back until each one lies wholly in the busy time, and yet all 20 were felt. Likely the motor then plays the strength that is due at that moment, or the last one, which is still strong in a hit of 30 ms and only the weak tail in a longer click.
+**A hit that comes too early starts late and still lasts its full time.** Measured with hits of 30 ms, 80 ms apart: after the first hit the motor is free 25 to 34 ms into the next one, after the second 46 to 54 ms, and from the third on 62 to 69 ms (two runs). So the hits push each other back until each one lies wholly in the busy time, and yet all 20 were felt. Likely the motor then plays the strength that is due at that moment, or the last one, which is still strong in a hit of 30 ms and only the weak tail in a longer click.
 
 **What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this; it is worked out from the numbers above, and only the case of 30 ms has been felt.
 
