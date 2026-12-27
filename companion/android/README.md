@@ -190,9 +190,6 @@ The companion talks to the desktop over Socket.IO (v3-compatible) on `ws://<ip>:
 
 The table shows what this app uses; the full description is in [`companion/README.md`](../README.md).
 
-The table shows what this app uses; "Data Over the Wire" in `companion/README.md` describes the
-protocol in full.
-
 | Event | Direction | Payload |
 | --- | --- | --- |
 | discovery broadcast | desktop → app (UDP :9998) | `{hostname, port}` |
