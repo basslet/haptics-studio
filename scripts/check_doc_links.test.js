@@ -129,7 +129,7 @@ test('stops with one line when the origin is not one of the three repositories',
   const fork = run();
   fs.rmSync(dir, { recursive: true, force: true });
   assert.strictEqual(none.status, 1);
-  assert.strictEqual(none.stderr, 'origin "none" is not haptics-studio, haptics-sdk or haptics-studio-examples; set DOCS_REPO to the one this clone is\n');
+  assert.strictEqual(none.stderr, 'origin "none" is not haptics-studio, haptics-sdk or haptics-skills; set DOCS_REPO to the one this clone is\n');
   assert.strictEqual(ssh.status, 0, ssh.stderr);
   assert.strictEqual(fork.status, 1);
   assert.match(fork.stderr, /^origin "https:\/\/example\.com\/fork\.git" is not /, 'credentials in the origin are not printed');
