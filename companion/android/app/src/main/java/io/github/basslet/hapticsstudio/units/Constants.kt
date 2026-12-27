@@ -33,8 +33,17 @@ object Constants {
   const val motorBusyMs = 65
   /** A cut hit keeps at least this much: the strong part of a click is its first 30 ms. */
   const val shortestHitMs = 30
-  /** A hit later than this after the last one plays whole: at 200 ms every hit was felt. */
-  const val motorRestedAfterMs = 200
+  /**
+   * The longest time after the last hit at which a hit is still cut: the slow end of Scroll, 10
+   * turns a minute. A longer clip is still playing then and keeps the motor busy. A finger that
+   * moves on slower than that gets the clip to its end.
+   */
+  const val longestCutGapMs = 500
+  /**
+   * The share of a waveform's strongest step that a cut must keep, or the hit plays whole: a clip
+   * whose force comes late would otherwise fall silent.
+   */
+  const val keptPeakOfACut = 0.5
   /** How far a swipe on the clip name goes, in dp. */
   const val swipeDistance = 40
   const val minRangeWidthPercent = 10
@@ -48,11 +57,14 @@ object Constants {
    */
   const val shortestEnvelopePointMs = 1L
   /**
-   * The output, in g, a frequency must reach to take part in the range of a sharpness. Android 16
-   * turns its own sharpness into a frequency over the range that is felt 10 dB above the threshold
-   * of touch (`BasicToPwleSegmentAdapter`); at 40 to 200 Hz that is 0.07 to 0.09 g.
+   * The output, in g, the motor must reach at a frequency for the range of a sharpness to hold it.
+   * The envelope builder takes an amplitude as a share of what the motor can do at that frequency, so
+   * a wide range makes clips of low sharpness up to 17 times weaker than their waveform: a Pixel 10
+   * reaches 0.085 g at 51 Hz and 1.49 g at its strongest. 0.5 g is 96 to 164 Hz there, narrower than
+   * the range Android gives its own sharpness. A motor that reaches it nowhere has no range,
+   * `getFrequencyRange` returns `null`, and the phone plays waveforms.
    */
-  const val usableAccelerationG = 0.085f
+  const val sharpnessRangeG = 0.5f
   /** A silence of at least this length turns the motor off (#147); a shorter one leaves it at 1 of 255. */
   const val motorOffFromMs = 15
   /** A strength, 0 to 1: anything below it is silent. */

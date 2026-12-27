@@ -125,9 +125,9 @@ class PlayLogic(
     return start().also { hapticsCutMs = sinceMs?.let(::cut) }
   }
 
-  /** What is left of a hit [sinceMs] after the last one, while the motor may still be busy. */
+  /** What is left of a hit [sinceMs] after the last one, `null` for all of it. */
   private fun cut(sinceMs: Long): Int? =
-      if (sinceMs > Constants.motorRestedAfterMs) null
+      if (sinceMs > Constants.longestCutGapMs) null
       else maxOf(Constants.shortestHitMs, sinceMs.toInt() - Constants.motorBusyMs)
 
   private fun activate(): Command? =

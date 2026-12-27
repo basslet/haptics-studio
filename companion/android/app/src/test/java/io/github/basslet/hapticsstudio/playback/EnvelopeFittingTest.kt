@@ -220,15 +220,17 @@ class EnvelopeFittingTest {
     assertNull(fitEnvelope(pwle(Triple(1f, 0f, 0), Triple(0.5f, 0f, 0), Triple(0f, 0f, 0)), 2, limits))
   }
 
-  /** As Android turns a sharpness into a frequency, over the range it can be felt in. */
+  /** As Android turns a sharpness into a frequency, over the range the motor is strong enough in. */
   @Test
-  fun aSharpnessIsLinearOverTheUsableFrequencies() {
-    val limits = EnvelopeLimits(1000, 50f..164f)
+  fun aSharpnessIsLinearFromOneEndOfTheRangeToTheOther() {
+    val limits = EnvelopeLimits(1000, 96f..164f)
 
-    assertEquals(50f, limits.hz(0f), 0.001f)
-    assertEquals(117.26f, limits.hz(0.59f), 0.001f)
+    assertEquals(96f, limits.hz(0f), 0f)
+    assertEquals(130f, limits.hz(0.5f), 0.001f)
     assertEquals(164f, limits.hz(1f), 0f)
+    assertEquals(96f, limits.hz(-0.1f), 0f)
     assertEquals(164f, limits.hz(1.1f), 0f)
-    assertEquals(50f, limits.hz(-0.1f), 0f)
+    // A motor strong enough at one frequency alone plays that one.
+    assertEquals(130f, EnvelopeLimits(1000, 130f..130f).hz(0.7f), 0f)
   }
 }

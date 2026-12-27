@@ -163,10 +163,14 @@ local network, the app allows cleartext traffic in
 
 After a waveform the motor stays busy for about 65 ms, and a waveform sent in that time loses its
 first steps. So in Scroll a clip that plays as a waveform hits at most every 80 ms, and a hit T ms
-after the one before it in the same turn, T up to 200, plays only the first max(30, T − 65) ms of its
-haptics. The sound plays whole, and so does the first hit of a turn. A clip that plays as an envelope
-keeps the 50 ms of both apps and is never cut. `units/PlayLogic.kt` decides it, with the values in
-`units/Constants.kt`. The debug screen's hits "as the ring" are neither held back nor cut.
+after the one before it in the same turn, T up to 500, plays only the first max(30, T − 65) ms of its
+haptics, unless that would lose half of its strongest step: then it plays whole. 500 ms is the slow
+end of Scroll, and a finger that moves on slower gets the clip to its end. The sound always plays
+whole, so after a fast turn the haptics of the last hit end before its sound. The first hit of a turn
+plays whole too, so in a turn that starts fast the second hit can be lost. A clip that plays as an
+envelope keeps the 50 ms of both apps and is never cut. `units/PlayLogic.kt` decides how much of a
+hit is left, `playback/Steps.kt` whether it is enough, with the values in `units/Constants.kt`. The
+debug screen's hits "as the ring" are neither held back nor cut.
 
 ## Envelopes
 
@@ -181,8 +185,10 @@ phone, and never waits for the reply: the clip can be played as a waveform befor
 
 The amplitude is the clip's. `BasicEnvelopeBuilder` would take it as a felt intensity on a decibel
 scale and play middle strengths far weaker. The sharpness, 0 to 1, becomes a frequency in Hz, linear
-over the range in which the phone's `VibratorFrequencyProfile` reaches 0.085 g. A phone without such
-a profile or range plays waveforms.
+over the range in which the phone's `VibratorFrequencyProfile` reaches 0.5 g, 96 to 164 Hz on a
+Pixel 10. The builder takes the amplitude as a share of what the motor can do at that frequency, so a
+wider range makes clips of low sharpness much weaker than their waveform. A phone without such a
+profile or range plays waveforms.
 
 `playback/Envelope.kt` fits the control points to the longest duration of a point that the phone
 reports in `VibratorEnvelopeEffectInfo`. The shortest one it reports is a recommendation, so a point

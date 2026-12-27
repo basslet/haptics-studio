@@ -91,13 +91,23 @@ class SystemMotorTest {
         listOf("[200, 90] [20, 15] repeat -1", "[200, 90, 40] [20, 40, 50] repeat -1"), calls)
   }
 
-  /** The system takes no empty waveform. */
+  /** A clip whose force comes late would fall silent in a fast turn, with its sound going on. */
   @Test
-  fun aCutBeforeAnythingIsFeltPlaysNothing() {
-    val late = AndroidWaveform(intArrayOf(1, 200), longArrayOf(40, 20))
-    motor(vibrator = true, amplitudeControl = true).prepare(late, null, 60)!!
-        .play(repeats = false, firstMs = 30)
-    assertEquals(emptyList<String>(), calls)
+  fun aCutThatWouldLoseTheForcePlaysTheHitWhole() {
+    val motor = motor(vibrator = true, amplitudeControl = true)
+    for (start in listOf(1, 99)) {
+      val late = AndroidWaveform(intArrayOf(start, 200), longArrayOf(40, 20))
+      motor.prepare(late, null, 60)!!.play(repeats = false, firstMs = 30)
+    }
+    val half = AndroidWaveform(intArrayOf(100, 200), longArrayOf(40, 20))
+    motor.prepare(half, null, 60)!!.play(repeats = false, firstMs = 30)
+    assertEquals(
+        listOf(
+            "[0, 200] [40, 20] repeat -1",
+            "[99, 200] [40, 20] repeat -1",
+            "[100] [30] repeat -1",
+        ),
+        calls)
   }
 
   /** An envelope needs no time between two hits. */

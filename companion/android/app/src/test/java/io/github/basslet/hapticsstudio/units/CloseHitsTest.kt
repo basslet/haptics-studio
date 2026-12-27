@@ -58,11 +58,12 @@ class CloseHitsTest {
   @Test
   fun aCloseHitLosesTheTimeTheMotorIsBusy() = assertEquals(35, cutAfter(100))
 
+  /** 500 ms from hit to hit is the slow end of Scroll. */
   @Test
-  fun upTo200MillisecondsAHitIsCut() = assertEquals(135, cutAfter(200))
+  fun upToTheSlowEndOfScrollAHitIsCut() = assertEquals(435, cutAfter(500))
 
   @Test
-  fun aLaterHitPlaysWhole() = assertNull(cutAfter(201))
+  fun aLaterHitPlaysWhole() = assertNull(cutAfter(501))
 
   /** The time counts from the last hit that played, not from a step that was held back. */
   @Test

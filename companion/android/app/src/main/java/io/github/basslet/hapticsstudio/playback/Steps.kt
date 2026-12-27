@@ -57,10 +57,18 @@ internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
 }
 
 /** The first [ms] of [wave]. */
-internal fun first(wave: AndroidWaveform, ms: Int): AndroidWaveform {
+private fun first(wave: AndroidWaveform, ms: Int): AndroidWaveform {
   var left = ms.toLong()
   val timings = wave.timings.map { step -> minOf(step, left).also { left -= it } }.filter { it > 0 }
   return AndroidWaveform(wave.amplitudes.copyOf(timings.size), timings.toLongArray())
+}
+
+/** [wave] cut to its first [ms], or whole where that would lose [Constants.keptPeakOfACut]. */
+internal fun cut(wave: AndroidWaveform, ms: Int): AndroidWaveform {
+  // What is left may end in silence.
+  val kept = untilLastFelt(first(wave, ms))
+  fun AndroidWaveform.peak() = amplitudes.maxOrNull() ?: 0
+  return if (kept.peak() >= wave.peak() * Constants.keptPeakOfACut) kept else wave
 }
 
 /** The strongest amplitude in each stretch of [widthMs]. */

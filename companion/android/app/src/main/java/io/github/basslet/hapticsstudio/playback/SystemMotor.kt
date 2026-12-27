@@ -68,7 +68,7 @@ private fun Vibrator.play(envelope: FittedEnvelope, repeats: Boolean, limits: En
 internal fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
   if (Build.VERSION.SDK_INT < 36 || !vibrator.areEnvelopeEffectsSupported()) return null
   val range =
-      vibrator.frequencyProfile?.getFrequencyRange(Constants.usableAccelerationG) ?: return null
+      vibrator.frequencyProfile?.getFrequencyRange(Constants.sharpnessRangeG) ?: return null
   return EnvelopeLimits(
       vibrator.envelopeEffectInfo.maxControlPointDurationMillis, range.lower..range.upper)
 }
@@ -127,8 +127,7 @@ internal constructor(
           if (waveOnce.timings.isNotEmpty()) vibrate(wave, 0)
           return
         }
-        // What is left of a cut hit may end in silence, or hold nothing that is felt.
-        val once = firstMs?.let { untilLastFelt(first(waveOnce, it)) } ?: waveOnce
+        val once = firstMs?.let { cut(waveOnce, it) } ?: waveOnce
         if (once.timings.isNotEmpty()) vibrate(once, -1)
       }
 

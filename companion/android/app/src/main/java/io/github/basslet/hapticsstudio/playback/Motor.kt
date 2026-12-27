@@ -31,7 +31,8 @@ interface MotorVoice {
 
   /**
    * From the beginning; with [repeats] the system repeats it after the clip's length. A waveform
-   * that is played once stops after [firstMs], where given; an envelope is always whole.
+   * that is played once stops after [firstMs], where given and what is left is still strong; an
+   * envelope is always whole.
    */
   fun play(repeats: Boolean, firstMs: Int? = null)
 
