@@ -36,6 +36,7 @@ internal enum class Way(val label: String) {
   WAVEFORM("Waveform"),
   EXACT("Envelope, exact strength"),
   BEFORE("Waveform, motor on to the end"),
+  SHORT("Waveform, strong part only"),
 }
 
 /** The steps as the SDK gives them, silence as 1 of 255: how the app played before #147. */
@@ -48,6 +49,13 @@ private fun merged(wave: AndroidWaveform): AndroidWaveform {
   }
   return AndroidWaveform(
       steps.map { it.first }.toIntArray(), steps.map { it.second }.toLongArray())
+}
+
+/** From the first to the last step of at least a fifth of the strongest. */
+private fun strongPart(wave: AndroidWaveform): AndroidWaveform {
+  val from = wave.amplitudes.max() / 5
+  val kept = wave.amplitudes.indexOfFirst { it >= from }..wave.amplitudes.indexOfLast { it >= from }
+  return AndroidWaveform(wave.amplitudes.sliceArray(kept), wave.timings.sliceArray(kept))
 }
 
 /** The acceleration from which Android counts a frequency as usable: 10 dB above what is felt. */
@@ -88,7 +96,7 @@ internal class HapticBench(context: Context, private val player: Player) {
   private val timer = Handler(Looper.getMainLooper())
 
   /** The ways that differ on this phone. */
-  val ways = (if (limits != null) motors.keys.toList() else listOf(Way.APP)) + Way.BEFORE
+  val ways = (if (limits != null) motors.keys.toList() else listOf(Way.APP)) + Way.BEFORE + Way.SHORT
 
   @RequiresApi(36)
   private fun exact(rangeHz: Range<Float>): SystemMotor {
@@ -162,7 +170,8 @@ internal class HapticBench(context: Context, private val player: Player) {
   }
 
   private fun voice(clip: RenderedClip, way: Way): MotorVoice? {
-    if (way == Way.BEFORE) return before(clip)
+    if (way == Way.BEFORE) return direct(clip, way) { it }
+    if (way == Way.SHORT) return direct(clip, way, ::strongPart)
     val voice =
         clip.waveform?.let { motors.getValue(way).prepare(it, clip.envelope, clip.shape.lengthMs) }
     log(
@@ -174,9 +183,13 @@ internal class HapticBench(context: Context, private val player: Player) {
     return voice
   }
 
-  private fun before(clip: RenderedClip): MotorVoice? {
-    val wave = merged(clip.waveform ?: return null)
-    log("${Way.BEFORE.label}: a waveform")
+  private fun direct(
+      clip: RenderedClip,
+      way: Way,
+      part: (AndroidWaveform) -> AndroidWaveform,
+  ): MotorVoice? {
+    val wave = part(merged(clip.waveform ?: return null))
+    log("${way.label}: a waveform of ${wave.timings.sum()} ms")
     return object : MotorVoice {
       override val leavesEmphasisOut = false
 
