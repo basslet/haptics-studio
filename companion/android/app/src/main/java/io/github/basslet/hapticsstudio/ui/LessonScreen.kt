@@ -53,6 +53,7 @@ import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Ring
 import io.github.basslet.hapticsstudio.ui.theme.Card
 import io.github.basslet.hapticsstudio.ui.theme.Hues
+import io.github.basslet.hapticsstudio.ui.theme.NoFrequency
 import io.github.basslet.hapticsstudio.ui.theme.LessonText
 
 /** One step of a lesson: what is pressed, and one idea in a few lines. */
@@ -218,9 +219,13 @@ fun LessonBars(model: PlayModel, clip: RenderedClip, modifier: Modifier = Modifi
     val width = gap * 0.55f
     for (index in 0 until BARS) {
       val at = index * (Constants.barCount - 1) / (BARS - 1)
-      val bar = ring.bars[at] ?: continue
+      val bar = ring.stroke(at, 1)
       val x = gap * (index + 0.5f)
       val base = size.height - width / 2
+      if (bar == null) {
+        drawLine(NoFrequency, Offset(x, base), Offset(x, base - 1), width * 0.7f, StrokeCap.Round)
+        continue
+      }
       val colour = Hues[bar.hue]
       drawLine(
           if (lit == null || lit[at]) colour else colour.copy(alpha = 0.28f),
