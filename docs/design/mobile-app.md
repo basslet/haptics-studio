@@ -180,15 +180,19 @@ Two native apps, Swift and Kotlin, grown out of the sample apps that were there 
 
 ## Measured on Real Phones
 
-Empty until the test round ([#108](https://github.com/basslet/haptics-studio/issues/108)). The questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100); what the answers can change are the constants of both apps.
+Empty until the test round ([#108](https://github.com/basslet/haptics-studio/issues/108)). The questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100); what the answers can change are constants, or the motor and the sound behind their interface.
 
 | Date | Phone, system version | Question | Result | Changed |
 | :--- | :--- | :--- | :--- | :--- |
-| | | Hits 20, 30, 50 and 100 ms apart: from where on are they separate? | | |
+| | | Hits 50 and 100 ms apart: are they separate? The app goes no faster than 50 ms; 20 and 30 ms need a changed constant | | |
 | | | How fast does a thumb turn the ring? | | |
 | | | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | | |
 | | | Loop, also with a clip of 50 ms: a stumble at the repeat? | | |
 | | | Delay from touch to vibration | | |
 | | | Which values of This phone stay "Unknown"? | | |
 | | | Do sound and haptics stay together, also over Bluetooth? | | |
+| | | Does the first screen notice the volume leaving zero? | | |
+| | | iPhone: does a typed address connect, and what does the app see when the local network is refused? | | |
 | | | Silent mode, Low Power Mode or Battery Saver, system haptics off: what still plays? | | |
+
+One question of #100 does not arise in the app: whether a hit is lost while a loop plays. Every start ends the play before it.

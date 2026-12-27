@@ -112,41 +112,45 @@ Desktop                              Companion
 
 A code pairs one device. If another one is waiting, the desktop shows a new code at once.
 
+A wrong code is answered with `{ status: "error" }`, and the device can try again.
+
 Previously paired devices skip this step and receive an `"auth_granted"` event immediately on connection.
 
 ### Data Over the Wire
 
-Once connected and authenticated, the desktop pushes project and clip data to the companion app. All data is transmitted as JSON over Socket.IO events:
+Once paired, a companion app asks for what it needs, the project first. From then on the desktop also sends changes by itself. All data is transmitted as JSON over Socket.IO events. A reply is an event with the name of the request, unless the table says otherwise:
 
 | Event               | Direction        | Payload                                                                              | Purpose                           |
 | :-----------------: | :--------------: | :----------------------------------------------------------------------------------: | :-------------------------------: |
-| `current_project`   | desktop → device | Clip list (names, IDs, MIME types), groups, current selection, the computer's name   | Sync project state                |
-| `clip_update`       | desktop → device | Full clip: HapticData JSON, waveform SVG, markers, settings                          | Push edits in real time           |
-| `get_clip`          | device ↔ desktop | Request by clip ID → full clip data response                                         | On-demand clip fetch              |
-| `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI; with `binary: true` the reply is `get_audio_binary`, with a binary buffer | Audio for synchronized playback   |
-| `get_ahap`          | device ↔ desktop | Request by clip ID (+ optional emphasis) → AHAP JSON (Apple Core Haptics format)     | iOS haptic playback               |
-| `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate, emphasis) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
-| `get_android_pwle`  | device ↔ desktop | Request by clip ID (+ optional gain, emphasis) → control points + transients         | Android envelope playback         |
+| `current_project`   | device ↔ desktop | Request without a payload → `{ id, name, clips, groups, currentClipId, lastUpdate, protocol, hostname }`; each clip has its `clipId`, `name`, `lastUpdate` and the `mime` type of its sound. Also sent when the project changes | Sync project state                |
+| `get_clip`          | device ↔ desktop | `{ clipId }` → `{ clipId, name, haptic, audio, settings, svg, markers, playhead, lastUpdate }`; `haptic` is HapticData as text, `audio.exists` says whether there is a sound | On-demand clip fetch              |
+| `get_current_clip`  | device ↔ desktop | Request without a payload → the same for the clip that is open on the desktop        | Fetch the open clip               |
+| `clip_update`       | desktop → device | The same for a clip that was edited                                                  | Push edits in real time           |
+| `get_audio`         | device ↔ desktop | `{ clipId, binary? }` → `{ clipId, audio }`, a base64 data URI. With `binary: true` the reply is the event `get_audio_binary`, and `audio` holds the bytes of the file. `null` without a sound | Audio for synchronized playback   |
+| `get_ahap`          | device ↔ desktop | `{ clipId, emphasis? }` → `{ clipId, ahap }`                                         | iOS haptic playback               |
+| `get_android`       | device ↔ desktop | `{ clipId, gain?, sampleRate?, emphasis? }` → `{ clipId, data: { amplitudes, timings } }` | Android haptic playback           |
+| `get_android_pwle`  | device ↔ desktop | `{ clipId, gain?, emphasis? }` → `{ clipId, data: { control_points, transients } }`  | Android envelope playback         |
 | `current_clip`      | desktop → device | `{ currentClipId }`                                                                  | Notify clip selection change      |
 | `set_current_clip`  | device → desktop | `{ clipId }`                                                                         | Change selection from device      |
 | `project_close`     | desktop → device | (empty)                                                                              | Notify project was closed         |
-| `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device |
+| `metadata`          | device ↔ desktop | Request without a payload → `{ version }` of the desktop app                         | Tell versions apart               |
+| `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device; the apps know it, but the desktop does not send it |
 
 A reply goes to the device that asked. A device that connects with `protocol=2` in its query gets what the older apps do not know:
 
   * For a clip without haptics, or an ID the project does not have: the clip's ID and `null`, on `get_clip`, `get_current_clip`, `clip_update`, `get_ahap`, `get_android` and `get_android_pwle`.
   * For a trimmed clip: its haptics up to the trim, and `trimAt` in seconds, so that the device can cut the sound. A trim is sent as a `clip_update`.
   * With a clip that has a sound: `audio.version`, a text made of the file's size and time. The device asks for the sound again only when it differs, so an edit of the haptics does not send the sound again.
-  * For `get_ahap`, `get_android` and `get_android_pwle` with `emphasis: false`: a rendering without emphasis; the reply repeats the flag.
+  * For `get_ahap`, `get_android` and `get_android_pwle` with `emphasis: false`: a rendering without emphasis, so `transients` is empty; the reply repeats the flag.
 
 `current_project` carries `protocol: 2`, so an app can tell an older desktop.
 
 Key data formats on the wire:
 
   * HapticData — The canonical haptic format: JSON with amplitude and frequency envelope arrays (`{time, amplitude, emphasis?}` and `{time, frequency}` breakpoints). Passed through `sanitizedEnvelopes()` before transmission.
-  * AHAP — Apple Haptic and Audio Pattern format, generated server-side by `hapticDataToSplitAhap()`.
+  * AHAP — Two patterns in Apple's Haptic and Audio Pattern format, `continuous` and `transients`, each as JSON text; without emphasis there is no `transients`. Generated server-side by `hapticDataToSplitAhap()`.
   * Android arrays — Parallel `amplitudes[]` (0-255) and `timings[]` (ms) arrays, generated by `getAmplitudeAndTimingArrays()`.
-  * Android envelope — `control_points`, each with `amplitude` and `frequency` from 0 to 1 and `duration_ms` from the point before, generated by `getPwleControlPoints()`. An envelope has no emphasis; the emphasis points come beside it as `transients`.
+  * Android envelope — `control_points`, each with `amplitude` and `frequency` from 0 to 1 and `duration_ms` from the point before, generated by `getPwleControlPoints()`. An envelope has no emphasis; the emphasis points come beside it as `transients`, each with `amplitude` and `time_ms`.
   * Audio — Complete audio file as a base64 data URI (`data:mime;base64,...`) or raw binary buffer. Not streamed — transferred as a whole file on demand.
 
 ### VR Companion App (Unity)

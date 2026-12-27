@@ -35,7 +35,7 @@ What follows for an Android phone with envelopes:
 - "As designed" plays the envelope. Its ring still draws the clip as it was designed, dots and colours included, on every phone; what this phone leaves out is said in words beside the length, "without emphasis". Only the ring of a simulated phone is drawn as it plays.
 - In the simulation, Envelope fixes the emphasis switch to off, like every setting a method cannot do.
 - **A clip made only of emphasis plays as a waveform:** one whose envelope never reaches 2 % strength. That is 7 of the 123, the clip of the Emphasis lesson among them.
-- **An envelope may have more points than the phone promises to take,** which is [16](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) at least and enough for 73 of the 123 clips: [Android splits it by itself](https://developer.android.com/reference/android/os/VibrationEffect.BasicEnvelopeBuilder) ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103752721)).
+- **An envelope may have more points than the phone promises to take,** which is [16](https://developer.android.com/reference/android/os/vibrator/VibratorEnvelopeEffectInfo) at least and enough for 73 of the 123 clips: [Android splits it by itself](https://developer.android.com/reference/android/os/VibrationEffect.BasicEnvelopeBuilder) ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103752721)). Only above 5,000 points does the clip play as its waveform, because Android drops a larger call without an error.
 - **A clip with points closer together than the phone allows plays as a waveform.** The app does not make it coarser; that is work for the SDK ([decided](https://github.com/basslet/haptics-studio/issues/125#issuecomment-8103488281)).
 
 On a phone without envelopes, Mid-range changes nothing. It is shown, not selectable, with "This is what your phone does".
@@ -122,9 +122,9 @@ A changed rule changes `expected/` first; then both apps fail until they follow.
 
 ## Messages From the Desktop
 
-An app that knows the new replies says `protocol=2` when it connects, and only such an app gets them. The older sample apps and the Quest app get the replies of today, because the Quest app would write a `null` into its clip file. The first and the last two rows are for everyone. `get_android_pwle`, the envelopes for Android, follows the rows of `get_android`; it has no emphasis to leave out.
+An app that knows the new replies says `protocol=2` when it connects, and only such an app gets them. The older sample apps and the Quest app get the replies they know, because the Quest app would write a `null` into its clip file. The first and the last two rows are for everyone. `get_android_pwle`, the envelopes for Android, follows the rows of `get_android`.
 
-| Message | Today | After |
+| Message | Before | After |
 | :--- | :--- | :--- |
 | Every reply to a request | goes to all paired devices | goes to the device that asked |
 | `get_clip`, `get_current_clip`, `clip_update`, `get_ahap`, `get_android` for a clip without haptics | an empty object without the clip's id, or no reply | the clip's id and `null` |
@@ -171,7 +171,7 @@ Simulators and emulators have no motor. **Nothing before the test round shows ho
 
 On builds from `integration/mobile-app`, with at least one iPhone and one Android phone, better also an older Android phone and a foldable. Without the enrolment of [#58](https://github.com/basslet/haptics-studio/issues/58), a build on an iPhone needs a free Apple account and [runs for 7 days](https://developer.apple.com/support/compare-memberships/).
 
-1. The measurements of [#100](https://github.com/basslet/haptics-studio/issues/100): hits 20 to 100 ms apart, loops without a stumble, delay from touch to vibration, what the phone reports, silent mode and battery saver.
+1. The measurements of [#100](https://github.com/basslet/haptics-studio/issues/100): hits 50 and 100 ms apart, loops without a stumble, delay from touch to vibration, what the phone reports, silent mode and battery saver.
 2. The list under "Done when" of [#97](https://github.com/basslet/haptics-studio/issues/97), with and without the desktop.
 3. The three simpler phones beside real ones.
 4. What fails becomes a pull request into the same branch, and its check is repeated.
@@ -193,8 +193,8 @@ Inputs the design does not mention. Each has a test in the part named.
 ## Decided for This Build
 
 - The build does not wait for #100. What it could change are constants, or `Motor` and `Sound` behind their interface.
-- A press answers at once, so the app does not start the sound and wait 170 ms, as the Android sample app did. Sounds are decoded when their clip is opened; a press that comes sooner plays both together once the sound is ready ([decided](https://github.com/basslet/haptics-studio/issues/106#issuecomment-8086115543)). Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
-- In Loop, the system repeats the clip, not a timer in the app. Whether an iPhone starts a clip's curves anew on each repeat was not found in Apple's documentation, so the test round checks it.
+- A press answers at once, so the app does not start the sound and wait 170 ms, as the Android sample app did. Sounds are decoded when their clip is opened; a press that comes sooner plays both together once the sound is ready, and in Hold and Loop nothing when the finger lifts before that ([decided](https://github.com/basslet/haptics-studio/issues/106#issuecomment-8086115543)). Sounds over about 5 s are too long for Android's `SoundPool` ([1 MB](https://developer.android.com/reference/android/media/SoundPool)).
+- In Loop, the system repeats the clip, not a timer in the app. The exception is a sound over 30 s on Android (`docs/journal/debt.md`). Whether an iPhone starts a clip's curves anew on each repeat was not found in Apple's documentation, so the test round checks it.
 - On an iPhone the first connection may need a typed address: finding the desktop needs an entitlement from Apple.
 - The iPhone talks to the desktop over HTTP long-polling, because the Socket.IO library's WebSocket drops the connection on a long sound ([decided](https://github.com/basslet/haptics-studio/issues/120#issuecomment-8078404734)).
 - The privacy policy has no address yet. Until it has one, Settings leaves the link out, and [#66](https://github.com/basslet/haptics-studio/issues/66) needs it.
