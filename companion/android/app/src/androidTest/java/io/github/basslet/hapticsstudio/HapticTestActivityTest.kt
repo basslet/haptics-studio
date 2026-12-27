@@ -36,7 +36,7 @@ class HapticTestActivityTest {
       }
       // What is out of view is not in the tree.
       do {
-        for (node in Ui.nodes(hidden = true).filter { it.isClickable }) click(node)
+        for (node in Ui.nodes(fresh = true, hidden = true).filter { it.isClickable }) click(node)
         val more = Ui.nodes().firstOrNull { AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
         more?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
         Thread.sleep(500)
