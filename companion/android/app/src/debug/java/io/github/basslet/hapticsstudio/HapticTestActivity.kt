@@ -42,7 +42,7 @@ import io.github.basslet.hapticsstudio.ui.theme.HapticsStudioTheme
 class HapticTestActivity : ComponentActivity() {
   private val play: PlayViewModel by viewModels()
   private val link: DesktopModel by viewModels()
-  private val bench by lazy { HapticBench(this) }
+  private val bench by lazy { HapticBench(this, play.model.player) }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -78,10 +78,11 @@ private fun HapticTestScreen(bench: HapticBench, clips: List<RenderedClip>) {
       Buttons("Play", listOf("Once", "Loop", "Stop")) {
         if (it == "Stop") bench.stop() else bench.play(clip, way, repeats = it == "Loop")
       }
-      Buttons("Hits by a timer, ms apart", HapticBench.PERIODS_MS) {
+      Buttons("Hits by a timer, motor alone, ms apart", HapticBench.PERIODS_MS) {
         bench.hits(clip, way, it, stopsBefore)
       }
       FilterChip(stopsBefore, { stopsBefore = !stopsBefore }, { Text("Stop before each hit") })
+      Buttons("As the ring, with sound, ms apart", HapticBench.PERIODS_MS) { bench.ring(clip, it) }
       Buttons("Two hits, motor off between them, ms", HapticBench.GAPS_MS) { bench.pair(it, 0) }
       Buttons("Two hits, 1 of 255 between them, ms", HapticBench.GAPS_MS) { bench.pair(it, 1) }
     }

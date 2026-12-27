@@ -7,19 +7,26 @@
 
 import XCTest
 
-/// The screen that only debug builds have. What it plays is felt on a phone only.
+/// The screen that only debug builds have. A simulator has no motor, so only the hits that go
+/// through the player run here, with their sound.
 @MainActor final class HapticTestScreenTests: XCTestCase {
   func testEveryButtonAnswers() {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-hapticTest", "YES"]
     app.launch()
-    for title in ["Hits 200 ms apart", "Hits 50 ms apart", "With sound, 20 times", "Stop"] {
+    let periods = [200, 150, 100, 80, 64, 50]
+    let hits = ["Motor alone", "As the ring"].flatMap { way in
+      periods.map { "\(way), \($0) ms apart" }
+    }
+    XCTAssert(app.buttons[hits[0]].waitForExistence(timeout: 5))
+    for title in hits + ["For a recording", "Read the audio values", "Stop"] {
       let button = app.buttons[title]
-      if !button.waitForExistence(timeout: 5) || !button.isHittable { app.swipeUp() }
+      for _ in 0..<5 where !button.exists || !button.isHittable {
+        app.swipeUp(velocity: .slow)
+      }
       button.tap()
     }
-    app.buttons["Read the audio values"].tap()
     XCTAssert(
       app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'outputLatency'")).element.exists
     )

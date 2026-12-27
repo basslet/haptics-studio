@@ -13,10 +13,10 @@
   private let logger = Logger(
     subsystem: "io.github.basslet.hapticsstudio.companion", category: "HapticTest")
 
-  /// Plays single causes on the motor, past `Player`, and writes every start to the log.
+  /// Plays single causes on the motor and writes every start to the log.
   final class HapticBench {
     static let periodsMs = [200, 150, 100, 80, 64, 50]
-    private static let hitsMs = 2000
+    private static let count = 20
 
     private let motor = HapticMotor()
     private let player: Player
@@ -31,7 +31,7 @@
       player.perform(.stop, repeats: false)
     }
 
-    /// The same clip every `periodMs`, as a turn of the ring plays it, on `players` in turn.
+    /// The motor alone, past `Player`: the same clip every `periodMs`, on `players` in turn.
     func hits(_ clip: RenderedClip, every periodMs: Int, stopsBefore: Bool, players: Int) {
       stop()
       voices = (0..<players).compactMap { _ in
@@ -41,25 +41,29 @@
         logger.notice("\(clip.id, privacy: .public): nothing to play")
         return
       }
-      let count = Self.hitsMs / periodMs
       logger.notice(
         """
-        \(clip.id, privacy: .public), \(count) hits every \(periodMs) ms, \
+        \(clip.id, privacy: .public), \(Self.count) hits every \(periodMs) ms, \
         \(stopsBefore ? "with" : "no", privacy: .public) stop before, \(players) players
         """)
-      repeated(count, every: periodMs) { [voices] hit in
+      repeated(every: periodMs) { [voices] hit in
         if stopsBefore, hit > 0 { voices[(hit - 1) % voices.count].stop() }
         voices[hit % voices.count].play(repeats: false)
       }
     }
 
-    /// The clip with its sound as the app plays it, slowly enough for a microphone to tell each.
-    func withSound(_ clip: RenderedClip) {
+    /// What a turn of the ring plays every `periodMs`: through `Player`, with the clip's sound.
+    func ring(_ clip: RenderedClip, every periodMs: Int) {
       stop()
       player.open(clip)
-      logger.notice("\(clip.id, privacy: .public) with sound, \(Self.audio(), privacy: .public)")
-      repeated(20, every: max(1500, clip.shape.lengthMs + 500)) { [player] _ in
-        player.perform(.start, repeats: false)
+      logger.notice(
+        """
+        \(clip.id, privacy: .public), \(Self.count) hits every \(periodMs) ms as the ring, \
+        \(self.player.hasSound ? "with" : "no", privacy: .public) sound, \
+        \(Self.audio(), privacy: .public)
+        """)
+      repeated(every: periodMs) { [player] _ in
+        player.perform(.start, repeats: false, asDesigned: true)
       }
     }
 
@@ -73,11 +77,11 @@
         + "\(Int(session.sampleRate)) Hz, \(output)"
     }
 
-    private func repeated(_ count: Int, every ms: Int, _ play: @escaping (Int) -> Void) {
+    private func repeated(every ms: Int, _ play: @escaping (Int) -> Void) {
       run = Task {
         let clock = ContinuousClock()
         let start = clock.now
-        for hit in 0..<count {
+        for hit in 0..<Self.count {
           let due = start + .milliseconds(ms * (hit + 1))
           do { try await clock.sleep(until: due, tolerance: .zero) } catch { return }
           let at = clock.now
@@ -127,13 +131,17 @@
           }
           Toggle(isOn: $stopsBefore) { Text(verbatim: "Stop before each hit") }
           ForEach(HapticBench.periodsMs, id: \.self) { ms in
-            button("Hits \(ms) ms apart") {
+            button("Motor alone, \(ms) ms apart") {
               bench.hits($0, every: ms, stopsBefore: stopsBefore, players: players)
             }
           }
         }
         Section {
-          button("With sound, 20 times") { bench.withSound($0) }
+          ForEach(HapticBench.periodsMs, id: \.self) { ms in
+            button("As the ring, \(ms) ms apart") { bench.ring($0, every: ms) }
+          }
+          // Slowly enough for a microphone to tell each hit.
+          button("For a recording") { bench.ring($0, every: max(1500, $0.shape.lengthMs + 500)) }
           Button {
             audio = HapticBench.audio()
             logger.notice("\(audio, privacy: .public)")

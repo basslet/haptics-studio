@@ -114,14 +114,18 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 
 A debug build has one screen more, for finding out on a phone why something is not felt. A release
 build does not contain it (`app/src/debug`). It plays a clip as an envelope or as a waveform whatever
-the app would choose, the same clip every 200 to 50 ms by a timer, with or without the stop before
-each start, and two hits with a gap of 10 to 50 ms in which the motor is off or at its weakest.
+the app would choose; 20 hits of it, 200 to 50 ms apart by a timer, either as a turn of the ring
+plays them, with sound, or on the motor alone, with or without the stop before each start; and two
+hits with a gap of 10 to 50 ms in which the motor is off or at its weakest.
 
 ```bash
 adb shell am start -n io.github.basslet.hapticsstudio.companion/io.github.basslet.hapticsstudio.HapticTestActivity
 adb logcat -s HapticTest              # every start, how late it was and how long the call took
 adb shell dumpsys vibrator_manager    # what the system made of it
 ```
+
+Android 16 keeps only the last 20 vibrations one by one, so take the dump after each run, before the
+next button.
 
 ## How It Works
 
