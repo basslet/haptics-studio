@@ -82,6 +82,8 @@ final class Speaker {
   /// One hit of the sound. An exact time lies `lead` ahead.
   func hit(_ way: Way, lead: Double) {
     guard let buffer else { return }
+    // The system stops the engine when the output changes, and in a call.
+    guard engine.isRunning else { return log("no sound: the engine has stopped") }
     switch way {
     case .restarted:
       node.stop()
@@ -96,8 +98,11 @@ final class Speaker {
     }
   }
 
-  /// One block and 5 ms: an exact time needs more lead than one block.
-  var lead: Double { AVAudioSession.sharedInstance().ioBufferDuration + 0.005 }
+  /// `blocks` of sound and 5 ms. One block is what the runs of 20 hits try, and with the 21 ms
+  /// block hits come too late with it; two blocks are on time.
+  func lead(blocks: Double) -> Double {
+    blocks * AVAudioSession.sharedInstance().ioBufferDuration + 0.005
+  }
 
   /// Records the main mixer to a WAV file in Documents until `stop`.
   func record(_ name: String) {

@@ -98,6 +98,15 @@ def vibrations(paths: list[Path], package: str, after: str = "") -> list[Vibrati
     return [found[stamp] for stamp in sorted(found)]
 
 
+def no_entry(what: str, args: argparse.Namespace) -> SystemExit:
+    """A dump without the run would read as if the system had dropped every hit."""
+    files = ", ".join(str(path) for path in args.dumps)
+    return SystemExit(
+        f"no entry of {args.package} for {what} in {files}: wrong or late dump, another --package,"
+        " or a dump format this script does not know"
+    )
+
+
 def strengths(played: str) -> str:
     """What the motor was given, in a few words: kind, parts, peak and mean of 0 to 1."""
     envelope = [

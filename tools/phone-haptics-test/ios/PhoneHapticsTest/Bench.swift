@@ -99,7 +99,7 @@ final class Bench {
         + "\(players) players, \(Speaker.values())")
     // The time of day keeps one run's recording from overwriting the one before.
     speaker.record("hits-\(Int(Date.now.timeIntervalSince1970))-\(way)-\(block)-\(periodMs)")
-    let lead = speaker.lead
+    let lead = speaker.lead(blocks: 1)
     if way != .restarted { speaker.startPlayer() }
     await each(periodMs) {
       motor.hit(stopsBefore: stopsBefore)
@@ -116,7 +116,8 @@ final class Bench {
     start { [self] in
       guard await speaker.prepare(clip, block: block), !Task.isCancelled else { return }
       motor.prepare(clip, players: 1)
-      let lead = speaker.lead
+      // A sound that comes late or cut would spoil the judgement of what is in step.
+      let lead = speaker.lead(blocks: 2)
       let wait =
         switch motorStart {
         case .atOnce: 0.0

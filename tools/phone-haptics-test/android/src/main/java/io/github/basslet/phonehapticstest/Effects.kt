@@ -111,8 +111,12 @@ private fun points(clip: Clip, repeats: Boolean): List<Point> {
         listOfNotNull(
             Point(it.strength, 1), if (it.ms > 1) Point(it.strength, it.ms - 1) else null)
       }
-  // An envelope has to end at zero.
-  return if (points.last().strength > 0) points + Point(0f, 1) else points
+  // An envelope has to end at zero. The 1 ms for that comes from the last point, so that a loop
+  // is as long as its sound.
+  val last = points.last()
+  return if (last.strength > 0) {
+    points.dropLast(1) + Point(last.strength, last.ms - 1) + Point(0f, 1)
+  } else points
 }
 
 @TargetApi(36)
@@ -123,7 +127,9 @@ private fun Vibrator.envelope(
     repeats: Boolean,
 ): Effect? {
   val points = points(clip, repeats)
-  var sent = "envelope " + points.joinToString(" ") { "${it.ms}ms:${it.strength}" }
+  var sent =
+      "envelope at sharpness $sharpness: " +
+          points.joinToString(" ") { "${it.ms}ms:${it.strength}" }
   val once =
       if (way == Way.BASIC) {
         // Takes a felt intensity, which the system turns into an amplitude.

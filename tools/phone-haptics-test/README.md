@@ -27,8 +27,8 @@ Read it before you start: it says what to expect and what has been ruled out.
 
 | For | Needed |
 | :--- | :--- |
-| iPhone app | A Mac with Xcode (tried with Xcode 27.2), an iPhone with iOS 17 or later in Developer Mode, and your own Apple developer team |
-| Android app | JDK 17, the Android SDK with platform 36, a phone with Android 12 or later and USB debugging on. Envelopes need Android 16 |
+| iPhone app | A Mac with Xcode (tried with Xcode 27.2), an iPhone with iOS 17 or later in Developer Mode, and your own Apple developer team, with its Apple account signed in under Xcode > Settings > Accounts, or `-allowProvisioningUpdates` fails |
+| Android app | JDK 17, the Android SDK with platform 36 and its licences accepted (`sdkmanager --licenses`), or Gradle cannot fetch what is missing; a phone with Android 12 or later and USB debugging on. Envelopes need Android 16 |
 | Scripts | Python 3.9 or later, standard library only |
 
 Each platform's commands start in this folder. `<device>`, `<serial>` and `<TEAM_ID>` are yours to fill in.
@@ -36,7 +36,8 @@ Each platform's commands start in this folder. `<device>`, `<serial>` and `<TEAM
 ## Before You Touch a Phone
 
 - Ask its owner before you install or run anything, and do not install over another app. Both apps
-  use the identifier `io.github.basslet.phonehapticstest`; check that nothing else on the phone has it.
+  use the identifier `io.github.basslet.phonehapticstest`; check that nothing else on the phone has it,
+  and remove the test app when you are done (the commands are under each platform).
 - A person has to hold the phone. Only the hand tells what was felt.
 
 ## iPhone
@@ -51,6 +52,8 @@ xcodebuild build -project PhoneHapticsTest.xcodeproj -scheme PhoneHapticsTest \
 
 # For a phone, signed with your team, which is given here and never written into the project.
 xcrun devicectl list devices
+# Is something with this identifier on the phone already?
+xcrun devicectl device info apps --device '<device>' --bundle-id io.github.basslet.phonehapticstest
 xcodebuild build -project PhoneHapticsTest.xcodeproj -scheme PhoneHapticsTest \
   -destination 'platform=iOS,name=<device>' -derivedDataPath build \
   -allowProvisioningUpdates DEVELOPMENT_TEAM=<TEAM_ID>
@@ -60,7 +63,10 @@ xcrun devicectl device install app --device '<device>' \
 # Start it and keep the log. The phone has to be unlocked.
 xcrun devicectl device process launch --console --terminate-existing --device '<device>' \
   --environment-variables '{"OS_ACTIVITY_DT_MODE": "enable"}' \
-  io.github.basslet.phonehapticstest | tee iphone.log
+  io.github.basslet.phonehapticstest 2>&1 | tee -a iphone.log
+
+# When you are done, after the recordings are copied:
+xcrun devicectl device uninstall app --device '<device>' io.github.basslet.phonehapticstest
 ```
 
 If your team cannot register the identifier, add `PRODUCT_BUNDLE_IDENTIFIER=<your identifier>` to the
@@ -86,11 +92,11 @@ xcrun devicectl device copy from --device '<device>' \
 | 20 hits, motor alone | 20 starts by a timer, 200 to 50 ms apart | Is Core Haptics the limit? |
 | Sound: Stopped, started | The sound's player is stopped and started for each hit | What a simple app does |
 | Sound: Never stopped, next block | The player runs; each hit is scheduled "as soon as possible" and cuts off the one before | Does stopping the player cost the hits? |
-| Sound: Never stopped, exact time | The same, at a time one block and 5 ms ahead | Can hits be placed exactly? |
+| Sound: Never stopped, exact time | The same, at a time one block and 5 ms ahead. Expected to fail with the 21 ms block: one block of lead is too short, and hits are lost or come weak. It is here to show that | Can hits be placed exactly? |
 | Block of sound | Asks for 21 ms or 5 ms (`setPreferredIOBufferDuration`) | How much does the block decide? |
 | 20 hits with sound | One run of the way and block above. Motor and sound, recorded | |
 | All ways and blocks | 18 runs one after the other, at 100, 64 and 50 ms | The whole table at once |
-| One hit a second | The motor starts at once, when the sound starts (one block and 5 ms later), or after `outputLatency` too | Which feels in step with the sound? |
+| One hit a second | The sound is placed two blocks and 5 ms ahead, so that it is on time with either block. The motor starts at once, when the sound starts, or after `outputLatency` too | Which feels in step with the sound? |
 | Read the audio values | Shows and logs `outputLatency`, `ioBufferDuration`, sample rate and route | What did the system really give? |
 
 ### Reading the Log and the Recordings
@@ -122,15 +128,21 @@ export JAVA_HOME=<path to JDK 17> ANDROID_HOME=<path to the Android SDK>
 ./gradlew assembleDebug
 
 adb devices
+# Prints a line if an app with this identifier is on the phone already.
+adb -s <serial> shell pm list packages io.github.basslet.phonehapticstest
 adb -s <serial> install build/outputs/apk/debug/PhoneHapticsTest-debug.apk
 adb -s <serial> shell am start -n io.github.basslet.phonehapticstest/.MainActivity
 
 # In a second terminal, in the same folder, for as long as you press buttons:
 adb -s <serial> logcat -c
-adb -s <serial> logcat -v time -s HapticTest | tee ../run.log
+# Unfiltered: the lines of the motor's driver are needed too. The grep only thins the screen.
+adb -s <serial> logcat -v time | tee -a ../run.log | grep --line-buffered HapticTest
 # After EACH run, with a new file name:
 mkdir -p ../dumps
 adb -s <serial> shell dumpsys vibrator_manager > ../dumps/run-1.txt
+
+# When you are done:
+adb -s <serial> uninstall io.github.basslet.phonehapticstest
 ```
 
 Android 16 keeps only the last 20 vibrations one by one, so a dump that is taken later has lost the
@@ -166,7 +178,28 @@ python3 ../scripts/hits.py ../run.log ../dumps/        # per run of 20 hits
 
 `--after "MM-DD HH:MM:SS"` leaves out what came before, `--package` and `--tag` read another app.
 The log has, for each start, what was asked and the effect that was sent (`sent:`). The dump has
-what the system made of it (`played:`) and when the motor ran.
+what the system made of it (`played:`) and when the motor ran. The scripts read the dumps of Android
+16 and 17; another version may write them differently. They stop with a message where a dump has no
+entry for what the log holds.
+
+#### How Long the Motor Is Busy
+
+Two lines of the motor's driver, log tag `Vibrator`, tell it:
+
+| Line | Says |
+| :--- | :--- |
+| `Took N ms to wait for the actuator activation.` | The motor was running and is now told to stop |
+| `waitForComplete: Vibrator is already off` | The motor reports that it stands still |
+
+The time from the first to the second is how long the motor stays busy after the stop, whether the
+next hit cut a vibration off or it came to its end. `hits.py` prints it per run as
+`motor busy after a stop ms least/median/most`. On the measured Pixels it was mostly 62 to 70 ms after
+a waveform (up to 77) and about 20 ms after an envelope of `WaveformEnvelopeBuilder`. Single values were
+lower, and so was a whole run of a 30 ms waveform 100 ms apart (12 to 26 ms): read the figure of
+your own run. A vibration that ends without the first line is not counted. The lines are those of the
+Pixels'
+[vibrator driver](https://android.googlesource.com/platform/hardware/google/pixel/+/refs/heads/android15-release/vibrator/cs40l26/Vibrator.cpp),
+read in its Android 15 source; another phone may write none.
 
 | Result | Good | Bad |
 | :--- | :--- | :--- |

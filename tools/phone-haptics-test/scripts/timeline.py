@@ -16,7 +16,9 @@ A vibration that reads "cancelled_superseded" was cut off by the next one. A vib
 running time never started.
 """
 
-from vibrator_log import arguments, clock, log_lines, strengths, vibrations
+from datetime import timedelta
+
+from vibrator_log import arguments, clock, log_lines, no_entry, strengths, vibrations
 
 
 def main() -> None:
@@ -26,7 +28,14 @@ def main() -> None:
         for time, text in log_lines(args.log, args.tag, args.after)
         if not text.startswith("hit ")
     ]
-    for entry in vibrations(args.dumps, args.package, args.after):
+    if not out:
+        raise SystemExit(f"no line with the tag {args.tag} in {args.log}")
+    record = vibrations(args.dumps, args.package, args.after)
+    # A few seconds past the last line: a loop is requested right after it.
+    last = out[-1][0] + timedelta(seconds=5)
+    if not any(out[0][0] <= entry.requested <= last for entry in record):
+        raise no_entry("the time of the log", args)
+    for entry in record:
         ran = "never started"
         if entry.started and entry.ended:
             ran = f"ran {(entry.ended - entry.started).total_seconds() * 1000:.0f} ms"
