@@ -15,6 +15,7 @@ module.exports = {
   setupFilesAfterEnv: ['./main/test/testHelper.ts'],
   moduleNameMapper: {
     '^electron$': '<rootDir>/main/test/mocks/electron.ts',
+    '^electron-updater$': '<rootDir>/main/test/mocks/electron-updater.ts',
     '^mixpanel$': '<rootDir>/main/test/mocks/mixpanel.ts',
     '^dgram$': '<rootDir>/main/test/mocks/dgram.ts',
     '^uuid$': '<rootDir>/main/test/mocks/uuid.ts',

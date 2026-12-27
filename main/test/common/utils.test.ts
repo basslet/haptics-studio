@@ -377,20 +377,6 @@ describe('utils', () => {
     });
   });
 
-  describe('getReleaseChannel', () => {
-    it('should return the correct release channel', () => {
-      Configs.instance.load();
-      Configs.configs.app.version = '2.0.0-beta';
-      expect(utils.getReleaseChannel()).toBe('beta');
-
-      Configs.configs.app.version = '2.0.0-beta.1';
-      expect(utils.getReleaseChannel()).toBe('beta');
-
-      Configs.configs.app.version = '2.0.0';
-      expect(utils.getReleaseChannel()).toBe('latest');
-    });
-  });
-
   describe('sanitizeEnvelopesDuration', () => {
     it('should update the last time point with the highest time value between amplitude and frequency', () => {
       const envelopes: Envelopes = {

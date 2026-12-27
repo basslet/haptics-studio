@@ -10,12 +10,12 @@ import {autoUpdater} from 'electron-updater';
 import {IpcInvokeChannel} from '../../../shared';
 import {createIPCHandler} from './ipcHandlerUtils';
 import MainApplication from '../application';
-import Updater from '../updater';
 
 function downloadUpdate() {
   createIPCHandler<void>(IpcInvokeChannel.DownloadUpdate, () => {
-    Updater.instance.updateMenuItem('Downloading...', false);
-    void autoUpdater.downloadUpdate();
+    autoUpdater
+      .downloadUpdate()
+      .catch(() => MainApplication.instance.sendToUI('update_error'));
   });
 }
 

@@ -68,7 +68,6 @@ export {
   developerMessagesEnabled,
   now,
   generateRandomDigits,
-  getReleaseChannel,
   getAppVersion,
   isAppUpgradeNeeded,
   semVerFromObject,

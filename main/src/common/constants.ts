@@ -60,10 +60,6 @@ export default {
   HAPTICS_SDK: {
     FORMAT_VERSION: {major: 1, minor: 0, patch: 0},
   },
-  AUTO_UPDATER: {
-    // @oss-disable
-    FEED_URL: undefined, // @oss-enable
-  },
   MENU: {
     HELP: [
       {
