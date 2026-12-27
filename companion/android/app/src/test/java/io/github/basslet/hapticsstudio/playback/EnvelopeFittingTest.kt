@@ -11,6 +11,7 @@ import io.github.basslet.hapticsstudio.model.AndroidPwle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EnvelopeFittingTest {
@@ -225,12 +226,18 @@ class EnvelopeFittingTest {
   fun aSharpnessIsLinearFromOneEndOfTheRangeToTheOther() {
     val limits = EnvelopeLimits(1000, 96f..164f)
 
-    assertEquals(96f, limits.hz(0f), 0f)
+    assertEquals(96.1f, limits.hz(0f), 0.001f)
     assertEquals(130f, limits.hz(0.5f), 0.001f)
-    assertEquals(164f, limits.hz(1f), 0f)
-    assertEquals(96f, limits.hz(-0.1f), 0f)
-    assertEquals(164f, limits.hz(1.1f), 0f)
+    assertEquals(163.9f, limits.hz(1f), 0.001f)
+    assertEquals(96.1f, limits.hz(-0.1f), 0.001f)
+    assertEquals(163.9f, limits.hz(1.1f), 0.001f)
     // A motor strong enough at one frequency alone plays that one.
     assertEquals(130f, EnvelopeLimits(1000, 130f..130f).hz(0.7f), 0f)
+  }
+
+  /** A Pixel 10 reports 163.62167 Hz as its highest, refuses it, and plays 163.6216. */
+  @Test
+  fun theHighestFrequencyIsOneThePhoneTakes() {
+    assertTrue(EnvelopeLimits(1000, 95.3f..163.62167f).hz(1f) <= 163.6216f)
   }
 }

@@ -67,6 +67,11 @@ object Constants {
    * `getFrequencyRange` returns `null`, and the phone plays waveforms.
    */
   const val sharpnessRangeG = 0.5f
+  /**
+   * How far from the ends of that range a frequency stays. A Pixel 10 refuses the highest frequency it
+   * reports, 163.62167 Hz, and with it the whole envelope, without an error; it plays 163.6216.
+   */
+  const val insideRangeHz = 0.1f
   /** A strength, 0 to 1: anything below it is silent. */
   const val silentBelow = 1.0 / 255
 }

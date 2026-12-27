@@ -18,9 +18,16 @@ internal data class EnvelopeLimits(
     val maxPointDurationMs: Long,
     val rangeHz: ClosedFloatingPointRange<Float>,
 ) {
-  /** Linear over the range, as Android 16 itself turns a sharpness into a frequency. */
-  fun hz(sharpness: Float): Float =
-      (rangeHz.start + sharpness * (rangeHz.endInclusive - rangeHz.start)).coerceIn(rangeHz)
+  /**
+   * Linear over the range, as Android 16 itself turns a sharpness into a frequency, but just inside
+   * its two ends.
+   */
+  fun hz(sharpness: Float): Float {
+    val widthHz = rangeHz.endInclusive - rangeHz.start
+    val inside = minOf(Constants.insideRangeHz, widthHz / 2)
+    val hz = rangeHz.start + sharpness * widthHz
+    return maxOf(minOf(hz, rangeHz.endInclusive - inside), rangeHz.start + inside)
+  }
 }
 
 /** A control point of an envelope, with the duration from the previous control point. */

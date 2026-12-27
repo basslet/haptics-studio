@@ -16,7 +16,7 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | If you | then |
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
-| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
+| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`, and stay just below the highest frequency the phone reports: a Pixel 10 plays nothing there. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
 | repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
 | test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
@@ -122,6 +122,8 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 | 164 Hz | 1.06 g |
 
 A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
+
+**The highest frequency the phone reports is refused.** The Pixel 10 reports 163.62167 Hz. An envelope with a point there stays silent as a whole, and the app is not told; the vibrator's log says "Invalid frequency 163.621674". 163.6216 Hz plays (four runs each). `BasicEnvelopeBuilder` with a sharpness of 1 fails in the same way (one run). Keep a small distance from the ends of the range: the Haptics Studio app stays 0.1 Hz inside. 18 of its 132 sample clips reach the highest frequency.
 
 **The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
