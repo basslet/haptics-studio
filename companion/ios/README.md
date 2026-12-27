@@ -53,6 +53,14 @@ A debug build takes these launch arguments, so that a picture of a state is the 
 
 A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
 
+With the launch argument `-hapticTest YES`, a debug build shows one screen in place of the app, for finding out on a phone why something is not felt: the same clip every 200 to 50 ms by a timer, with or without the stop before each start, on one to three players in turn, and a clip with its sound 20 times for a microphone. It writes every start, the audio session's `outputLatency` and its `ioBufferDuration` to the log. On a phone that is paired with the Mac, also over Wi-Fi:
+
+```bash
+xcrun devicectl device process launch --console --terminate-existing --device <name> \
+  --environment-variables '{"OS_ACTIVITY_DT_MODE": "enable"}' \
+  io.github.basslet.hapticsstudio.companion -hapticTest YES
+```
+
 A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
 
 CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lines covered. To check that, add `-resultBundlePath build/test.xcresult` to the test command, then run `./check_coverage.py build/test.xcresult`.
