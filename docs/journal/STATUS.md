@@ -2,7 +2,7 @@
 
 The documentation restructure is tracked in #5. Studio's pages are laid out (#38); the text of the Design & Integration subpages is written in #10.
 
-The bird replaces the circle mark (#45): the README banner and the icons that keep their file names (#46); both companion apps show it, and the icons that are left, the desktop's among them, are #47.
+The bird replaces the circle mark (#45): the README banner and the icons that keep their file names (#46); the iOS and Android apps have it as their icon. The icons that are left, such as the iPhone's dark and tinted ones and the Icon Composer icon for macOS 26, are #47.
 
 Ready-to-install releases are a stream (#57). Milestone A is done: the release workflow, started by hand on `main`, builds the apps into a draft pre-release, and the first pre-release, `v2.5.0-beta.1` (#77), is published with the macOS app and the Windows installer unsigned and the Android APK signed with the project's key. Milestone B is next: signed and notarized macOS builds (#69), a signed Windows installer (#70), the iOS TestFlight link (#65) and the README's Download table (#68); Apple's enrolment (#58) gates the signed builds.
 
