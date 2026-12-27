@@ -37,7 +37,7 @@ struct PlayButton: View {
   private var clip: RenderedClip? {
     clipID.map { id in model.library.first { $0.id == id } } ?? model.clip(of: voice)
   }
-  /// Two buttons may share a voice: only the one whose clip is on shows what it does.
+  /// Several buttons may share a voice: only the one whose clip is on shows what it does.
   private var mine: Bool { clipID == nil || clipID == model.stagedID }
   private var empty: Bool { (clip?.shape.lengthMs ?? 0) == 0 }
   private var halted: Bool { mine && model.halted == voice }

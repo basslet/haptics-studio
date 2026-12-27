@@ -44,8 +44,8 @@ struct LessonTests {
     let font = Inter.uiFont(20, .semibold, .title3, .accessibility5)
     let all = library.demos + library.lessons
     for step in Lesson.allCases.flatMap(\.steps) where step.clips.count > 1 {
-      // The narrowest iPhone: 375 wide, less the margins of the column and of the card.
-      let diameter = PlayButton.diameter(of: step.clips.count, in: 375 - 2 * 24 - 2 * 8)
+      // A small iPhone with its display zoomed: 320 wide, less the margins of the column and of the card.
+      let diameter = PlayButton.diameter(of: step.clips.count, in: 320 - 2 * 24 - 2 * 8)
       let room = diameter * (1 - 2 * PlayButton.captionPadding)
       for clip in all where step.clips.contains(clip.id) {
         let width = (clip.name as NSString).size(withAttributes: [.font: font]).width

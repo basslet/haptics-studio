@@ -208,10 +208,13 @@ class LearnTest {
       atSize(320, 1100, 2f) {
         Ui.play {
           step(3)
-          Thread.sleep(1000)
-          val picture = Ui.screen()
-          for (tag in listOf("play.constant", "play.changing")) {
-            assertEquals(tag, 1, linesOfLetters(picture, Ui.bounds(tag)))
+          for (clips in listOf(listOf("constant", "changing"), listOf("low", "high", "sweep"))) {
+            Thread.sleep(1000)
+            val picture = Ui.screen()
+            for (clip in clips) {
+              assertEquals(clip, 1, linesOfLetters(picture, Ui.bounds("play.$clip")))
+            }
+            Ui.activate("next")
           }
         }
       }

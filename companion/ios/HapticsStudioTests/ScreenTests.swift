@@ -19,7 +19,8 @@ private nonisolated let sizes = [
 private enum State: CaseIterable {
   case feel, volumeOff, choose, intro, find, none, address, code, refused, panel, paired, lost
   case older, noClips, settings
-  case learn, step, pair, three, silent, soundOnly, own, thisPhone, noHapticsPhone, licences, licence
+  case learn, step, pair, three, silent, soundOnly, own, thisPhone, noHapticsPhone
+  case licences, licence
 
   var shown: String {
     switch self {
