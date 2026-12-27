@@ -149,7 +149,8 @@ local network, the app allows cleartext traffic in
 After a waveform that ends by itself the motor stays busy for 80 to 95 ms, and after one that is cut
 off for about 65 ms. A waveform sent in that time starts late, at the step that is due by then, and
 loses the force of its first steps. So in Scroll a clip that plays as a waveform hits at most every
-80 ms, and a hit T ms after the one before it in the same turn, T up to 500, plays only the first
+90 ms: a Pixel 9 needs about 80 ms for each, and at 80 the hits of a long fast turn fall behind their
+sound. A hit T ms after the one before it in the same turn, T up to 500, plays only the first
 max(30, T − 95) ms of its haptics, unless that would lose half of its strongest step: then nothing is
 cut. 500 ms is the slow end of Scroll, and in a slower turn nothing is cut either. The sound is never
 cut to the length of the haptics, so after a fast turn the haptics of the last hit end before its

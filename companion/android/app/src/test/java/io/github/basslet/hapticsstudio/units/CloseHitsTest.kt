@@ -13,7 +13,7 @@ import org.junit.Test
 
 /** Hits of Scroll that follow closely, on a clip that plays as a waveform. Android only. */
 class CloseHitsTest {
-  private var gapMs = 80
+  private var gapMs = Constants.minWaveformHitGapMs
   private val logic = PlayLogic(Mode.SCROLL, 500) { gapMs }.apply { on(PlayEvent.Press(), 0) }
 
   private fun step(atMs: Long) = logic.on(PlayEvent.Turn(30.0), atMs)
@@ -29,8 +29,8 @@ class CloseHitsTest {
   fun aHitSoonerThanTheGapStaysDue() {
     step(1000)
 
-    assertNull(step(1079))
-    assertEquals(Command.START, logic.on(PlayEvent.Turn(1.0), 1080))
+    assertNull(step(1089))
+    assertEquals(Command.START, logic.on(PlayEvent.Turn(1.0), 1090))
   }
 
   @Test
@@ -53,7 +53,7 @@ class CloseHitsTest {
   }
 
   @Test
-  fun aHitVeryCloseKeepsItsShortestPart() = assertEquals(30, cutAfter(80))
+  fun aHitVeryCloseKeepsItsShortestPart() = assertEquals(30, cutAfter(90))
 
   @Test
   fun aCloseHitLosesTheTimeTheMotorIsBusy() = assertEquals(55, cutAfter(150))
