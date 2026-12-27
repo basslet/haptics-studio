@@ -21,7 +21,7 @@ enum class Lesson(val title: Int, val subtitle: Int, val steps: List<Step>) {
           Step(
               R.string.frequency_title,
               R.string.frequency_text,
-              listOf("low", "high"),
+              listOf("low", "high", "sweep"),
               noFrequency = R.string.frequency_alike),
           Step(R.string.emphasis_title, R.string.emphasis_text, listOf("three_clicks")),
       )),
@@ -40,7 +40,7 @@ enum class Lesson(val title: Int, val subtitle: Int, val steps: List<Step>) {
       ));
 
   /**
-   * One or two clips, by their ids in the clip library. [noFrequency] is said where the step is
+   * One to three clips, by their ids in the clip library. [noFrequency] is said where the step is
    * about a difference of frequency and the phone plays none.
    */
   data class Step(val title: Int, val text: Int, val clips: List<String>, val noFrequency: Int? = null)

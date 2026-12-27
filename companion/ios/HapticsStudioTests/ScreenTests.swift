@@ -19,7 +19,8 @@ private nonisolated let sizes = [
 private enum State: CaseIterable {
   case feel, volumeOff, choose, intro, find, none, address, code, refused, panel, paired, lost
   case older, noClips, settings
-  case learn, step, pair, silent, soundOnly, own, thisPhone, noHapticsPhone, licences, licence
+  case learn, step, pair, three, silent, soundOnly, own, thisPhone, noHapticsPhone
+  case licences, licence
 
   var shown: String {
     switch self {
@@ -39,6 +40,7 @@ private enum State: CaseIterable {
     case .learn: "learn.basics"
     case .step, .soundOnly: "lesson.kick"
     case .pair: "lesson.changing"
+    case .three: "lesson.sweep"
     case .silent: "This device has no haptics, so there is nothing to feel here."
     case .own: "Open the download page"
     case .thisPhone: "lesson.three_clicks"
@@ -133,12 +135,13 @@ private func screen(_ state: State) -> (AnyView, Paired) {
     paired()
     model.tab = .settings
     return (shell(), phone)
-  case .learn, .step, .pair, .silent, .soundOnly, .own:
+  case .learn, .step, .pair, .three, .silent, .soundOnly, .own:
     model.tab = .learn
     model.hasHaptics = state != .silent && state != .soundOnly
     switch state {
     case .step, .soundOnly: model.learnPath = [.step(.basics, 0)]
     case .pair, .silent: model.learnPath = [.step(.basics, 2)]
+    case .three: model.learnPath = [.step(.basics, 3)]
     case .own: model.learnPath = [.makeYourOwn]
     default: break
     }

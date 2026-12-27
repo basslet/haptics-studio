@@ -99,6 +99,13 @@
       "sound": null
     },
     {
+      "id": "sweep",
+      "name": "Sweep",
+      "use": "lesson",
+      "file": "sweep.json",
+      "sound": null
+    },
+    {
       "id": "three_clicks",
       "name": "Three clicks",
       "use": "lesson",
