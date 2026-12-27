@@ -25,6 +25,7 @@ import Configs from '../src/common/configs';
 import MainApplication from '../src/application';
 import {
   getAmplitudeAndTimingArrays,
+  getPwleControlPoints,
   hapticDataToSplitAhap,
   HapticData,
 } from '../src/hapticsSdk';
@@ -193,10 +194,20 @@ describe('Websocket Server, phones', () => {
       });
     });
 
-    it('gets no ahap and no waveform for a clip without haptics', async () => {
+    it('gets the envelope of the whole clip, whatever it asks', async () => {
+      const args = {clipId: 'trimmed', emphasis: false};
+      const data = Utils.sanitizedEnvelopes(haptic)!;
+      same(await ask(old, 'get_android_pwle', args), {
+        clipId: 'trimmed',
+        data: getPwleControlPoints(data),
+      });
+    });
+
+    it('gets no ahap, waveform or envelope for a clip without haptics', async () => {
       for (const clipId of ['empty', 'none', 'unknown']) {
         old.socket.emit('get_ahap', {clipId});
         old.socket.emit('get_android', {clipId});
+        old.socket.emit('get_android_pwle', {clipId});
       }
       expect(await settled(old)).toEqual([]);
     });
@@ -228,6 +239,7 @@ describe('Websocket Server, phones', () => {
       ['get_audio', {clipId: 'none-such'}, 'get_audio'],
       ['get_ahap', {clipId: 'plain'}, 'get_ahap'],
       ['get_android', {clipId: 'plain'}, 'get_android'],
+      ['get_android_pwle', {clipId: 'plain'}, 'get_android_pwle'],
     ])('answers %s %j to the asker only', async (event, args, reply) => {
       const answer = next(asker, reply);
       asker.socket.emit(event, args);
@@ -326,6 +338,10 @@ describe('Websocket Server, phones', () => {
         expect(
           await ask(phone, 'get_android', {clipId, emphasis: false}),
         ).toEqual({clipId, data: null, emphasis: false});
+        expect(await ask(phone, 'get_android_pwle', {clipId})).toEqual({
+          clipId,
+          data: null,
+        });
         const update = next(phone, 'clip_update');
         WSServer.instance.sendClipUpdate(clipId);
         expect(await update).toEqual({clipId, haptic: null});
@@ -365,6 +381,20 @@ describe('Websocket Server, phones', () => {
         data: getAmplitudeAndTimingArrays(cut),
         trimAt: 0.45,
       });
+      expect(await ask(phone, 'get_android_pwle', {clipId: 'trimmed'})).toEqual(
+        {clipId: 'trimmed', data: getPwleControlPoints(cut), trimAt: 0.45},
+      );
+    });
+
+    it('gets the envelope with the gain it asks for', async () => {
+      const data = Utils.sanitizedEnvelopes(haptic)!;
+      const args = {clipId: 'plain', gain: 0.5};
+      const reply = await ask(phone, 'get_android_pwle', args);
+      expect(reply).toEqual({
+        clipId: 'plain',
+        data: getPwleControlPoints(data, 0.5),
+      });
+      expect(reply.data).not.toEqual(getPwleControlPoints(data));
     });
 
     it('is told a version of the sound that changes with the file', async () => {
@@ -421,6 +451,11 @@ describe('Websocket Server, phones', () => {
         emphasis: false,
       });
       expect(waveform.data).not.toEqual(getAmplitudeAndTimingArrays(data));
+      expect(await ask(phone, 'get_android_pwle', args)).toEqual({
+        clipId: 'plain',
+        data: getPwleControlPoints(flat(data)),
+        emphasis: false,
+      });
       // The project keeps its emphasis
       expect(Project.instance.getClipById('plain')?.haptic).toEqual(haptic);
     });
@@ -466,6 +501,7 @@ describe('Websocket Server, phones', () => {
         'get_audio',
         'get_ahap',
         'get_android',
+        'get_android_pwle',
       ]) {
         phone.socket.emit(event, args);
       }

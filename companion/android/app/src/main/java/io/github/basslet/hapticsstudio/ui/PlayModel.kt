@@ -158,6 +158,7 @@ class PlayModel(
   var hasHaptics by mutableStateOf(player.hasHaptics)
     internal set
 
+  /** Whether the phone plays envelopes, which have a frequency. */
   var hasFrequency by mutableStateOf(player.hasFrequency)
     internal set
 

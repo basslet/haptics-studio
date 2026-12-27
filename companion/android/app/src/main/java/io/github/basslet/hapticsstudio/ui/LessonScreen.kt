@@ -180,7 +180,7 @@ private fun LessonButton(model: PlayModel, clip: RenderedClip, diameter: Dp, tag
       model, Trigger.LESSON, diameter, tag, clipLine(clip), caption = clip.name, clipId = clip.id)
 }
 
-/** What the phone cannot show of a step, from what the motor reports. */
+/** What the phone cannot show of a step. */
 @Composable
 private fun Notes(model: PlayModel, step: Lesson.Step) {
   val apart = Modifier.padding(top = 12.dp)
@@ -192,7 +192,7 @@ private fun Notes(model: PlayModel, step: Lesson.Step) {
         Icons.Outlined.MobileOff,
         apart,
         limit = true)
-  } else if (!model.hasFrequency) {
+  } else if (!model.playsFrequency(step)) {
     step.noFrequency?.let { NoteLine(stringResource(it), Icons.Outlined.GraphicEq, apart, limit = true) }
   }
 }

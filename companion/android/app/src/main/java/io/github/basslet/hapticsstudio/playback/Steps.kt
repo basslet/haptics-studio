@@ -13,6 +13,7 @@ import io.github.basslet.hapticsstudio.units.Constants
 /**
  * The most steps given to the system in one call. A step takes about 92 bytes of the roughly 1 MB
  * a call may carry, and the system drops a larger one without an error, so this stays under half.
+ * A point of an envelope counts as a step: it takes about 145 bytes, and that many still arrive.
  */
 internal const val MAX_STEPS = 5000
 

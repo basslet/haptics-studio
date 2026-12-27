@@ -27,7 +27,7 @@ internal fun PlayModel.launch(extras: Bundle) {
   if (extras.getBoolean("uiTest")) {
     hasHaptics = !extras.getBoolean("noHaptics")
     forcedVolumeZero = extras.getBoolean("volumeOff")
-    // As the mockups have it; a phone of this build plays no frequency.
+    // As the mockups have it, whatever the emulator plays.
     hasFrequency = !extras.getBoolean("noFrequency")
     if (extras.getBoolean("madeUpPhone")) madeUpReport = madeUpPhone
   }

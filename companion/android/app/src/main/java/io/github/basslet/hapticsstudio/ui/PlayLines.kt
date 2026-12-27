@@ -50,6 +50,7 @@ fun PlayModel.lengthLine(
     counting: Boolean = true,
     ageAtMs: Long? = null,
     spoken: Boolean = false,
+    withoutEmphasis: Boolean = false,
 ): String {
   val lengthMs = shownClip(Trigger.PLAY)?.shape?.lengthMs ?: 0
   val counts = counting && mode != Mode.SCROLL && playing == Trigger.PLAY
@@ -60,6 +61,7 @@ fun PlayModel.lengthLine(
   var line = why?.let(words::string) ?: Length.of(lengthMs, elapsed).text(words)
   val isPlayable = why == null && lengthMs > 0
   if (isPlayable) {
+    if (withoutEmphasis) line = words.string(R.string.length_without_emphasis, line)
     if (!hasSound) line = words.string(R.string.length_no_sound, line)
     else if (forcedVolumeZero ?: volumeZero) line = words.string(R.string.length_volume_off, line)
     if (desk.states[clip?.id] == ClipLoading.FAILED) {

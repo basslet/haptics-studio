@@ -54,7 +54,9 @@ class PictureTest {
         Ui.activate("method.ONOFF")
         Ui.node("reset")
       }
-      picture("Simpler-Android", "clip" to "rowing", "phone" to "OLD", open = sheet("simpler"))
+      picture(
+          "Simpler-Android", "clip" to "rowing", "phone" to "OLD",
+          open = sheet("simpler"))
     }
   }
 

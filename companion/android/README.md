@@ -125,6 +125,7 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
 | `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
+| `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
 | `desktop/*` | The connection to the desktop: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the one `Desktop`, whose state is one `ConnectionState`; it remembers the paired computer by its name and address. |
 | `model/Models.kt` | Data models for the project, clips, and waveform. |
@@ -140,6 +141,33 @@ Discovery relies on receiving UDP broadcasts on the local network, which require
 Because the desktop connection is an unencrypted Socket.IO connection (`ws://<ip>:9999`) on the
 local network, the app allows cleartext traffic in
 `res/xml/network_security_config.xml`.
+
+## Envelopes
+
+On Android 16 (API 36) a phone whose vibrator takes envelope effects
+(`Vibrator.areEnvelopeEffectsSupported()`) plays a clip as an envelope: strength and frequency along
+straight lines, built with `VibrationEffect.BasicEnvelopeBuilder` and repeated in Loop with
+`VibrationEffect.createRepeatingEffect`. An envelope has no emphasis, so Play says "without emphasis"
+beside the length of a clip that has some.
+
+The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
+phone, and never waits for the reply: the clip can be played as a waveform before it is there.
+
+`playback/Envelope.kt` fits the control points to the shortest and longest duration of a point that
+the phone reports in `VibratorEnvelopeEffectInfo`. A jump takes the shortest duration, which the next
+points give back, longer points are split, and the envelope ends at zero at the clip's length. No
+point is dropped or merged. A clip plays as its waveform when another point of it is closer than the
+shortest duration, when it needs more points than one call to the system takes (`MAX_STEPS`), or when
+it never reaches 2 % strength. Neither the number of points nor the length the phone reports limits an
+envelope: Android's documentation of the envelope builders says "If a pattern exceeds the maximum
+number of allowed control points, the framework will automatically break down the effect to ensure it
+plays correctly." A coarser clip for phones with a longer shortest duration is work for the SDK, not
+for the app. A lesson, the test tap and the first screen play a clip with emphasis as its waveform
+and a clip without emphasis as its envelope; a step about frequency says so where one of its clips
+plays without.
+
+A debug build with `uiTest` shows the screens of a phone with envelopes, and with `noFrequency` those of
+one without.
 
 ## Signing and Developer Verification
 

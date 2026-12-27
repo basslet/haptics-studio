@@ -8,12 +8,15 @@
 package io.github.basslet.hapticsstudio.ui
 
 import io.github.basslet.hapticsstudio.playback.clip
+import io.github.basslet.hapticsstudio.playback.pwle
 import io.github.basslet.hapticsstudio.units.Emphasis
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.Shape
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -205,5 +208,77 @@ class StageTest {
     table.rig.take()
     table.press()
     assertEquals(listOf("motor play two"), motorCalls())
+  }
+
+  /** The library's clips with an envelope, on a phone that plays it, with or without emphasis. */
+  private fun withEnvelopes(vararg plain: String) {
+    table.rig.hasFrequency = true
+    model.hasFrequency = true
+    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 1f, 1500), Triple(0f, 1f, 0))
+    model.library =
+        model.library.map {
+          val emphasis = if (it.id in plain) emptyList() else listOf(Emphasis(0.0, 1.0, 1.0))
+          it.copy(shape = it.shape.copy(emphasis = emphasis), envelope = envelope)
+        }
+  }
+
+  /** The envelope the motor was last given with the clip [id]. */
+  private fun envelopeOf(id: String) =
+      table.rig.prepared
+          .filter { it.startsWith("motor ") }
+          .zip(table.rig.envelopes)
+          .last { it.first == "motor $id" }
+          .second
+
+  /** An envelope carries no emphasis, so what has some is played as designed only as a waveform. */
+  @Test
+  fun aLessonPlaysEmphasisAsAWaveformAndTheRestAsAnEnvelope() {
+    withEnvelopes("strong")
+    model.pick(Phone.BUDGET)
+    startStep()
+    assertNotNull(envelopeOf("strong"))
+    assertNull(envelopeOf("subtle"))
+  }
+
+  @Test
+  fun theTestTapPlaysEmphasisAsAWaveformAndTheRestAsAnEnvelope() {
+    for (plain in listOf(false, true)) {
+      withEnvelopes(*if (plain) arrayOf("three_clicks") else emptyArray())
+      model.tab = Tab.SETTINGS
+      model.settingsPath = listOf(SettingsRoute.Phone)
+      assertEquals("plain $plain", plain, envelopeOf("three_clicks") != null)
+      model.settingsPath = emptyList()
+    }
+  }
+
+  @Test
+  fun theFirstScreenPlaysEmphasisAsAWaveformAndTheRestAsAnEnvelope() {
+    for (plain in listOf(false, true)) {
+      withEnvelopes(*if (plain) arrayOf("rowing") else emptyArray())
+      model.isAtStart = true
+      assertEquals("plain $plain", plain, envelopeOf("rowing") != null)
+      model.isAtStart = false
+    }
+  }
+
+  @Test
+  fun aStepHasItsFrequencyOnlyWhereAllItPlaysAreEnvelopes() {
+    val frequency = Lesson.BASICS.steps[3]
+    model.library += listOf("low", "high").map { model.library.first().copy(id = it, name = it) }
+    withEnvelopes("low", "high")
+    model.tab = Tab.LEARN
+    model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 3))
+    assertTrue(model.playsFrequency(frequency))
+    model.learnPath = emptyList()
+    withEnvelopes("low")
+    model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 3))
+    assertFalse("high has emphasis", model.playsFrequency(frequency))
+  }
+
+  @Test
+  fun aPhoneThatPlaysNoFrequencyHasNoneOnAnyStep() {
+    model.hasFrequency = false
+    startStep()
+    assertFalse(model.playsFrequency(Lesson.BASICS.steps[1]))
   }
 }
