@@ -181,19 +181,21 @@ Two native apps, Swift and Kotlin, grown out of the sample apps that were there 
 
 ## Measured on Real Phones
 
-Empty until the test round ([#108](https://github.com/basslet/haptics-studio/issues/108)). The questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100); what the answers can change are constants, or the motor and the sound behind their interface.
+From the two test rounds ([#108](https://github.com/basslet/haptics-studio/issues/108)); the questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100). A question without a date was not answered yet. How it was measured, and what it means for other apps, is in [What Phones Do with Fast Haptics and Sound](phone-haptics-findings.md).
 
 | Date | Phone, system version | Question | Result | Changed |
 | :--- | :--- | :--- | :--- | :--- |
-| | | Hits 50 and 100 ms apart: are they separate? The app goes no faster than 50 ms; 20 and 30 ms need a changed constant | | |
-| | | How fast does a thumb turn the ring? | | |
-| | | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | | |
-| | | Loop, also with a clip of 50 ms: a stumble at the repeat? | | |
+| 2026-12-27 | iPhone 15 | Hits 50 and 100 ms apart: are they separate? The app goes no faster than 50 ms; 20 and 30 ms need a changed constant | Yes at both, once the sound comes in blocks of 5 ms; 20 and 30 ms were not tried | Blocks of 5 ms (#150) |
+| 2026-12-27 | Pixel 10, Android 16 | the same | As envelopes yes, down to 50 ms. As waveforms soft or lost from 150 ms on | Hits of a waveform are at least 80 ms apart and shorter (#149) |
+| 2026-12-27 | Pixel 9, Android 17 | the same | It takes one waveform every 80 ms, and falls behind its sound at that rate | At least 90 ms (#182) |
+| 2026-12-27 | Pixel 10, Android 16 | How fast does a thumb turn the ring? | Up to a hit every 43 to 86 ms, so 50 ms is reached | |
+| 2026-12-27 | all three | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | Cut short works. An attack that comes later than the next hit is lost, as in Switch and Gear | |
+| 2026-12-27 | Pixel 10, Android 16; Pixel 9, Android 17 | Loop, also with a clip of 50 ms: a stumble at the repeat? | None with Rowing, for 23 s on the Pixel 10; no hum in Rowing and Switch on the Pixel 9. A clip of 50 ms was not tried | |
 | | | Delay from touch to vibration | | |
-| | | Which values of This phone stay "Unknown"? | | |
-| | | Do sound and haptics stay together, also over Bluetooth? | | |
+| 2026-12-27 | Pixel 10, Android 16 | Which values of This phone stay "Unknown"? | None was reported. The shortest point is 20 ms, not 1 ms | It counts as a recommendation (#148) |
+| 2026-12-27 | all three | Do sound and haptics stay together, also over Bluetooth? | Yes on the speaker, but on both Pixels the first press after a clip was opened is slightly off. Bluetooth was not tried | |
 | | | Does the first screen notice the volume leaving zero? | | |
-| | | iPhone: does a typed address connect, and what does the app see when the local network is refused? | | |
+| 2026-12-27 | iPhone 15 | iPhone: does a typed address connect, and what does the app see when the local network is refused? | It connects; a refusal was not tried | |
 | | | Silent mode, Low Power Mode or Battery Saver, system haptics off: what still plays? | | |
 
 One question of #100 does not arise in the app: whether a hit is lost while a loop plays. Every start ends the play before it.
