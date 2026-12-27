@@ -209,6 +209,7 @@ describe('MenuBuilder', () => {
         .calls[0][0] as MockMenuItemOptions[];
       // On Windows, first menu should be File with about items merged
       expect(template[0].id).toBe('file');
+      expect(template[0].submenu?.map(item => item.id)).toContain('updater');
     });
 
     it('includes dev tools menu when in development mode', () => {
