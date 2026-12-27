@@ -8,7 +8,7 @@
 // Shape and Ring. The rules are worked out by hand on small clips; the cases
 // over sample clips come from units.js.
 
-const {shape, ring} = require('./units');
+const {shape, ring, strokesOf} = require('./units');
 
 // Input in the clip's own format: times in seconds.
 const point = (time, amplitude, emphasis) =>
@@ -80,8 +80,9 @@ const flat = (lengthMs, height = 0.5, frequency = 0.6, emphasis = []) =>
   out(lengthMs, [[0, height], [lengthMs, height]], frequency === null ? [] : [[0, frequency], [lengthMs, frequency]], emphasis);
 const dark = [0.5, 3, false];
 const lit = [0.5, 3, true];
-const drawn = (name, input, mode, elapsedMs, bars, dots = []) => ({
-  case: name, shape: input, mode, elapsedMs, bars: runs(...bars), dots,
+// `strokes` follows from the bars, except where a case is about the strokes themselves.
+const drawn = (name, input, mode, elapsedMs, bars, dots = [], strokes = strokesOf(runs(...bars))) => ({
+  case: name, shape: input, mode, elapsedMs, bars: runs(...bars), dots, strokes,
 });
 
 // steps of 200 ms through the six colours
@@ -113,6 +114,7 @@ const ringBars = [
     elapsedMs: null,
     bars: Array.from({length: 72}, (_, i) => [(i + 1) / 72, 3, false]),
     dots: [],
+    strokes: strokesOf(Array.from({length: 72}, (_, i) => [(i + 1) / 72, 3, false])),
   },
   drawn('the hue is the frequency at the centre of the bar, 0 to 5',
     out(1200, [[0, 0.5], [1200, 0.5]], colours), 'oneshot', null,
@@ -124,6 +126,19 @@ const ringBars = [
     'oneshot', null, [[72, dark]], [[2, 0.9], [3, 0.7], [6, 0.1], [71, 0.5]]),
   drawn('an emphasis at the end of a short clip sits on its last bar', flat(500, 0.5, 0.6, [[500, 1, 0]]),
     'oneshot', null, [[36, dark], [36, null]], [[35, 1]]),
+];
+
+// A clip of 72 ms in Loop has a bar for each ms, which includes the values at both its ends.
+const step = out(72, [[0, 0], [2, 0], [2, 0.5], [3, 0.5], [3, 0], [72, 0]], [[0, 0.05], [1, 0.05], [1, 0.9], [72, 0.9]]);
+const silentBars = [
+  drawn('a silent first bar gives a stroke of two neither its height nor its hue', step, 'loop', null,
+    [[1, [0, 0, false]], [3, [0.5, 5, false]], [68, [0, 5, false]]], [],
+    {1: runs([1, null], [3, [0.5, 5]], [68, null]), 2: runs([2, [0.5, 5]], [34, null])}),
+  drawn('0.0002 is silent', flat(50, 0.0002), 'oneshot', null, [[4, [0.0002, 3, false]], [68, null]], [],
+    {1: runs([72, null]), 2: runs([36, null])}),
+  // 1/255 has no end as a decimal; this is it as the case files round it.
+  drawn('1/255 is not silent', flat(50, 1 / 255), 'oneshot', null, [[4, [1 / 255, 3, false]], [68, null]], [],
+    {1: runs([4, [1 / 255, 3]], [68, null]), 2: runs([2, [1 / 255, 3]], [34, null])}),
 ];
 
 const ringLit = [
@@ -169,6 +184,6 @@ module.exports = (read) => {
   const real = sampled(read);
   return {
     Shape: [...shapeRules, ...impossible, ...real.Shape],
-    Ring: [...ringLengths, ...ringBars, ...ringLit, ...real.Ring],
+    Ring: [...ringLengths, ...ringBars, ...silentBars, ...ringLit, ...real.Ring],
   };
 };
