@@ -11,7 +11,7 @@ The iOS app of Haptics Studio, built as [the design](../../docs/design/mobile-ap
 
 On the first start, one screen lets you feel a clip, then offers the computer or the demos. Connect on Play explains what the phone is about to ask, looks for computers or takes a typed address (the computer is then called by its name, if the desktop says it, else by the address), and asks once for the four digits the computer shows. The computer's name on Play, and Settings, open the connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next start, unless you disconnected it. A paired computer that does not answer is tried again.
 
-This project is intended as **sample code** demonstrating how to build a companion app for Haptics Studio.
+It is also sample code for a companion app of your own: `Desktop/` holds the connection to Haptics Studio.
 
 ## Requirements
 

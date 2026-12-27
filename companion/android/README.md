@@ -19,8 +19,8 @@ for the four digits the computer shows. The computer's name on Play, and Setting
 connection: its state, the last change, and Disconnect. A paired phone connects by itself at the next
 start, unless you disconnected it.
 
-This project is intended as **sample code** demonstrating how to build a companion app for Haptics
-Studio. It is written in native Kotlin with Jetpack Compose.
+It is also sample code for a companion app of your own: `desktop/` holds the connection to Haptics
+Studio. The app is written in Kotlin with Jetpack Compose.
 
 ## Requirements
 
@@ -139,7 +139,7 @@ Discovery relies on receiving UDP broadcasts on the local network, which require
 `WifiManager.MulticastLock` while listening.
 
 Because the desktop connection is an unencrypted Socket.IO connection (`ws://<ip>:9999`) on the
-local network, the sample enables cleartext traffic via
+local network, the app allows cleartext traffic in
 `res/xml/network_security_config.xml`.
 
 ## Envelopes
@@ -186,23 +186,6 @@ registered yet.
 
 ## Protocol
 
-The companion talks to the desktop over Socket.IO (v3-compatible) on `ws://<ip>:9999`, path `/ws`:
-
-The table shows what this app uses; the full description is in [`companion/README.md`](../README.md).
-
-| Event | Direction | Payload |
-| --- | --- | --- |
-| discovery broadcast | desktop → app (UDP :9998) | `{hostname, port}` |
-| connect query | app → desktop | `deviceId, name, model, version` |
-| `auth_required` | desktop → app | (none) → show code entry |
-| `auth_request` | app → desktop | `{authCode}` |
-| `auth_request` | desktop → app | `{status: "ok" \| "error"}` |
-| `auth_granted` | desktop → app | (none) |
-| `current_project` | app → desktop | (none) |
-| `current_project` | desktop → app | `Project` JSON |
-| `get_audio` | app → desktop | `{clipId, binary: true}` |
-| `get_audio_binary` | desktop → app | `{clipId, audio: byte[]}` |
-| `get_android` | app → desktop | `{clipId}` |
-| `get_android` | desktop → app | `{clipId, data: {amplitudes:int[], timings:int[]}}` |
-| `get_android_pwle` | app → desktop | `{clipId}` |
-| `get_android_pwle` | desktop → app | `{clipId, data: {control_points: {amplitude, frequency, duration_ms}[], transients}}`; `data` is `null` for a clip without haptics, and the app ignores `transients` |
+The app talks to the desktop over Socket.IO on `ws://<ip>:9999`, path `/ws`, and connects with
+`protocol=2`. [`companion/README.md`](../README.md#communication-protocol) describes every message;
+`desktop/Messages.kt` reads those that arrive, `desktop/Fetcher.kt` asks for the clips.

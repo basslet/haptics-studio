@@ -64,12 +64,12 @@ Rendered .wav output is shaped by actuator characteristic files (`.acf`) in `mai
 
 ## Companion Apps
 
-Companion apps play your clips on a real device while you edit them on the desktop. Both must be on the same network or, for Meta Quest, connected by USB.
+Companion apps play your clips on a real device while you edit them on the desktop. Both must be on the same network or, for Meta Quest, connected by USB. The phone apps also have demos and lessons that need no desktop.
 
 | Device     | App                                                                                  |
 | :--------: | :----------------------------------------------------------------------------------: |
 | Meta Quest | [Download from Meta](https://www.meta.com/experiences/6759764157450104/)              |
-| iOS        | [Sample code](../../companion/ios), built with Xcode                           |
-| Android    | [Sample code](../../companion/android), built with Android Studio              |
+| iPhone     | [Source](../../companion/ios), built with Xcode                                |
+| Android    | [Source](../../companion/android), built with Android Studio or Gradle         |
 
 The iOS and Android apps have no store release, so using them today means building them yourself. How the apps talk to the desktop is in [`companion/`](../../companion).

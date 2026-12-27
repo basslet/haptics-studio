@@ -8,7 +8,7 @@ Ready-to-install releases are a stream (#57). Milestone A is done: the release w
 
 Meta's changes through 2026-11-25 are in (#94): the Quest dialog fix and the "Android PWLE" export behind the `pwle` flag. The Android app plays such envelopes on phones that take them (#125). The pinned Haptics SDK misaligns MP3 and Ogg Vorbis imports (debt row).
 
-The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop. The direction (#98) and the mockups (#99) are approved: the clip drawn as a ring around the play button. The build follows `docs/design/mobile-app-plan.md`. The design note is `docs/design/mobile-app.md`.
+The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop: the clip drawn as a ring around the play button. Both apps are built on `integration/mobile-app`, as `docs/design/mobile-app.md` and `docs/design/mobile-app-plan.md` say. Next is the test round on real phones (#108, with the measurements of #100), then the final review of the whole branch, then one pull request into `main`.
 
 ## Open Now That the Repository Is Public
 
@@ -19,3 +19,4 @@ The mobile app stream (#97) turns the iOS and Android sample apps into one desig
 
 - #10: a confirmation the Studio guide waits on.
 - #11: the name of the maintainer collective.
+- #108: the test round of the mobile app on real phones. The builds and the checklist are on the card.
