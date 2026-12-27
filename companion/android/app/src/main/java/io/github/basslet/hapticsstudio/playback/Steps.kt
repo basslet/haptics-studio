@@ -41,7 +41,7 @@ private const val SILENT = 1
 
 /**
  * Silence as 0, the only strength that turns the motor off. A silence shorter than
- * [Constants.motorOffFromMs] stays at [SILENT], because the motor would not come to rest in it.
+ * [Constants.motorOffFromMs] stays at [SILENT].
  */
 // shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join them
 // if a hum between two turns is ever felt.
