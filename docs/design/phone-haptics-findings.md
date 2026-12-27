@@ -50,7 +50,7 @@ With that one line in the normal app and nothing else changed, turning the ring 
 
 **What follows:**
 
-- One line fixes it. A player that never stops is not needed, and with 21 ms blocks it does not help enough.
+- One line fixes it. A player that never stops is not needed. With 21 ms blocks it brings the lost hits back, but not evenly.
 - 64 ms looks perfect with the player that never stops only because it is three blocks long.
 - An exact time needs more lead than one block. With one block and 5 ms, hits came too late and lost their attack.
 - `.interrupts` without a time fades the old sound out for about one block before the next one starts. With a time, the change is exact to the sample. Seen in `AVAudioEngine`'s offline rendering on macOS.
@@ -117,7 +117,7 @@ The Haptics SDK writes silence as 1 of 255. On a Pixel 9 the motor hums at 1. Wi
 - With 0 in every silence of 15 ms or more, the second click of a clip with a 20 ms silence was "really weak".
 - With 0 only in silences of 80 ms or more, both clicks were strong and nothing hummed after them.
 
-So 80 ms, about the time the motor needs to be ready again, is the limit between the two. It is confirmed on the Pixel 9.
+So 80 ms, about the time the motor needs to be ready again (77 ms at most in these runs), is the limit between the two. On the Pixel 9 it was right for a clip with 20 ms of silence. No clip had a silence between 20 and 270 ms before a hit, so the limit itself is worked out, not felt.
 
 ## What Was Suspected and Is Not So
 
