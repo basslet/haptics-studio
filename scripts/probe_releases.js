@@ -75,7 +75,8 @@ async function github() {
     unknown.status,
   );
   const latest = await get('basslet/haptics-studio/releases/latest');
-  const leftOut = latest.status === 404 || !(await latest.json()).prerelease;
+  const leftOut =
+    latest.status === 404 || (await latest.json()).prerelease === false;
   check('"latest release" leaves pre-releases out', leftOut, latest.status);
   const nameless = await new Promise((done, reject) =>
     https
@@ -164,6 +165,11 @@ async function electronFetch() {
   const offline = await outcome(net.fetch(local, {headers}));
   check('no connection: rejects', /ERR_/.test(offline), offline);
 }
+
+setTimeout(() => {
+  console.error('FAIL no end after a minute');
+  app.exit(1);
+}, 60000);
 
 app
   .whenReady()

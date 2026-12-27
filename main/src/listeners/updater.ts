@@ -13,7 +13,9 @@ import MainApplication from '../application';
 
 function downloadUpdate() {
   createIPCHandler<void>(IpcInvokeChannel.DownloadUpdate, () => {
-    void autoUpdater.downloadUpdate();
+    autoUpdater
+      .downloadUpdate()
+      .catch(() => MainApplication.instance.sendToUI('update_error'));
   });
 }
 

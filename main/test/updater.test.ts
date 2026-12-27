@@ -51,6 +51,7 @@ describe('newerRelease', () => {
   it('counts a full release as newer than its pre-releases', () => {
     const releases = [release('v2.5.0-beta.10'), release('v2.5.0')];
     expect(newerRelease(releases, '2.5.0-beta.9')?.tag_name).toBe('v2.5.0');
+    expect(newerRelease([releases[0]], '2.5.0-beta.9')).toBe(releases[0]);
   });
 
   it('hides a pre-release from a full release by its mark or its version', () => {
@@ -99,18 +100,16 @@ describe('Check for Updates', () => {
   });
 
   it.each([
-    ['on the window', false, 2],
-    ['on its own when the window is gone', true, 1],
-  ])('shows the message %s', async (_name, destroyed, args) => {
-    const window = {isDestroyed: () => destroyed} as BrowserWindow;
+    ['on the window', {} as BrowserWindow],
+    ['on its own when there is no window', undefined],
+  ])('shows the message %s', async (_name, window) => {
     jest
       .spyOn(MainApplication.instance, 'getMainWindow')
       .mockReturnValue(window);
     answer([]);
     await checkForUpdates();
     const [call] = (dialog.showMessageBox as jest.Mock).mock.calls;
-    expect(call).toHaveLength(args);
-    expect(call[0] === window).toBe(!destroyed);
+    expect(call.slice(0, -1)).toEqual(window ? [window] : []);
   });
 
   it('says that this is the latest version', async () => {

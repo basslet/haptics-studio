@@ -13,6 +13,7 @@ import Logger from './common/logger';
 import {getAppVersion} from './common/utils';
 
 // scripts/probe_releases.js asks GitHub and Electron for what this file relies on.
+// shortcut: reads the first 100 releases, follow GitHub's pages before there are more.
 const RELEASES =
   'https://api.github.com/repos/basslet/haptics-studio/releases?per_page=100';
 const RELEASE_PAGE = 'https://github.com/basslet/haptics-studio/releases/tag/';
@@ -72,7 +73,7 @@ function updateMenuItem(label: string, enabled: boolean): void {
 /** Without a window to belong to, the message would stop the whole main process on macOS. */
 async function showMessage(options: MessageBoxOptions): Promise<number> {
   const window = MainApplication.instance.getMainWindow();
-  const {response} = await (window && !window.isDestroyed()
+  const {response} = await (window
     ? dialog.showMessageBox(window, options)
     : dialog.showMessageBox(options));
   return response;
