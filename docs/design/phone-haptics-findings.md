@@ -68,8 +68,9 @@ With that one line in the normal app and nothing else changed, turning the ring 
 
 | After this | the motor is busy for |
 | :--- | ---: |
-| a waveform (Pixel 9 and Pixel 10) | about 65 ms (62 to 77) |
-| an envelope at exact strength (Pixel 10) | about 20 ms |
+| a waveform that is cut off (Pixel 9 and Pixel 10) | about 65 ms: 63 to 70 in the middle of most runs, single values from 33 to 77 |
+| a waveform that ended by itself (Pixel 9, 30 ms long) | about 80 to 95 ms after its last step |
+| an envelope at exact strength that is cut off (Pixel 10) | about 20 ms: 14 to 31 |
 
 A waveform sent in that time starts on time in the system's record. Its steps are not moved back, so the first ones pass while the motor does not run. A click has its force in the first 40 ms, so the click is lost:
 
@@ -153,8 +154,8 @@ The Haptics SDK can render haptics as a stream of samples, as headsets take it. 
 
 ## How to Measure
 
-- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Two small [test apps](https://github.com/basslet/haptics-studio/tree/main/tools/phone-haptics-test), for iPhone and Android, do it, with scripts that read their logs and instructions for a developer or a coding agent.
-- **Android:** `adb shell dumpsys vibrator_manager` lists the latest vibrations with the strengths that were played; `adb logcat` has the times of the motor's start and end.
+- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Two small [test apps](https://github.com/basslet/haptics-studio/tree/main/tools/phone-haptics-test), for iPhone and Android, do it, with scripts that read their logs and instructions for a developer or a coding agent. The numbers here were measured with their forerunners, inside the companion apps.
+- **Android:** `adb shell dumpsys vibrator_manager` lists the latest vibrations with the strengths that were played; `adb logcat` has the times of the motor's start and end, and on a Pixel a line of its driver when the motor is free again.
 - **iPhone, sound:** record the main mixer to a file and count the time between the hits in it.
 - **iPhone, haptics:** only the hand tells. The system reports no played haptics.
 - **Read the log before believing an answer.** More than once another clip or way had been played than was asked for.
