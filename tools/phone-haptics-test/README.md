@@ -230,9 +230,9 @@ read in its Android 15 source; another phone may write none.
   touch feedback, so the touch setting can silence it.
 - `WaveformEnvelopeBuilder` takes a share of what the motor can do at that frequency. One Pixel 10
   reports 1.49 g near 130 Hz and 0.085 g at 51 Hz: full strength there is barely felt.
-- The Pixel 10 refuses the highest frequency it reports, 163.62167 Hz, and an envelope with a point
+- With Android 16 the Pixel 10 refuses the highest frequency it reports, 163.62167 Hz, and an envelope with a point
   there stays silent as a whole. That is sharpness 1 in this app, for both envelope ways, so that the
-  case can be tried; 0.5 plays.
+  case can be tried; 0.5 plays. Android 17 fixed it.
 - A phone without amplitude control plays every strength but 0 at full. The app then sends full or
   nothing, and the Android sound stays as designed.
 - The system may give another block of sound than the one asked for. Read it in the log.
