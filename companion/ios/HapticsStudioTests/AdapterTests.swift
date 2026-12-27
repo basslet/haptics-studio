@@ -278,8 +278,10 @@ private func wav(seconds: Double, value: Float = 0.5) throws -> URL {
   }
 
   @Test func afterAResetASoundPlaysOnAFreshEngine() throws {
+    try AVAudioSession.sharedInstance().setPreferredIOBufferDuration(0.02)
     let speaker = Speaker()
     let voice = try #require(speaker.sound.prepare(try wav(seconds: 0.3), trimAt: nil))
+    #expect(AVAudioSession.sharedInstance().preferredIOBufferDuration == 0.005)
     var cuts = 0
     speaker.sound.onInterrupted = { cuts += 1 }
     let old = speaker.engine
