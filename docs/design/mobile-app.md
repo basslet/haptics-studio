@@ -7,7 +7,7 @@
 
 # Mobile App Design
 
-**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). Both apps are built; the test round on real phones ([#108](https://github.com/basslet/haptics-studio/issues/108)) comes next. How they are built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
+**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). Both apps are built; two test rounds on real phones are done, and what they left open is on [#108](https://github.com/basslet/haptics-studio/issues/108). How they are built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
 **Mood board:** https://claude.ai/artifact/TScy6SHZaovHRCUccVqdji (private until a maintainer shares it)
 **Mockups:** every screen and state as a picture in [`mobile-mockups/`](mobile-mockups); clickable at https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
 
@@ -43,7 +43,7 @@ Leaving Play stops the clip, and coming back does not resume it (decided 2026-12
 
 In Scroll there is no play button. White marks what to touch, so the white moves from the middle to a grip on the ring, and the middle becomes a readout. Until the first turn it says "Drag the ring around", with arrows on both sides of the grip.
 
-The ring has 12 steps a turn, so about 10 turns a minute give 2 hits a second and 100 turns a minute give 20, or 500 to 50 ms from one hit to the next. Turning faster than that does not fire faster: hits stay at least 50 ms apart. On an Android phone a clip that plays as a waveform keeps at least 90 ms, a limit it reaches at about 55 turns a minute. Each hit cuts off the one before it. Whether a thumb reaches the fast end is not tested. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows one example motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). Google counts the silence between two hits and the ring counts from start to start, so only very short clips keep a gap at the fast end. [#100](https://github.com/basslet/haptics-studio/issues/100) measures this on real phones and may change the limit and the cutting off.
+The ring has 12 steps a turn, so about 10 turns a minute give 2 hits a second and 100 turns a minute give 20, or 500 to 50 ms from one hit to the next. Turning faster than that does not fire faster: hits stay at least 50 ms apart. On an Android phone a clip that plays as a waveform keeps at least 90 ms, a limit it reaches at about 55 turns a minute. Each hit cuts off the one before it. A thumb reaches the fast end: on a Pixel 10, the system's record has 20 hits in a row, asked for 49 to 128 ms apart, 9 of the 19 gaps at 49 to 51 ms. A range of 1 to 50 ms was the starting idea. It does not give separate hits: Google calls a gap of 5 to 10 ms undetectable, advises 50 ms or more, and shows one example motor that still rings 50 ms after it is switched off ([effects](https://developer.android.com/develop/ui/views/haptics/custom-haptic-effects), [actuators](https://developer.android.com/develop/ui/views/haptics/actuators), read 2026-12-25). Google counts the silence between two hits and the ring counts from start to start, so only very short clips keep a gap at the fast end. What was measured is in [the table below](#measured-on-real-phones).
 
 ### Very short and very long clips
 
@@ -144,7 +144,7 @@ A was picked, because the phone is used while the eyes are on the desktop.
 
 ## What the Platforms Require
 
-Read on 2026-12-25 from Apple's and Google's documentation. Nothing here has been tried on a phone or in a store review.
+Read on 2026-12-25 from Apple's and Google's documentation. What was tried on a phone is in [the table below](#measured-on-real-phones); nothing has been through a store review.
 
 | Requirement | What it means for the design |
 | :--- | :--- |
@@ -181,19 +181,21 @@ Two native apps, Swift and Kotlin, grown out of the sample apps that were there 
 
 ## Measured on Real Phones
 
-Empty until the test round ([#108](https://github.com/basslet/haptics-studio/issues/108)). The questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100); what the answers can change are constants, or the motor and the sound behind their interface.
+From the two test rounds ([#108](https://github.com/basslet/haptics-studio/issues/108)); the questions are those of [#100](https://github.com/basslet/haptics-studio/issues/100). A question without a date was not answered yet; where only a part was, the result says so. How it was measured, and what it means for other apps, is in [What Phones Do with Fast Haptics and Sound](phone-haptics-findings.md).
 
 | Date | Phone, system version | Question | Result | Changed |
 | :--- | :--- | :--- | :--- | :--- |
-| | | Hits 50 and 100 ms apart: are they separate? The app goes no faster than 50 ms; 20 and 30 ms need a changed constant | | |
-| | | How fast does a thumb turn the ring? | | |
-| | | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | | |
-| | | Loop, also with a clip of 50 ms: a stumble at the repeat? | | |
+| 2026-12-27 | iPhone 15 | Hits 50 and 100 ms apart: are they separate? The app goes no faster than 50 ms; 20 and 30 ms need a changed constant | Yes at both, once the sound comes in blocks of 5 ms; 20 and 30 ms were not tried | Blocks of 5 ms (#150) |
+| 2026-12-27 | Pixel 10, Android 16 | the same | As envelopes yes, down to 50 ms. As waveforms soft or lost at 150 ms and less | Hits of a waveform are kept apart and shortened (#149); the limit is in the next row |
+| 2026-12-27 | Pixel 9, Android 17 | the same | It takes one waveform every 80 ms, and falls behind its sound at that rate | At least 90 ms (#182) |
+| 2026-12-27 | Pixel 10, Android 16 | How fast does a thumb turn the ring? | 20 hits in a row were asked for 49 to 128 ms apart in the system's record, 9 of the 19 gaps at 49 to 51 ms, so 50 ms is reached | |
+| 2026-12-27 | all three | Scroll with a clip longer than the time between hits: cut short, or limit the rate? | Cut short works. An attack that comes later than the next hit is lost, as in Switch and Gear | |
+| 2026-12-27 | Pixel 10, Android 16; Pixel 9, Android 17 | Loop, also with a clip of 50 ms: a stumble at the repeat? | None with Rowing, for 23 s on the Pixel 10; no hum in Rowing and Switch on the Pixel 9. A clip of 50 ms was not tried | |
 | | | Delay from touch to vibration | | |
-| | | Which values of This phone stay "Unknown"? | | |
-| | | Do sound and haptics stay together, also over Bluetooth? | | |
+| | Pixel 10, Android 16 | Which values of This phone stay "Unknown"? | Not written down yet. Known from the system's record: the shortest point is reported as 20 ms | It counts as a recommendation (#148) |
+| 2026-12-27 | all three | Do sound and haptics stay together, also over Bluetooth? | They start together on the speaker, but on both Pixels the first press after a clip was opened is slightly off. They stayed together for 23 s of Loop on the Pixel 10; Loop was not checked for this on the other two. Bluetooth was not tried | |
 | | | Does the first screen notice the volume leaving zero? | | |
-| | | iPhone: does a typed address connect, and what does the app see when the local network is refused? | | |
+| 2026-12-27 | iPhone 15 | iPhone: does a typed address connect, and what does the app see when the local network is refused? | It connects; a refusal was not tried | |
 | | | Silent mode, Low Power Mode or Battery Saver, system haptics off: what still plays? | | |
 
 One question of #100 does not arise in the app: whether a hit is lost while a loop plays. Every start ends the play before it.

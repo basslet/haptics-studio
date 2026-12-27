@@ -8,7 +8,7 @@ Ready-to-install releases are a stream (#57). Milestone A is done: the release w
 
 Meta's changes through 2026-11-25 are in (#94): the Quest dialog fix and the "Android PWLE" export behind the `pwle` flag. The Android app plays such envelopes on phones that take them (#125). The pinned Haptics SDK misaligns MP3 and Ogg Vorbis imports (debt row).
 
-The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop: the clip drawn as a ring around the play button. Both apps are built on `integration/mobile-app`, as `docs/design/mobile-app.md` and `docs/design/mobile-app-plan.md` say. The first round on an iPhone 15, a Pixel 10 and a Pixel 9 is done; the results are on #108, and what the phones do with fast haptics and sound is in `docs/design/phone-haptics-findings.md`. The iPhone plays every fast hit, with haptics and sound together (#150, #151). An Android phone plays envelopes at the clip's own strength (#148) and, in a fast Scroll without envelopes, shortened hits (#149), at least 90 ms apart so that a Pixel 9 keeps up (#182). Fast turns were felt in the app on both Pixels; what is still open is on #108. The Haptics SDK turns an Android motor off in silences of 80 ms or more (#147). Next: the second round, the final review of the whole branch, and one pull request into `main`.
+The mobile app stream (#97) turns the iOS and Android sample apps into one designed app that also works without the desktop: the clip drawn as a ring around the play button. Both apps are built on `integration/mobile-app`, as `docs/design/mobile-app.md` and `docs/design/mobile-app-plan.md` say. Two rounds on an iPhone 15, a Pixel 10 and a Pixel 9 are done; the results are on #108, and what the phones do with fast haptics and sound is in `docs/design/phone-haptics-findings.md`. The iPhone plays every fast hit, with haptics and sound together (#150, #151). An Android phone plays envelopes at the clip's own strength (#148) and, in a fast Scroll without envelopes, shortened hits (#149), at least 90 ms apart so that a Pixel 9 keeps up (#182). Fast turns were felt in the app on both Pixels. The Haptics SDK turns an Android motor off in silences of 80 ms or more (#147). Next: the final review of the whole branch, and one pull request into `main`.
 
 ## Open Now That the Repository Is Public
 
@@ -19,4 +19,4 @@ The mobile app stream (#97) turns the iOS and Android sample apps into one desig
 
 - #10: a confirmation the Studio guide waits on.
 - #11: the name of the maintainer collective.
-- #108: the phones for the second test round of the mobile app. The checklist is on the card.
+- #108: the rows of the phone checklist that two test rounds left open; the results are on the card.

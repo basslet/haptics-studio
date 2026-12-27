@@ -7,7 +7,7 @@
 
 # What Phones Do with Fast Haptics and Sound
 
-Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written for anyone who plays designed haptics on phones. Each finding says how it was measured and how far it reaches: one iPhone 15, one Pixel 10 (Android 16) and one Pixel 9 (Android 17), one tester.
+Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written for anyone who plays designed haptics on phones. Each finding says how it was measured and how far it reaches: one iPhone 15, one Pixel 10 (Android 16, then Android 17 after an update) and one Pixel 9 (Android 17), one tester. Results on the Pixel 10 are from Android 16 unless they say otherwise.
 
 "Felt" is what the tester said. "Measured" comes from a log, a recording or the system's own record. "Likely" is a conclusion that nothing has tested yet.
 
@@ -16,8 +16,9 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | If you | then |
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
-| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
+| play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`, and know that a Pixel 10 with Android 16 stays silent for a whole envelope that has one point at the highest frequency it reports. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
 | repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
+| design a clip that will repeat fast | put its attack into the first 30 ms. Where each hit stops the one before, what comes later than the next hit is never felt. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
 | test any of this | read what the phone really played. The call returns on time also when nothing is felt. |
 
@@ -84,7 +85,9 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 **A hit that comes too early starts late and still lasts its full time.** Measured with hits of 30 ms, 80 ms apart: after the first hit the motor is free 25 to 34 ms into the next one, after the second 46 to 54 ms, and from the third on 62 to 69 ms (two runs). So the hits push each other back until each one lies wholly in the busy time, and yet all 20 were felt. Likely the motor then plays the strength that is due at that moment, or the last one, which is still strong in a hit of 30 ms and only the weak tail in a longer click.
 
-**What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this; it is worked out from the numbers above, and only the case of 30 ms has been felt.
+**What follows for a click of any length:** let each hit end about 95 ms before the next one starts, but not before its strong part of about 30 ms is over. The app does this. The 95 ms are worked out from the numbers above; the hits on record were all cut to the 30 ms. In the app, on a Pixel 10 that plays waveforms, slow and fast turns with a kick of 0.53 s "all work well": in the fast part, 19 hits came 80 to 115 ms apart, each cut to 30 ms at its full peak (measured with a limit of 80 ms; the app keeps 90).
+
+**A clip whose attack comes late cannot be scrolled fast, on any phone.** The next hit stops the one before, so only what comes before it is felt. The clip "Switch" has a first click half as strong at 10 ms and its strongest one at 90 ms: with hits every 80 ms the strong one never comes, and the tester felt it "cut". "Gear" is strongest at 490 ms. For a clip that is to be turned or repeated fast, put the attack into the first 30 ms. Of 123 sample clips of Haptics Studio with haptics, 39 reach half of their peak only after 80 ms or more (counted from the waveforms the SDK renders in steps of 10 ms, with emphasis and without trims).
 
 **The Pixel 9's own limit is one hit every 80 ms.** Asked for 64 or 50 ms, it played 17 and 14 to 15 of 20, still 80 ms apart.
 
@@ -101,7 +104,7 @@ A waveform sent in that time starts on time in the system's record. The motor it
 
 90 ms becomes 100 because the app sees the finger once per frame of the screen, 16.7 ms. So leave a phone some slack above the shortest time it can play, and try it with long turns and with several clips: Gear was late from the 5th hit, the footstep only from the 17th. Gear and Switch were not turned at 90 ms.
 
-**Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. The Pixel 9 has no envelopes.
+**Envelopes do not have the problem.** On the Pixel 10, envelopes at exact strength were felt at every rate down to 50 ms. In the app, turned by hand, 20 hits in a row came 43 to 130 ms apart, each sent whole and stopped by the next, and turning "slow to fast" was felt to "work well". With Android 17 the tester confirmed every hit. The Pixel 9 has no envelopes.
 
 **Not the cause, each tested alone:** the stop before each hit, and the 0 in silences.
 
@@ -134,11 +137,17 @@ A designed clip holds amplitudes. Sent to the first builder, its middle strength
 | 130 Hz | 1.49 g |
 | 164 Hz | 1.06 g |
 
-A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g; how low clips feel there is open.
+With Android 17 the same phone reports 1.76 g at 130 Hz, 0.82 g at 110 Hz and 0.11 g at 51 Hz, and it reaches 0.5 g from 94 to 163.5 Hz.
+
+A waveform always plays near the resonance. So a clip of low sharpness and full strength, sent at 51 Hz, comes out at about a seventeenth of its waveform (worked out, not felt). The clips the tester compared had their force at 115 to 140 Hz, where this does not show. The Haptics Studio app uses the range in which the motor reaches 0.5 g, about 95 to 164 Hz.
+
+**Felt, with Android 16:** 95 Hz and 163.5 Hz, just below the highest frequency the phone reports, are both felt well at full strength, but the difference between them is "minor". In a slow sweep, full strength was preferred over a strength corrected to be equal at every frequency, also over a wider range of 78 to 163.5 Hz.
+
+**With Android 16, the Pixel 10 refuses the highest frequency it reports; Android 17 fixed it.** With Android 16 (BD3A.251105.010.E1) that is 163.62167 Hz. An envelope with a point there stays silent as a whole, and the app is not told; the vibrator's log says "Invalid frequency 163.621674". 163.6216 Hz plays (four runs), and so does the lowest, 50 Hz (one run). `BasicEnvelopeBuilder` with a sharpness of 1 fails in the same way (one run). The cause is not known; a rounding error in the driver is likely. With Android 17 (CP3A.261005.005) the same phone reports 163.5 Hz, and that plays, with both builders (four runs and one). With Android 16, 18 of the 132 sample clips of Haptics Studio are silent (#179).
 
 **The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
-**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy (counted, not felt). Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
+**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy. A sword hit that loses 51 % "feels good" both ways, as an envelope and as a waveform with its emphasis; it is the only one compared so far. Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
 
 ## Android: Silence That Hums (#147)
 
@@ -148,7 +157,7 @@ In these tests the Haptics SDK wrote silence as 1 of 255. On a Pixel 9 the motor
 - With 0 in every silence of 15 ms or more, the second click of a clip with a 20 ms silence was "really weak".
 - With 0 only in silences of 80 ms or more, both clicks were strong and nothing hummed after them.
 
-So 80 ms, about the time the motor needs to be ready again (77 ms at most in these runs), is the limit between the two. On the Pixel 9 it was right for a clip with 20 ms of silence. No clip had a silence between 20 and 270 ms before a hit, so the limit itself is worked out, not felt. The Haptics SDK follows it: it writes 0 in silences of 80 ms or more, and 1 in shorter ones ([haptics-sdk#50](https://github.com/basslet/haptics-sdk/issues/50)).
+So 80 ms, about the time the motor needs to be ready again (77 ms at most in these runs), is the limit between the two. On the Pixel 9 it was right for a clip with 20 ms of silence. No clip had a silence between 20 and 270 ms before a hit, so the limit itself is worked out, not felt. The Haptics SDK follows it: it writes 0 in silences of 80 ms or more, and 1 in shorter ones ([haptics-sdk#50](https://github.com/basslet/haptics-sdk/issues/50)). With that, the hum was gone on the Pixel 9: in One-shot with Three clicks and Kick, in Loop with Rowing and Switch.
 
 ## What Was Suspected and Is Not So
 
