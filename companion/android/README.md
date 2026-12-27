@@ -140,7 +140,7 @@ next button.
 | `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
-| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, with the motor off in a silence of 80 ms or more, at media usage; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; the Haptics SDK writes the motor off in a silence of 80 ms or more; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
 | `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
