@@ -270,9 +270,9 @@ class StageTest {
     model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 3))
     assertTrue(model.playsFrequency(frequency))
     model.learnPath = emptyList()
-    withEnvelopes("low")
+    withEnvelopes("low", "high")
     model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 3))
-    assertFalse("high has emphasis", model.playsFrequency(frequency))
+    assertFalse("sweep has no envelope", model.playsFrequency(frequency))
   }
 
   @Test
