@@ -35,6 +35,19 @@ internal enum class Way(val label: String) {
   ENVELOPE("Envelope"),
   WAVEFORM("Waveform"),
   EXACT("Envelope, exact strength"),
+  BEFORE("Waveform, motor on to the end"),
+}
+
+/** The steps as the SDK gives them, silence as 1 of 255: how the app played before #147. */
+private fun merged(wave: AndroidWaveform): AndroidWaveform {
+  val steps = mutableListOf<Pair<Int, Long>>()
+  for ((amplitude, ms) in wave.amplitudes.zip(wave.timings.toList())) {
+    val last = steps.lastOrNull()
+    if (last?.first == amplitude) steps[steps.lastIndex] = amplitude to last.second + ms
+    else steps.add(amplitude to ms)
+  }
+  return AndroidWaveform(
+      steps.map { it.first }.toIntArray(), steps.map { it.second }.toLongArray())
 }
 
 /** The acceleration from which Android counts a frequency as usable: 10 dB above what is felt. */
@@ -75,7 +88,7 @@ internal class HapticBench(context: Context, private val player: Player) {
   private val timer = Handler(Looper.getMainLooper())
 
   /** The ways that differ on this phone. */
-  val ways = if (limits != null) motors.keys.toList() else listOf(Way.APP)
+  val ways = (if (limits != null) motors.keys.toList() else listOf(Way.APP)) + Way.BEFORE
 
   @RequiresApi(36)
   private fun exact(rangeHz: Range<Float>): SystemMotor {
@@ -149,6 +162,7 @@ internal class HapticBench(context: Context, private val player: Player) {
   }
 
   private fun voice(clip: RenderedClip, way: Way): MotorVoice? {
+    if (way == Way.BEFORE) return before(clip)
     val voice =
         clip.waveform?.let { motors.getValue(way).prepare(it, clip.envelope, clip.shape.lengthMs) }
     log(
@@ -158,6 +172,18 @@ internal class HapticBench(context: Context, private val player: Player) {
           false -> "${way.label}: a waveform"
         })
     return voice
+  }
+
+  private fun before(clip: RenderedClip): MotorVoice? {
+    val wave = merged(clip.waveform ?: return null)
+    log("${Way.BEFORE.label}: a waveform")
+    return object : MotorVoice {
+      override val leavesEmphasisOut = false
+
+      override fun play(repeats: Boolean) = vibrator.play(wave, if (repeats) 0 else -1)
+
+      override fun stop() = vibrator.cancel()
+    }
   }
 
   private fun log(line: String) {
