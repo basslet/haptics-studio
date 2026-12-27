@@ -20,12 +20,17 @@ internal data class EnvelopeLimits(val minPointDurationMs: Long, val maxPointDur
 internal data class ControlPoint(val amplitude: Float, val frequency: Float, val durationMs: Long)
 
 /** An envelope whose points the vibrator takes, ready for the envelope builder. */
-internal class FittedEnvelope(val initialSharpness: Float, val points: List<ControlPoint>)
+internal class FittedEnvelope(val initialSharpness: Float, val points: List<ControlPoint>) {
+  /** As it is played once: up to where it reaches zero for the last time. */
+  fun untilLastFelt() =
+      FittedEnvelope(initialSharpness, points.take(points.indexOfLast { it.amplitude > 0f } + 2))
+}
 
 /**
  * Fits [pwle] to the vibrator's [limits], as long as the clip, [lengthMs], so that haptics and sound
  * repeat together, and ending at zero, without which the system builds nothing. The envelope starts
- * from zero by itself, so a silent point at time 0 only sets the first frequency.
+ * from zero by itself, so a silent point at time 0 only sets the first frequency. What is silent
+ * is exactly 0: the system turns the motor off only there, and raises the rest until it is felt.
  * `null` for what plays as a waveform instead: an envelope that is never felt, has a point the
  * vibrator does not take, or has more than [MAX_STEPS] points.
  */
@@ -48,7 +53,8 @@ private fun spaced(pwle: AndroidPwle, minMs: Long): MutableList<ControlPoint>? {
     if (ms in 1 until minMs) return null
     val givenMs = maxOf(ms - owedMs, minMs)
     owedMs += givenMs - ms
-    out.add(ControlPoint(pwle.amplitudes[i], pwle.frequencies[i], givenMs))
+    val amplitude = pwle.amplitudes[i].takeIf { it >= Constants.silentBelow } ?: 0f
+    out.add(ControlPoint(amplitude, pwle.frequencies[i], givenMs))
   }
   return out
 }

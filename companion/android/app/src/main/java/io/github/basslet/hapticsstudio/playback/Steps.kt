@@ -36,6 +36,29 @@ private fun MutableList<Step>.add(amplitude: Int, ms: Long) {
   if (last != null && last.amplitude == amplitude) last.ms += ms else add(Step(amplitude, ms))
 }
 
+/** The SDK renders silence as this, never as 0. */
+private const val SILENT = 1
+
+/**
+ * Silence as 0, the only strength that turns the motor off. A silence shorter than
+ * [Constants.motorOffFromMs] stays at [SILENT], because the motor would not come to rest in it.
+ */
+private fun switchedOff(steps: List<Step>): List<Step> {
+  // shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join
+  // them if a hum between two turns is ever felt.
+  val runs = mutableListOf<Step>()
+  steps.forEach { runs.add(maxOf(it.amplitude, SILENT), it.ms) }
+  return runs.map {
+    if (it.amplitude == SILENT && it.ms >= Constants.motorOffFromMs) Step(0, it.ms) else it
+  }
+}
+
+/** [wave] up to its last step that is felt, as it is played once; empty where none is. */
+internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
+  val count = wave.amplitudes.indexOfLast { it > SILENT } + 1
+  return AndroidWaveform(wave.amplitudes.copyOf(count), wave.timings.copyOf(count))
+}
+
 /** The strongest amplitude in each stretch of [widthMs]. */
 private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
   val out = mutableListOf<Step>()
@@ -61,7 +84,8 @@ private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
 
 /**
  * A waveform as one call to the system takes it: exactly [lengthMs] long, so that haptics and sound
- * repeat together, equal neighbours merged, and coarser where it has more than [MAX_STEPS].
+ * repeat together, equal neighbours merged, the motor off in silence, and coarser where it has more
+ * than [MAX_STEPS].
  */
 internal fun fitted(
     input: AndroidWaveform,
@@ -83,9 +107,11 @@ internal fun fitted(
     left -= ms
   }
   steps.add(0, left)
-  val out: List<Step> =
+  val few =
       if (steps.size <= MAX_STEPS) steps
       else coarser(steps, (lengthMs + MAX_STEPS - 1L) / MAX_STEPS)
+  // Without amplitude control 1 would be full strength.
+  val out = if (hasAmplitudeControl) switchedOff(few) else few
   return AndroidWaveform(
       IntArray(out.size) { out[it].amplitude }, LongArray(out.size) { out[it].ms })
 }

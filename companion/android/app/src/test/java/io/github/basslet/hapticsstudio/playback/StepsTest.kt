@@ -8,6 +8,7 @@
 package io.github.basslet.hapticsstudio.playback
 
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Constants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,10 +32,38 @@ class StepsTest {
 
   @Test
   fun itIsExactlyAsLongAsTheClip() {
-    assertWave(wave(5 to 10, 0 to 1), fitted(wave(5 to 10), 11))
+    assertWave(wave(5 to 10, 0 to 20), fitted(wave(5 to 10), 30))
     assertWave(wave(5 to 10, 9 to 2), fitted(wave(5 to 10, 9 to 10, 7 to 10), 12))
-    assertWave(wave(0 to 3), fitted(wave(), 3))
-    assertWave(wave(0 to 3), fitted(wave(5 to -4), 3))
+    assertWave(wave(0 to 30), fitted(wave(), 30))
+    assertWave(wave(0 to 30), fitted(wave(5 to -4), 30))
+  }
+
+  /** The SDK writes 1 where a clip is silent, and the motor hums at 1. */
+  @Test
+  fun aSilenceTurnsTheMotorOffFromItsShortestLengthOn() {
+    val off = Constants.motorOffFromMs.toLong()
+    val input = wave(1 to off, 9 to 10, 1 to off - 1, 9 to 10, 2 to 500, 1 to 500)
+    assertWave(
+        wave(0 to off, 9 to 10, 1 to off - 1, 9 to 10, 2 to 500, 0 to 500),
+        fitted(input, input.timings.sum().toInt()))
+  }
+
+  /** What the clip's length adds counts as silence too, so a repeat gets no gap of 1 ms. */
+  @Test
+  fun theMissingEndBelongsToTheSilenceBeforeIt() {
+    val off = Constants.motorOffFromMs
+    assertWave(wave(9 to 10, 0 to off.toLong()), fitted(wave(9 to 10, 1 to off - 1L), 10 + off))
+    assertWave(wave(9 to 10, 1 to 1), fitted(wave(9 to 10), 11))
+  }
+
+  @Test
+  fun playedOnceItEndsWithTheLastStepThatIsFelt() {
+    assertWave(
+        wave(0 to 20, 9 to 10, 1 to 10, 9 to 10),
+        untilLastFelt(wave(0 to 20, 9 to 10, 1 to 10, 9 to 10, 0 to 900)))
+    assertWave(wave(9 to 10), untilLastFelt(wave(9 to 10, 1 to 10)))
+    assertWave(wave(9 to 10), untilLastFelt(wave(9 to 10)))
+    assertWave(wave(), untilLastFelt(wave(0 to 900)))
   }
 
   @Test
@@ -67,7 +96,7 @@ class StepsTest {
 
   @Test
   fun aClipThatFitsKeepsItsSteps() {
-    val input = AndroidWaveform(IntArray(MAX_STEPS) { it % 2 }, LongArray(MAX_STEPS) { 10L })
+    val input = AndroidWaveform(IntArray(MAX_STEPS) { 2 + it % 2 }, LongArray(MAX_STEPS) { 10L })
     assertEquals(MAX_STEPS, fitted(input, MAX_STEPS * 10).timings.size)
   }
 }

@@ -83,6 +83,40 @@ class EnvelopeFittingTest {
     assertNotNull(fit(pwle(Triple(0f, 0f, 0), Triple(0.02f, 0f, 50), Triple(0f, 0f, 50))))
   }
 
+  /** The system turns the motor off only at 0, and raises any other value until it is felt. */
+  @Test
+  fun aStrengthBelowOneIn255IsZero() {
+    val envelope =
+        pwle(
+            Triple(1f, 0f, 50),
+            Triple(0.0039f, 0f, 50),
+            Triple(0.004f, 0f, 50),
+            Triple(1f, 0f, 50),
+            Triple(0.0002f, 0f, 50),
+        )
+
+    assertEquals(listOf(1f, 0f, 0.004f, 1f, 0f), fit(envelope)!!.points.map { it.amplitude })
+    assertEquals(List(5) { 50L }, fit(envelope)!!.durations())
+  }
+
+  @Test
+  fun playedOnceItEndsWhereItReachesZeroForTheLastTime() {
+    val fitted =
+        fit(
+            pwle(
+                Triple(1f, 0f, 50),
+                Triple(0.0002f, 0f, 50),
+                Triple(1f, 0f, 50),
+                Triple(0.0002f, 0f, 50),
+                Triple(0.0002f, 0f, 250),
+                Triple(0f, 0f, 50),
+            ))!!
+
+    assertEquals(listOf(1f, 0f, 1f, 0f), fitted.untilLastFelt().points.map { it.amplitude })
+    assertEquals(500L, fitted.points.sumOf { it.durationMs })
+    assertEquals(200L, fitted.untilLastFelt().points.sumOf { it.durationMs })
+  }
+
   @Test
   fun aPointCloserThanThePhoneTakesIsRejected() {
     val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0.5f, 0f, 9), Triple(0f, 0f, 50))
