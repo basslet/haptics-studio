@@ -36,19 +36,13 @@ private fun MutableList<Step>.add(amplitude: Int, ms: Long) {
   if (last != null && last.amplitude == amplitude) last.ms += ms else add(Step(amplitude, ms))
 }
 
-/** The SDK renders every strength below 2 of 255 as this, silence included, and never writes 0. */
-private const val SILENT = 1
-
 /**
- * Silence as 0, the only strength that turns the motor off. A silence shorter than
- * [Constants.motorOffFromMs] stays at [SILENT].
+ * The SDK renders every strength below 2 of 255 as this, a short silence included. A long silence is
+ * 0, which turns the motor off.
  */
-// shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join them
-// if a hum between two turns is ever felt.
-private fun switchedOff(steps: List<Step>) =
-    steps.map {
-      if (it.amplitude == SILENT && it.ms >= Constants.motorOffFromMs) Step(0, it.ms) else it
-    }
+// shortcut: a silence that goes on at the start of the next turn of Loop counts as two for the SDK;
+// join them here if a hum between two turns is ever felt.
+private const val SILENT = 1
 
 /** [wave] up to its last step that is felt, as it is played once; empty where none is. */
 internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
@@ -72,6 +66,8 @@ internal fun cut(wave: AndroidWaveform, ms: Int): AndroidWaveform {
 }
 
 /** The strongest amplitude in each stretch of [widthMs]. */
+// shortcut: a silence of 80 ms that the SDK wrote as 0 can come out shorter here, and the hit after
+// it weaker; only in clips of more than MAX_STEPS steps. Raise it to 1 if that is ever felt.
 private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
   val out = mutableListOf<Step>()
   var amplitude = 0
@@ -96,8 +92,7 @@ private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
 
 /**
  * A waveform as one call to the system takes it: exactly [lengthMs] long, so that haptics and sound
- * repeat together, equal neighbours merged, the motor off in silence, and coarser where it has more
- * than [MAX_STEPS].
+ * repeat together, equal neighbours merged, and coarser where it has more than [MAX_STEPS].
  */
 internal fun fitted(
     input: AndroidWaveform,
@@ -118,13 +113,13 @@ internal fun fitted(
     steps.add(strength(input.amplitudes[i]), ms)
     left -= ms
   }
-  // More of the silence at the end. A 0 that was given, as by a simulated on/off phone, stays one.
+  // More of the silence at the end, off where that is off. shortcut: after a step that is felt the
+  // motor stays on, and can hum in Loop where 80 ms or more are missing. Only a clip that starts late
+  // is that much too short, and the SDK cuts its end; write 0 here if one is ever felt.
   steps.add(if (steps.lastOrNull()?.amplitude == 0) 0 else strength(SILENT), left)
-  val few =
+  val out =
       if (steps.size <= MAX_STEPS) steps
       else coarser(steps, (lengthMs + MAX_STEPS - 1L) / MAX_STEPS)
-  // Without amplitude control 1 would be full strength.
-  val out = if (hasAmplitudeControl) switchedOff(few) else few
   return AndroidWaveform(
       IntArray(out.size) { out[it].amplitude }, LongArray(out.size) { out[it].ms })
 }

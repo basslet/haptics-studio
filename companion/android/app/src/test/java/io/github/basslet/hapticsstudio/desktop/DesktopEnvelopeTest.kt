@@ -92,9 +92,13 @@ class DesktopEnvelopeTest {
   @Test
   fun anEnvelopeLongerThanTheClipIsNotPlayed() {
     rig.connect("a")
-    rig.emit("get_android_pwle", points(0, 3_000_000))
+    rig.emit("get_android_pwle", points(0, 1002))
     rig.answer("a")
+    assertEquals(1000, rig.clips.getValue("a").shape.lengthMs)
     assertNull(rig.clips.getValue("a").envelope)
+    // 1 ms more than the clip is the SDK's rounding.
+    rig.emit("get_android_pwle", points(0, 1001))
+    assertNotNull(rig.clips.getValue("a").envelope)
   }
 
   @Test

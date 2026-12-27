@@ -10,6 +10,7 @@ package io.github.basslet.hapticsstudio.ui
 import android.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import io.github.basslet.hapticsstudio.playback.Device
+import io.github.basslet.hapticsstudio.playback.SystemMotor
 import io.github.basslet.hapticsstudio.ui.theme.SelectedMode
 import io.github.basslet.hapticsstudio.units.Mode
 import kotlin.math.cos
@@ -226,7 +227,11 @@ class PlayScreenTest {
 
   @Test
   fun theLineBesideTheLength() {
-    Ui.play("clip" to "kick", "volumeOff" to true) { Ui.reads("length", "785 ms, volume off") }
+    // Kick has emphasis, which an envelope leaves out.
+    val left = if (SystemMotor(Device.context).hasFrequency) ", without emphasis" else ""
+    Ui.play("clip" to "kick", "volumeOff" to true) {
+      Ui.reads("length", "785 ms$left, volume off")
+    }
     Ui.play("testClips" to true, "clip" to "silent") { Ui.reads("length", "785 ms, no sound") }
     Ui.play("testClips" to true, "clip" to "empty") {
       Ui.reads("length", "no haptics yet")

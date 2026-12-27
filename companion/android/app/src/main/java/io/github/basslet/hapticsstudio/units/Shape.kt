@@ -34,6 +34,13 @@ data class Shape(
     val frequency: List<Point>,
     val emphasis: List<Emphasis>,
 ) {
+  /**
+   * How long a rendering of this clip can be; a longer one is of another version of it. The SDK
+   * rounds in single precision, so its own can be 1 ms longer than the clip, which playing cuts off.
+   */
+  val longestRenderingMs
+    get() = lengthMs + 1L
+
   companion object {
     private const val MAX_MS = 3_600_000
     private val EMPTY = Shape(0, emptyList(), emptyList(), emptyList())
