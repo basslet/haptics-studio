@@ -32,14 +32,17 @@ class Effect(val effect: VibrationEffect, val sent: String)
 /** 1 of 255 is how the Haptics SDK writes silence; only 0 turns the motor off. */
 private const val SILENT = 1
 
-/** The sharpness of every envelope: the middle. */
-private const val SHARPNESS = 0.5f
-
 /** The acceleration from which Android counts a frequency as usable, in g. */
 private const val USABLE_G = 0.085f
 
 /** A clip as [way] sends it, or `null` where the phone cannot. */
-fun Vibrator.effect(clip: Clip, way: Way, offFromMs: Long, repeats: Boolean): Effect? =
+fun Vibrator.effect(
+    clip: Clip,
+    way: Way,
+    offFromMs: Long,
+    sharpness: Float,
+    repeats: Boolean,
+): Effect? =
     when (way) {
       Way.WAVEFORM_OFF -> waveform(clip, offFromMs, repeats, strongOnly = false)
       Way.WAVEFORM_ON -> waveform(clip, Long.MAX_VALUE, repeats, strongOnly = false)
@@ -47,7 +50,7 @@ fun Vibrator.effect(clip: Clip, way: Way, offFromMs: Long, repeats: Boolean): Ef
       Way.BASIC,
       Way.EXACT ->
           if (Build.VERSION.SDK_INT >= 36 && areEnvelopeEffectsSupported()) {
-            envelope(clip, way, repeats)
+            envelope(clip, way, sharpness, repeats)
           } else null
     }
 
@@ -113,19 +116,25 @@ private fun points(clip: Clip, repeats: Boolean): List<Point> {
 }
 
 @TargetApi(36)
-private fun Vibrator.envelope(clip: Clip, way: Way, repeats: Boolean): Effect? {
+private fun Vibrator.envelope(
+    clip: Clip,
+    way: Way,
+    sharpness: Float,
+    repeats: Boolean,
+): Effect? {
   val points = points(clip, repeats)
   var sent = "envelope " + points.joinToString(" ") { "${it.ms}ms:${it.strength}" }
   val once =
       if (way == Way.BASIC) {
         // Takes a felt intensity, which the system turns into an amplitude.
-        val builder = VibrationEffect.BasicEnvelopeBuilder().setInitialSharpness(SHARPNESS)
-        points.forEach { builder.addControlPoint(it.strength, SHARPNESS, it.ms) }
+        val builder = VibrationEffect.BasicEnvelopeBuilder().setInitialSharpness(sharpness)
+        points.forEach { builder.addControlPoint(it.strength, sharpness, it.ms) }
         builder.build()
       } else {
-        // Takes the amplitude and the frequency as they are.
+        // Takes the amplitude and the frequency as they are. The amplitude is a share of what the motor
+        // can do at that frequency, which is little at the low end of the range.
         val range = frequencyProfile?.getFrequencyRange(USABLE_G) ?: return null
-        val hz = range.lower + SHARPNESS * (range.upper - range.lower)
+        val hz = range.lower + sharpness * (range.upper - range.lower)
         sent += " at $hz Hz"
         val builder = VibrationEffect.WaveformEnvelopeBuilder().setInitialFrequencyHz(hz)
         points.forEach { builder.addControlPoint(it.strength, hz, it.ms) }

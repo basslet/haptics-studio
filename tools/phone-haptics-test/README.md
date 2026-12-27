@@ -147,11 +147,12 @@ run.
 | Way: BasicEnvelopeBuilder | An envelope of felt intensity and sharpness (Android 16) | How does this builder scale a strength? |
 | Way: WaveformEnvelopeBuilder | An envelope of amplitude and frequency (Android 16) | The same, with nothing converted |
 | 0 from a silence of | The length for the first way | |
+| Sharpness of an envelope | 0 is the lowest usable frequency of the phone, 1 the highest | How weak does the same strength get away from the resonance? |
 | Cancel before each hit | `cancel()` before each of the 20 | Does it matter who ends the vibration before? |
 | With sound | A click from an `AudioTrack` with each start | Do they arrive together? |
 | Once, Loop, Stop | The clip once, repeated by the system, or stopped | |
 | 20 hits | 20 starts by a timer, 200 to 50 ms apart | From which distance on are hits lost? |
-| Two hits, motor off / 1 of 255 | Two full hits of 20 ms in one waveform, 10 to 50 ms apart | Are they felt as two, and does the second come on time? |
+| Two hits, motor off / 1 of 255 | Two full hits of 20 ms in one waveform, with 10 to 100 ms between them | Are they felt as two, does the second come on time, and from which silence on is it as strong as the first? |
 | Read its values | Amplitude control, envelope support and limits, resonance, primitives, API level | What does this phone say it can do? |
 
 Envelope ways log `this phone cannot play ...` before Android 16 and on phones without envelopes.
@@ -193,6 +194,8 @@ what the system made of it (`played:`) and when the motor ran.
   time starts on time in the record and is lost.
 - Android's media vibration setting applies to these vibrations. Android 12 treats a short one as
   touch feedback, so the touch setting can silence it.
+- `WaveformEnvelopeBuilder` takes a share of what the motor can do at that frequency. One Pixel 10
+  reports 1.49 g near 130 Hz and 0.085 g at 51 Hz: full strength there is barely felt.
 - A phone without amplitude control plays every strength but 0 at full. The app then sends full or
   nothing, and the Android sound stays as designed.
 - The system may give another block of sound than the one asked for. Read it in the log.

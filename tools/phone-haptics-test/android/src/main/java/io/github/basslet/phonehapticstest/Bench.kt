@@ -28,6 +28,7 @@ class Choice(
     val clip: Clip,
     val way: Way,
     val offFromMs: Long,
+    val sharpness: Float,
     val cancelsBefore: Boolean,
     val withSound: Boolean,
 )
@@ -99,7 +100,8 @@ class Bench(private val vibrator: Vibrator) {
     val off = if (choice.way == Way.WAVEFORM_OFF) " (0 from ${choice.offFromMs} ms)" else ""
     val with = if (choice.withSound) "with sound" else "motor alone"
     log("${choice.clip.name}, $what, ${choice.way.label}$off, $with")
-    val effect = vibrator.effect(choice.clip, choice.way, choice.offFromMs, repeats)
+    val effect =
+        vibrator.effect(choice.clip, choice.way, choice.offFromMs, choice.sharpness, repeats)
     if (effect == null) {
       log("this phone cannot play ${choice.way.label}")
       return null

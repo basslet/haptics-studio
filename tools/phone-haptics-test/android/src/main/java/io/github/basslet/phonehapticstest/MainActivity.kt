@@ -21,7 +21,8 @@ import android.widget.Spinner
 import android.widget.TextView
 
 private val PERIODS_MS = listOf(200, 150, 100, 80, 64, 50)
-private val GAPS_MS = listOf(10, 15, 20, 30, 50)
+private val GAPS_MS = listOf(10, 15, 20, 30, 50, 70, 80, 100)
+private val SHARPNESSES = listOf(0f, 0.5f, 1f)
 private val OFF_FROM_MS = listOf(15L, 20L, 30L, 50L, 65L, 80L, 100L, 150L, 200L)
 
 /** One screen: choose a clip and a way, press a button, read the log. */
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
     val clip = picker("Clip", CLIPS, CLIPS[0])
     val way = picker("Way", Way.entries, Way.WAVEFORM_OFF)
     val offFrom = picker("0 from a silence of this many ms", OFF_FROM_MS, 80L)
+    val sharpness = picker("Sharpness of an envelope", SHARPNESSES, 0.5f)
     val cancels = box("Cancel before each hit", true)
     val sound = box("With sound", false)
     fun choice() =
@@ -59,6 +61,7 @@ class MainActivity : Activity() {
             clip.selectedItem as Clip,
             way.selectedItem as Way,
             offFrom.selectedItem as Long,
+            sharpness.selectedItem as Float,
             cancels.isChecked,
             sound.isChecked)
 
