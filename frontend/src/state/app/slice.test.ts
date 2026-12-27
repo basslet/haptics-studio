@@ -8,6 +8,8 @@
 import {v4 as uuidv4} from 'uuid';
 import {defaultDspSettings, packDspSettings} from '../dsp';
 import {RootState, createStore, initialValues} from '../store';
+import {TERMS_ACCEPTED} from '../../../../shared';
+import {selectAreTermsAccepted} from './selectors';
 import appSlice from './slice';
 import editorDataMock from '../../__mocks__/editorDataMock';
 import {
@@ -493,6 +495,13 @@ describe('project slice', () => {
   });
 
   describe('updateTermsAndConditionsApprove', () => {
+    // The main process's half is in main/test/terms.test.ts.
+    it('should be accepted exactly when they are for the menu', () => {
+      expect(selectAreTermsAccepted(store.getState() as RootState)).toBe(
+        TERMS_ACCEPTED,
+      );
+    });
+
     it('should set the terms as accepted', () => {
       store.dispatch(
         appSlice.actions.updateTermsAndConditionsApprove({termsAccepted: true}),

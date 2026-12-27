@@ -8,6 +8,7 @@
 import {TelemetryConsentState} from 'main/src/analytics';
 import {shallowEqual, useSelector} from 'react-redux';
 import {createSelector} from '@reduxjs/toolkit';
+import {TERMS_ACCEPTED} from '../../../../shared';
 import {TermsAcceptedKey} from '../../globals/constants';
 
 import {TutorialEditorState, UpdateState} from '../types';
@@ -79,7 +80,7 @@ export const selectIsOnWindows = createSelector(
   windowInfo => windowInfo.isOnWindows,
 );
 
-export const selectAreTermsAccepted = (_state: RootState) => true; // @oss-enable
+export const selectAreTermsAccepted = (_state: RootState) => TERMS_ACCEPTED; // @oss-enable
 // @oss-disable
 // @oss-disable
   // @oss-disable
