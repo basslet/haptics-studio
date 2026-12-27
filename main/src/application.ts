@@ -19,6 +19,7 @@ import {
 } from 'electron-devtools-installer';
 
 import {name, build} from '../../package.json';
+import {TERMS_ACCEPTED} from '../../shared';
 import Logger from './common/logger';
 import Project from './common/project';
 import listenToEvents, {IPCMessage} from './listeners';
@@ -362,7 +363,7 @@ export default class MainApplication {
 
       // Send terms and conditions
       this.sendToUI('terms_and_conditions', {
-        termsAccepted: Configs.configs.termsAccepted,
+        termsAccepted: TERMS_ACCEPTED,
       });
 
       // Send enqueued messages
@@ -604,7 +605,7 @@ export default class MainApplication {
 
     // Build menu with current options
     this.menuBuilder.build({
-      termsAccepted: Configs.configs.termsAccepted,
+      termsAccepted: TERMS_ACCEPTED,
       hasCurrentProject: Configs.instance.hasCurrentProject(),
       isCurrentProjectDirty: Configs.instance.isCurrentProjectDirty(),
       isTutorial: Project.instance.isTutorial(),
