@@ -21,7 +21,7 @@ struct LessonTests {
     let known = Set((library.demos + library.lessons).map(\.id))
     #expect(Lesson.allCases.map(\.steps.count) == [5, 4])
     for step in Lesson.allCases.flatMap(\.steps) {
-      #expect((1...2).contains(step.clips.count))
+      #expect((1...3).contains(step.clips.count))
       #expect(known.isSuperset(of: step.clips), "\(step.clips)")
     }
     #expect(known.contains(ThisPhoneScreen.tap))
@@ -32,7 +32,7 @@ struct LessonTests {
   @Test func everyStepPlaysItsOwnClipsInOrder() {
     #expect(
       Lesson.basics.steps.map(\.clips) == [
-        ["kick"], ["strong", "subtle"], ["constant", "changing"], ["low", "high"],
+        ["kick"], ["strong", "subtle"], ["constant", "changing"], ["low", "high", "sweep"],
         ["three_clicks"],
       ])
     #expect(Lesson.tips.steps.map(\.clips) == [["button"], ["snow"], ["box"], ["oar"]])
@@ -41,13 +41,17 @@ struct LessonTests {
   /// A frame test cannot see a word cut short on a button.
   @Test func withTheLargestTextEveryWordOnAButtonFits() throws {
     let library = try ClipLibrary()
-    let ids = Lesson.allCases.flatMap(\.steps).filter { $0.clips.count > 1 }.flatMap(\.clips)
     let font = Inter.uiFont(20, .semibold, .title3, .accessibility5)
-    let room = PlayButton.pairDiameter * (1 - 2 * PlayButton.captionPadding)
-    for clip in (library.demos + library.lessons) where ids.contains(clip.id) {
-      let width = (clip.name as NSString).size(withAttributes: [.font: font]).width
-      // With room to spare: a word that only just fits is still cut.
-      #expect(width * PlayButton.captionScale <= room * 0.9, "\(clip.name)")
+    let all = library.demos + library.lessons
+    for step in Lesson.allCases.flatMap(\.steps) where step.clips.count > 1 {
+      // The narrowest iPhone: 375 wide, less the margins of the column and of the card.
+      let diameter = PlayButton.diameter(of: step.clips.count, in: 375 - 2 * 24 - 2 * 8)
+      let room = diameter * (1 - 2 * PlayButton.captionPadding)
+      for clip in all where step.clips.contains(clip.id) {
+        let width = (clip.name as NSString).size(withAttributes: [.font: font]).width
+        // With room to spare: a word that only just fits is still cut.
+        #expect(width * PlayButton.captionScale <= room * 0.9, "\(clip.name)")
+      }
     }
   }
 

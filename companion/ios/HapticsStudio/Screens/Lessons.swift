@@ -14,7 +14,7 @@ enum Lesson: CaseIterable {
   struct Step {
     let title: LocalizedStringResource
     let text: LocalizedStringResource
-    /// One or two, by their ids in the clip library.
+    /// One to three, by their ids in the clip library.
     let clips: [String]
   }
 
@@ -66,9 +66,10 @@ enum Lesson: CaseIterable {
         title: "Frequency",
         text: """
           Frequency is how fast the motor moves. Low, in blue, feels deep and smooth. \
-          High, in pink, feels sharp and textured.
+          High, in pink, feels sharp and textured. \
+          Sweep steps between the two, then glides.
           """,
-        clips: ["low", "high"]),
+        clips: ["low", "high", "sweep"]),
       Step(
         title: "Emphasis",
         text: """

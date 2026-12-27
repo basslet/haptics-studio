@@ -11,6 +11,10 @@ import SwiftUI
 struct PlayButton: View {
   /// A button of a lesson that stands beside another.
   static let pairDiameter: CGFloat = 124
+  /// `count` buttons in one row of this width.
+  static func diameter(of count: Int, in width: CGFloat) -> CGFloat {
+    max(0, min(pairDiameter, width / CGFloat(count) - 4))
+  }
   /// The room left and right of a caption, as a part of the diameter.
   static let captionPadding = 0.12
   /// How far a caption shrinks to stay in one piece.

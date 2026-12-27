@@ -264,8 +264,8 @@ class StageTest {
   @Test
   fun aStepHasItsFrequencyOnlyWhereAllItPlaysAreEnvelopes() {
     val frequency = Lesson.BASICS.steps[3]
-    model.library += listOf("low", "high").map { model.library.first().copy(id = it, name = it) }
-    withEnvelopes("low", "high")
+    model.library += listOf("low", "high", "sweep").map { model.library.first().copy(id = it, name = it) }
+    withEnvelopes("low", "high", "sweep")
     model.tab = Tab.LEARN
     model.learnPath = listOf(LearnRoute.Step(Lesson.BASICS, 3))
     assertTrue(model.playsFrequency(frequency))

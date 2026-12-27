@@ -29,6 +29,44 @@ const DEMOS = [
   ['rowing', 'Rowing', 'Nature', 'rowing'],
   ['rain', 'Rain', 'Nature', 'rain'],
 ];
+// In no tutorial: low, high, low, high, low for 0.4 s each with 10 ms per change,
+// 0.2 s of silence, then from low to high and back in 1.4 s each way.
+// [time in s, amplitude, frequency]. Every frequency time has an amplitude point,
+// because the SDK makes a point of an envelope only there.
+const SWEEP_POINTS = [
+  [0, 1, 0],
+  [0.4, 1, 0],
+  [0.41, 1, 1],
+  [0.8, 1, 1],
+  [0.81, 1, 0],
+  [1.2, 1, 0],
+  [1.21, 1, 1],
+  [1.6, 1, 1],
+  [1.61, 1, 0],
+  [2, 1, 0],
+  [2, 0, 0],
+  [2.2, 0, 0],
+  [2.2, 1, 0],
+  [3.6, 1, 1],
+  [5, 1, 0],
+];
+const SWEEP = {
+  sound: null,
+  haptic: {
+    version: {major: 1, minor: 0, patch: 0},
+    signals: {
+      continuous: {
+        envelopes: {
+          amplitude: SWEEP_POINTS.map(([time, amplitude]) => ({time, amplitude})),
+          // one point where the amplitude steps
+          frequency: SWEEP_POINTS.filter(([time], i) => time !== SWEEP_POINTS[i - 1]?.[0]).map(
+            ([time, , frequency]) => ({time, frequency}),
+          ),
+        },
+      },
+    },
+  },
+};
 // the lessons that follow the desktop's tutorials; they also use the Kick demo
 const LESSONS = [
   ['strong', 'Strong', BASICS, 'Strong Amplitude'],
@@ -37,6 +75,7 @@ const LESSONS = [
   ['changing', 'Changing', BASICS, 'Simple Modulation'],
   ['low', 'Low', BASICS, 'Low Frequency'],
   ['high', 'High', BASICS, 'High Frequency'],
+  ['sweep', 'Sweep', SWEEP, null],
   ['three_clicks', 'Three clicks', BASICS, 'Shape'],
   ['button', 'Button', TIPS, 'ui_select'],
   ['snow', 'Snow', TIPS, 'snow'],
@@ -98,7 +137,8 @@ function writeClips(dir, sdk) {
     ...LESSONS.map((c) => [...c, 'lesson']),
   ];
   const clips = all.map(([id, name, project, clipName, use]) => {
-    const {haptic, sound} = sample(project, clipName);
+    // a sample project's name, or the clip itself
+    const {haptic, sound} = typeof project === 'string' ? sample(project, clipName) : project;
     let soundName = null;
     if (sound) {
       const bytes = fs.readFileSync(sound);
