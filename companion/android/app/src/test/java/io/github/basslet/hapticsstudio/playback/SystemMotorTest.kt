@@ -82,6 +82,34 @@ class SystemMotorTest {
   }
 
   @Test
+  fun aCutHitPlaysTheStartOfItsWaveform() {
+    val hit = AndroidWaveform(intArrayOf(200, 90, 40), longArrayOf(20, 40, 50))
+    val voice = motor(vibrator = true, amplitudeControl = true).prepare(hit, null, 110)!!
+    voice.play(repeats = false, firstMs = 35)
+    voice.play(repeats = false, firstMs = 500)
+    assertEquals(
+        listOf("[200, 90] [20, 15] repeat -1", "[200, 90, 40] [20, 40, 50] repeat -1"), calls)
+  }
+
+  /** The system takes no empty waveform. */
+  @Test
+  fun aCutBeforeAnythingIsFeltPlaysNothing() {
+    val late = AndroidWaveform(intArrayOf(1, 200), longArrayOf(40, 20))
+    motor(vibrator = true, amplitudeControl = true).prepare(late, null, 60)!!
+        .play(repeats = false, firstMs = 30)
+    assertEquals(emptyList<String>(), calls)
+  }
+
+  /** An envelope needs no time between two hits. */
+  @Test
+  fun anEnvelopeIsNeverCut() {
+    motor(vibrator = true, amplitudeControl = true, limits)
+        .prepare(wave, envelope, 20)!!
+        .play(repeats = false, firstMs = 5)
+    assertEquals(listOf("envelope [1.0@10, 0.0@10] repeats false"), calls)
+  }
+
+  @Test
   fun noVibratorIsNoError() {
     val motor = motor(vibrator = false, amplitudeControl = false)
     assertFalse(motor.isAvailable)

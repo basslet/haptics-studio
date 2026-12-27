@@ -56,6 +56,13 @@ internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
   return AndroidWaveform(wave.amplitudes.copyOf(count), wave.timings.copyOf(count))
 }
 
+/** The first [ms] of [wave]. */
+internal fun first(wave: AndroidWaveform, ms: Int): AndroidWaveform {
+  var left = ms.toLong()
+  val timings = wave.timings.map { step -> minOf(step, left).also { left -= it } }.filter { it > 0 }
+  return AndroidWaveform(wave.amplitudes.copyOf(timings.size), timings.toLongArray())
+}
+
 /** The strongest amplitude in each stretch of [widthMs]. */
 private fun coarser(steps: List<Step>, widthMs: Long): List<Step> {
   val out = mutableListOf<Step>()

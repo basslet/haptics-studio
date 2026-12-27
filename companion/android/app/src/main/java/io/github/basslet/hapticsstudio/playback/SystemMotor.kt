@@ -120,11 +120,16 @@ internal constructor(
     return object : MotorVoice {
       override val leavesEmphasisOut = fittedEnvelope != null
 
-      override fun play(repeats: Boolean) {
+      override fun play(repeats: Boolean, firstMs: Int?) {
         val envelopeNow = if (repeats) fittedEnvelope else envelopeOnce
-        if (envelopeNow != null) vibrateEnvelope(envelopeNow, repeats)
-        else if (waveOnce.timings.isNotEmpty())
-            vibrate(if (repeats) wave else waveOnce, if (repeats) 0 else -1)
+        if (envelopeNow != null) return vibrateEnvelope(envelopeNow, repeats)
+        if (repeats) {
+          if (waveOnce.timings.isNotEmpty()) vibrate(wave, 0)
+          return
+        }
+        // What is left of a cut hit may end in silence, or hold nothing that is felt.
+        val once = firstMs?.let { untilLastFelt(first(waveOnce, it)) } ?: waveOnce
+        if (once.timings.isNotEmpty()) vibrate(once, -1)
       }
 
       override fun stop() = cancel()

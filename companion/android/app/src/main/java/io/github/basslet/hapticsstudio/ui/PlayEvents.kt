@@ -26,10 +26,11 @@ fun PlayModel.send(event: PlayEvent, on: Trigger = Trigger.PLAY) {
   if (presses) for (other in logics.keys.filter { it != on }) send(PlayEvent.Leave, other)
   val mode = modeOf(on)
   val lengthMs = clip.shape.lengthMs
-  var logic = logics[on] ?: PlayLogic(mode, lengthMs, gripDeg)
+  fun newLogic() = PlayLogic(mode, lengthMs, gripDeg) { player.minHitGapMs }
+  var logic = logics[on] ?: newLogic()
   // An edit or another mode counts from the first press that finds the button at rest.
   if (presses && logic.isIdle && (logic.mode != mode || logic.lengthMs != lengthMs)) {
-    logic = PlayLogic(mode, lengthMs, gripDeg)
+    logic = newLogic()
   }
   logics[on] = logic
   // A finger that decides nothing, a second one, keeps the readout.
@@ -54,7 +55,12 @@ private fun PlayModel.perform(command: Command, on: Trigger) {
     playing = null
   }
   // The ring lights once the player says that the start is heard.
-  player.perform(command, modeOf(on) == Mode.LOOP, asDesigned = on == Trigger.DESIGNED || on == Trigger.LESSON)
+  player.perform(
+      command,
+      modeOf(on) == Mode.LOOP,
+      asDesigned = on == Trigger.DESIGNED || on == Trigger.LESSON,
+      hapticsCutMs = logics[on]?.hapticsCutMs,
+  )
   // Without haptics nothing starts, and no end would come.
   if (command == Command.START && clipOf(on)?.shape?.lengthMs == 0) {
     playing = null

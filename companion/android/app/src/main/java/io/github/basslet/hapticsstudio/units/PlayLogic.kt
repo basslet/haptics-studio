@@ -35,8 +35,18 @@ sealed interface PlayEvent {
 enum class Command { START, STOP }
 
 /** When a clip starts and stops. One instance per clip and mode. */
-class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
+class PlayLogic(
+    val mode: Mode,
+    val lengthMs: Int,
+    gripDeg: Double = 0.0,
+    /** The least time between two hits of Scroll, asked at every turn, because it follows the clip. */
+    private val minHitGapMs: () -> Int = { Constants.minHitGapMs },
+) {
   private var playing = false
+
+  /** For the start just given: how much of its haptics a waveform plays, `null` for all of it. */
+  var hapticsCutMs: Int? = null
+    private set
 
   /** The finger that is down. */
   var finger: Int? = null
@@ -48,6 +58,9 @@ class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
   /** The grip's position, added up over every turn; 0 is on a step. */
   private var degrees = gripDeg
   private var lastHitMs: Long? = null
+
+  /** Whether [lastHitMs] is a hit of the turn of the finger that is down. */
+  private var hitThisTurn = false
 
   /** A step reached too soon after the last hit. */
   private var due = false
@@ -75,6 +88,7 @@ class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
   private fun press(by: Int, atMs: Long): Command? {
     if (finger != null) return null
     finger = by
+    hitThisTurn = false
     return when {
       mode == Mode.SCROLL -> null
       mode == Mode.ONESHOT && playing && lengthMs >= Constants.stoppableLengthMs -> {
@@ -102,12 +116,19 @@ class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
     val after = degrees / STEP_DEGREES
     // Reaching a step counts in both directions.
     if (floor(after) > floor(before) || ceil(after) < ceil(before)) due = true
-    val tooSoon = lastHitMs?.let { atMs - it < Constants.minHitGapMs } == true
+    val tooSoon = lastHitMs?.let { atMs - it < minHitGapMs() } == true
     if (!due || tooSoon) return null
     due = false
+    val sinceMs = lastHitMs?.takeIf { hitThisTurn }?.let { atMs - it }
     lastHitMs = atMs
-    return start()
+    hitThisTurn = true
+    return start().also { hapticsCutMs = sinceMs?.let(::cut) }
   }
+
+  /** What is left of a hit [sinceMs] after the last one, while the motor may still be busy. */
+  private fun cut(sinceMs: Long): Int? =
+      if (sinceMs > Constants.motorRestedAfterMs) null
+      else maxOf(Constants.shortestHitMs, sinceMs.toInt() - Constants.motorBusyMs)
 
   private fun activate(): Command? =
       when {
@@ -124,6 +145,7 @@ class PlayLogic(val mode: Mode, val lengthMs: Int, gripDeg: Double = 0.0) {
   }
 
   private fun start(): Command {
+    hapticsCutMs = null
     playing = true
     return Command.START
   }

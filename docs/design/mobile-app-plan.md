@@ -54,10 +54,12 @@ On a phone without envelopes, Mid-range changes nothing. It is shown, not select
 | A full turn | 1 s for clips under 1 s, else the clip; in Loop always the clip |
 | Played bars stay lit | at least 300 ms |
 | Tap or hold on a playing one-shot | 400 ms, for clips of 1 s or longer |
-| Scroll | 12 steps a turn, hits at least 50 ms apart |
+| Scroll | 12 steps a turn, hits at least 50 ms apart. On Android a clip that plays as a waveform keeps 80 ms, and a hit that follows closely is shorter (below) |
 | Swipe on the clip name | 40 points |
 | Silence that turns an Android motor off | from 15 ms, on trial ([#147](https://github.com/basslet/haptics-studio/issues/147)) |
 | Simpler phone | range ends at least 10 % apart; "full or nothing" switches at 2 % strength |
+
+On Android the motor stays busy for about 65 ms after a waveform, and the first steps of the next one are lost ([#149](https://github.com/basslet/haptics-studio/issues/149)). So in Scroll, for a clip that plays as a waveform: hits stay 80 ms apart, which is what a Pixel 9 can play, and a hit T ms after the one before it in the same turn, T up to 200, plays only its first max(30, T − 65) ms of haptics. Its sound plays whole, as does the first hit of a turn. An envelope needs none of this, and One-shot and Loop play whole however fast they are pressed. The expected results in `companion/shared` hold the 50 ms of both apps, not this.
 
 - Screens are checked at these sizes, in points or dp: 375 by 667 (small phone), 390 by 844 (the mockups), 466 by 678 (iPhone Duo folded), 951 by 669 (iPhone Duo unfolded), 841 by 701 (Android unfolded), and once with the largest text size.
 

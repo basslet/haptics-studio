@@ -25,3 +25,4 @@
 - An iPhone talks to the desktop over HTTP long-polling, not over a WebSocket: with the Socket.IO library's WebSocket, 20 MB took 5 to 6 s and 115 MB dropped the connection (#120).
 - The desktop tells `protocol=2` devices the version of a clip's sound, made of the file's size and time, so that an edit of the haptics does not send the sound again (#120).
 - A phone fetches the open clip whole first, then the haptics of all clips, then their sounds one at a time. A sound that ended the connection goes behind the others (#120).
+- In the Android app's Scroll, a clip that plays as a waveform hits at most every 80 ms, and a hit that follows within 200 ms plays only the start of its haptics, because the motor stays busy for about 65 ms after a waveform. Sound plays whole. Envelopes, One-shot, Loop and the iOS app are unchanged, and the shared expected results keep the 50 ms (#149).
