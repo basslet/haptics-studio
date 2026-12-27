@@ -36,22 +36,19 @@ private fun MutableList<Step>.add(amplitude: Int, ms: Long) {
   if (last != null && last.amplitude == amplitude) last.ms += ms else add(Step(amplitude, ms))
 }
 
-/** The SDK renders silence as this, never as 0. */
+/** The SDK renders every strength below 2 of 255 as this, silence included, and never writes 0. */
 private const val SILENT = 1
 
 /**
  * Silence as 0, the only strength that turns the motor off. A silence shorter than
  * [Constants.motorOffFromMs] stays at [SILENT], because the motor would not come to rest in it.
  */
-private fun switchedOff(steps: List<Step>): List<Step> {
-  // shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join
-  // them if a hum between two turns is ever felt.
-  val runs = mutableListOf<Step>()
-  steps.forEach { runs.add(maxOf(it.amplitude, SILENT), it.ms) }
-  return runs.map {
-    if (it.amplitude == SILENT && it.ms >= Constants.motorOffFromMs) Step(0, it.ms) else it
-  }
-}
+// shortcut: a silence that goes on at the start of the next turn of Loop counts as two; join them
+// if a hum between two turns is ever felt.
+private fun switchedOff(steps: List<Step>) =
+    steps.map {
+      if (it.amplitude == SILENT && it.ms >= Constants.motorOffFromMs) Step(0, it.ms) else it
+    }
 
 /** [wave] up to its last step that is felt, as it is played once; empty where none is. */
 internal fun untilLastFelt(wave: AndroidWaveform): AndroidWaveform {
@@ -106,7 +103,8 @@ internal fun fitted(
     steps.add(strength(input.amplitudes[i]), ms)
     left -= ms
   }
-  steps.add(0, left)
+  // More of the silence at the end. A 0 that was given, as by a simulated on/off phone, stays one.
+  steps.add(if (steps.lastOrNull()?.amplitude == 0) 0 else strength(SILENT), left)
   val few =
       if (steps.size <= MAX_STEPS) steps
       else coarser(steps, (lengthMs + MAX_STEPS - 1L) / MAX_STEPS)

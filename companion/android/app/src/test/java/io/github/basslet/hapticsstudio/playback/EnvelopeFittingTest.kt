@@ -187,6 +187,15 @@ class EnvelopeFittingTest {
   }
 
   @Test
+  fun aPieceOfALongFadeIsZeroWhereItIsSilent() {
+    val fitted = fit(pwle(Triple(0.03f, 0f, 50), Triple(0f, 0f, 1000)))!!
+
+    assertEquals(
+        listOf(0.03f, 0.027f, 0.024f, 0.021f, 0.018f, 0.015f, 0.012f, 0.009f, 0.006f, 0f, 0f),
+        fitted.points.map { Math.round(it.amplitude * 1000) / 1000f })
+  }
+
+  @Test
   fun splitPiecesNeverExceedMaxDuration() {
     val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 299), Triple(0f, 0f, 50)))!!
 

@@ -48,6 +48,13 @@ class StepsTest {
         fitted(input, input.timings.sum().toInt()))
   }
 
+  /** The simulated on/off phone gives a true 0, which a real one gets too. */
+  @Test
+  fun aGivenZeroStaysOffHoweverShort() {
+    assertWave(wave(255 to 10, 0 to 10, 255 to 10), fitted(wave(255 to 10, 0 to 10, 255 to 10), 30))
+    assertWave(wave(255 to 10, 0 to 11), fitted(wave(255 to 10, 0 to 10), 21))
+  }
+
   /** What the clip's length adds counts as silence too, so a repeat gets no gap of 1 ms. */
   @Test
   fun theMissingEndBelongsToTheSilenceBeforeIt() {
