@@ -25,4 +25,4 @@
 - An iPhone talks to the desktop over HTTP long-polling, not over a WebSocket: with the Socket.IO library's WebSocket, 20 MB took 5 to 6 s and 115 MB dropped the connection (#120).
 - The desktop tells `protocol=2` devices the version of a clip's sound, made of the file's size and time, so that an edit of the haptics does not send the sound again (#120).
 - A phone fetches the open clip whole first, then the haptics of all clips, then their sounds one at a time. A sound that ended the connection goes behind the others (#120).
-- The apps that measure haptics and sound on a phone live in `tools/phone-haptics-test`, apart from the companion apps and in no build, test run, coverage gate or CI job: they are for trying one cause at a time, and the folder depends on nothing outside itself, so that it can move to `basslet/haptics-studio-examples` (#168).
+- The apps that measure haptics and sound on a phone live in `tools/phone-haptics-test`, apart from the companion apps and in no build, test run, coverage gate or CI job: they are for trying one cause at a time, and the folder depends on nothing outside itself, so that it can move to `basslet/haptics-skills` (#168).
