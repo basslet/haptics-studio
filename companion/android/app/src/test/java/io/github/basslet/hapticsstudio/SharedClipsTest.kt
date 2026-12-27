@@ -97,9 +97,11 @@ class SharedClipsTest {
       val (clip, envelope) = checkNotNull(fitted[name]) { "$name is a waveform" }
       val at = times(envelope.points.map { it.durationMs })
       times(clip.durationsMs.toList()).forEachIndexed { i, ms ->
+        // What is silent is exactly 0.
+        val strength = clip.amplitudes[i].takeIf { it >= 1f / 255 } ?: 0f
         val there =
             envelope.points.indices.any {
-              abs(at[it] - ms) <= 5 && envelope.points[it].amplitude == clip.amplitudes[i]
+              abs(at[it] - ms) <= 5 && envelope.points[it].amplitude == strength
             }
         // The silent point at the start only sets the first frequency.
         assertTrue("$name at $ms ms", there || (ms == 0L && clip.amplitudes[i] < 0.02f))
