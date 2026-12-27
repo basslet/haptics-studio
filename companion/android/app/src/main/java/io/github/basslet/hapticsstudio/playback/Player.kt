@@ -12,6 +12,7 @@ import android.os.Looper
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
+import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.units.Limits
 import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Settings
@@ -98,6 +99,12 @@ class Player(
     return (if (simpler == null) there.motor else there.designed)?.leavesEmphasisOut == true
   }
 
+  /** The least time between two hits of Scroll: longer where the open clip plays as a waveform. */
+  val minHitGapMs: Int
+    get() =
+        if (ready[openId]?.motor?.leavesEmphasisOut == false) Constants.minWaveformHitGapMs
+        else Constants.minHitGapMs
+
   /** The open clip and its neighbours, by id. */
   private var ready: Map<String, Ready> = emptyMap()
   private var openId: String? = null
@@ -146,7 +153,12 @@ class Player(
   }
 
   /** Every start cuts off the play that runs. [asDesigned] leaves the simpler phone out. */
-  fun perform(command: Command, repeats: Boolean, asDesigned: Boolean = false) {
+  fun perform(
+      command: Command,
+      repeats: Boolean,
+      asDesigned: Boolean = false,
+      hapticsCutMs: Int? = null,
+  ) {
     stop()
     if (command != Command.START) return
     val next = ready[openId] ?: return
@@ -156,21 +168,21 @@ class Player(
     running = Ready(next.clip, motorVoice, null, next.sound)
     waiting.addAll(Half.entries)
     val voice = next.sound
-    if (voice == null) begin(null, repeats, number)
+    if (voice == null) begin(null, repeats, number, hapticsCutMs)
     else {
       // Before the motor starts, so that haptics and sound begin together.
       voice.whenReady { ready ->
-        if (number == playNumber) begin(voice.takeIf { ready }, repeats, number)
+        if (number == playNumber) begin(voice.takeIf { ready }, repeats, number, hapticsCutMs)
       }
     }
   }
 
-  private fun begin(voice: SoundVoice?, repeats: Boolean, number: Int) {
+  private fun begin(voice: SoundVoice?, repeats: Boolean, number: Int, hapticsCutMs: Int?) {
     val now = running ?: return
     val lengthMs = now.clip.shape.lengthMs
     soundThere.value = voice != null
     onStarted?.invoke()
-    now.motor?.play(repeats)
+    now.motor?.play(repeats, hapticsCutMs)
     val heard = voice?.play(if (repeats) lengthMs else null) { over(Half.SOUND, number) } == true
     if (repeats) return
     // A clip is as long as its haptics, also where there is no motor.

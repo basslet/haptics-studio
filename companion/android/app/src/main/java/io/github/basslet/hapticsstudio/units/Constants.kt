@@ -19,7 +19,33 @@ object Constants {
   /** From this length on, a press on a playing one-shot stops it. */
   const val stoppableLengthMs = 1000
   const val scrollStepsPerTurn = 12
+  /** The least time between two hits of Scroll, as both apps have it. */
   const val minHitGapMs = 50
+  /**
+   * The same for a clip that plays as a waveform, on Android: a Pixel 9 plays at most one waveform
+   * every 80 ms.
+   */
+  const val minWaveformHitGapMs = 80
+  /**
+   * How long before the next hit a cut hit ends. A Pixel 9's motor stays busy for 80 to 95 ms after
+   * the last step of a waveform that ends by itself, as a cut hit does; after one that is cut off, for
+   * about 65 ms. A waveform sent in that time starts late, at the step that is due by then, so a click
+   * loses its force.
+   */
+  const val motorBusyMs = 95
+  /** A cut hit keeps at least this much: the strong part of a click is its first 30 ms. */
+  const val shortestHitMs = 30
+  /**
+   * The longest time after the last hit at which a hit is still cut: the slow end of Scroll, 10
+   * turns a minute. A longer clip is still playing then and keeps the motor busy. For a finger that
+   * moves on slower than that nothing is cut: a hit plays until the next one stops it.
+   */
+  const val longestCutGapMs = 500
+  /**
+   * The share of a waveform's strongest step that a cut must keep, or the hit plays whole: a clip
+   * whose force comes late would otherwise fall silent.
+   */
+  const val keptPeakOfACut = 0.5
   /** How far a swipe on the clip name goes, in dp. */
   const val swipeDistance = 40
   const val minRangeWidthPercent = 10

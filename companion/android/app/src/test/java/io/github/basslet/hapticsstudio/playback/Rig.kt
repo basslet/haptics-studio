@@ -73,8 +73,10 @@ class Rig : Motor, Sound {
     return object : MotorVoice {
       override val leavesEmphasisOut = takes
 
-      override fun play(repeats: Boolean) {
-        calls.add("motor play $name${if (repeats) " repeating" else ""}")
+      override fun play(repeats: Boolean, firstMs: Int?) {
+        // As the phone's motor does it: an envelope is never cut.
+        val cut = if (firstMs != null && !takes) " first $firstMs" else ""
+        calls.add("motor play $name${if (repeats) " repeating" else ""}$cut")
       }
 
       override fun stop() {

@@ -159,6 +159,21 @@ Because the desktop connection is an unencrypted Socket.IO connection (`ws://<ip
 local network, the app allows cleartext traffic in
 `res/xml/network_security_config.xml`.
 
+## Fast Hits of the Ring
+
+After a waveform that ends by itself the motor stays busy for 80 to 95 ms, and after one that is cut
+off for about 65 ms. A waveform sent in that time starts late, at the step that is due by then, and
+loses the force of its first steps. So in Scroll a clip that plays as a waveform hits at most every
+80 ms, and a hit T ms after the one before it in the same turn, T up to 500, plays only the first
+max(30, T − 95) ms of its haptics, unless that would lose half of its strongest step: then nothing is
+cut. 500 ms is the slow end of Scroll, and in a slower turn nothing is cut either. The sound is never
+cut to the length of the haptics, so after a fast turn the haptics of the last hit end before its
+sound; the next hit stops both. The first hit of a turn is not cut, because nobody knows yet how fast
+the turn is, so in a turn that starts fast, or that speeds up at once, one hit can be late or weak. A
+clip that plays as an envelope keeps the 50 ms of both apps and is never cut. `units/PlayLogic.kt`
+decides how much of a hit is left, `playback/Steps.kt` whether it is enough, with the values in
+`units/Constants.kt`. The debug screen's hits "as the ring" are neither held back nor cut.
+
 ## Envelopes
 
 On Android 16 (API 36) a phone whose vibrator takes envelope effects

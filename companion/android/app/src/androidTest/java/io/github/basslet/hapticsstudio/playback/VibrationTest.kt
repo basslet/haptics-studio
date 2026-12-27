@@ -61,17 +61,22 @@ class VibrationTest {
       val before = over().toSet()
       val sound = SystemSound(Device.context)
       val player = Device.onMain { Player(SystemMotor(Device.context), sound) }
-      val logic = PlayLogic(mode, clip.shape.lengthMs)
+      val logic = PlayLogic(mode, clip.shape.lengthMs) { player.minHitGapMs }
+      var started = false
       var ended = false
       val send = { event: PlayEvent ->
-        Device.onMain {
-          logic.on(event, System.currentTimeMillis())?.let {
-            player.perform(it, repeats = mode == Mode.LOOP)
-          }
-        }
-        Unit
+        val command =
+            Device.onMain {
+              started = false
+              logic.on(event, System.currentTimeMillis())?.also {
+                player.perform(it, repeats = mode == Mode.LOOP, hapticsCutMs = logic.hapticsCutMs)
+              }
+            }
+        // A finger that lifts while the sound still loads starts nothing.
+        if (command == Command.START) Device.until("the start") { started }
       }
       Device.onMain {
+        player.onStarted = { started = true }
         player.onEnded = {
           ended = true
           logic.on(PlayEvent.Ended, System.currentTimeMillis())
@@ -162,18 +167,24 @@ class VibrationTest {
     assertTrue(line, line.has("repeat=0"))
   }
 
+  /** Each hit cuts the one before, and a close hit of a waveform arrives with its first steps only. */
   @Test
   fun inScrollEachHitCutsTheOneBefore() {
     val lines =
-        play(Mode.SCROLL, 2) { send ->
+        play(Mode.SCROLL, 3) { send ->
           send(PlayEvent.Press())
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
-          send(PlayEvent.Turn(30.0))
-          Thread.sleep(300)
+          // The first waits for its sound. The last comes 300 ms after the second, so it is cut: any
+          // closer, and Rain, which starts softly, would play whole.
+          repeat(3) {
+            send(PlayEvent.Turn(30.0))
+            Thread.sleep(300)
+          }
           send(PlayEvent.Release())
         }
-    for (line in lines) assertTrue(line, line.has("cancelled"))
+    val whole = lines.maxBy { it.length }
+    assertTrue(whole, whole.has("cancelled"))
+    val cut = lines.minBy { it.length }
+    assertEquals(cut, !SystemMotor(Device.context).hasFrequency, cut.length < whole.length / 2)
   }
 
   @Test
