@@ -78,7 +78,6 @@ export const selectIsOnWindows = createSelector(
   windowInfo => windowInfo.isOnWindows,
 );
 
-
 export const selectUpdaterInfo = (state: RootState): UpdateState | undefined =>
   state.app.updater;
 
