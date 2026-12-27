@@ -113,8 +113,9 @@ A debug build takes the desktop's port from the intent extra `desktopPort`:
 ### What a Phone's Motor Can Do
 
 A debug build has one screen more, for finding out on a phone why something is not felt. A release
-build does not contain it (`app/src/debug`). It plays a clip as an envelope or as a waveform whatever
-the app would choose; 20 hits of it, 200 to 50 ms apart by a timer, either as a turn of the ring
+build does not contain it (`app/src/debug`). It plays a clip as an envelope, as an envelope at
+exact strength (the amplitude as drive, not as felt intensity) or as a waveform, whatever the app
+would choose; 20 hits of it, 200 to 50 ms apart by a timer, either as a turn of the ring
 plays them, with sound, or on the motor alone, with or without the stop before each start; and two
 hits with a gap of 10 to 50 ms in which the motor is off or at its weakest.
 

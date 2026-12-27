@@ -8,12 +8,19 @@
 package io.github.basslet.hapticsstudio
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.util.Range
+import androidx.annotation.RequiresApi
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.playback.FittedEnvelope
 import io.github.basslet.hapticsstudio.playback.MotorVoice
 import io.github.basslet.hapticsstudio.playback.Player
 import io.github.basslet.hapticsstudio.playback.RenderedClip
@@ -27,23 +34,62 @@ internal enum class Way(val label: String) {
   APP("As the app"),
   ENVELOPE("Envelope"),
   WAVEFORM("Waveform"),
+  EXACT("Envelope, exact strength"),
+}
+
+/** The acceleration from which Android counts a frequency as usable: 10 dB above what is felt. */
+private const val USABLE_G = 0.085f
+
+/** A sharpness as Android 16 turns it into a frequency: linear over the usable range. */
+internal fun sharpnessHz(sharpness: Float, lowestHz: Float, highestHz: Float) =
+    (lowestHz + sharpness * (highestHz - lowestHz)).coerceIn(lowestHz, highestHz)
+
+/** The envelope as it is fitted, with the amplitude taken as drive instead of felt intensity. */
+@RequiresApi(36)
+private fun Vibrator.playExact(envelope: FittedEnvelope, repeats: Boolean, rangeHz: Range<Float>) {
+  fun hz(sharpness: Float) = sharpnessHz(sharpness, rangeHz.lower, rangeHz.upper)
+  val builder = VibrationEffect.WaveformEnvelopeBuilder()
+  builder.setInitialFrequencyHz(hz(envelope.initialSharpness))
+  envelope.points.forEach { builder.addControlPoint(it.amplitude, hz(it.frequency), it.durationMs) }
+  val once = builder.build()
+  vibrate(
+      if (repeats) VibrationEffect.createRepeatingEffect(once) else once,
+      VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA),
+  )
 }
 
 /** Plays single causes on the motor and writes every start to the log. */
 internal class HapticBench(context: Context, private val player: Player) {
   private val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
   private val limits = envelopeLimits(vibrator)
-  private val motors =
-      mapOf(
-          Way.APP to SystemMotor(vibrator),
-          // Points as close together as the clip has them.
-          Way.ENVELOPE to SystemMotor(vibrator, limits?.copy(minPointDurationMs = 1)),
-          Way.WAVEFORM to SystemMotor(vibrator, null),
-      )
+  // Points as close together as the clip has them.
+  private val closest = limits?.copy(minPointDurationMs = 1)
+  private val motors = buildMap {
+    put(Way.APP, SystemMotor(vibrator))
+    put(Way.ENVELOPE, SystemMotor(vibrator, closest))
+    put(Way.WAVEFORM, SystemMotor(vibrator, null))
+    if (Build.VERSION.SDK_INT >= 36 && closest != null) {
+      vibrator.frequencyProfile?.getFrequencyRange(USABLE_G)?.let { put(Way.EXACT, exact(it)) }
+    }
+  }
   private val timer = Handler(Looper.getMainLooper())
 
   /** The ways that differ on this phone. */
-  val ways = if (limits != null) Way.entries else listOf(Way.APP)
+  val ways = if (limits != null) motors.keys.toList() else listOf(Way.APP)
+
+  @RequiresApi(36)
+  private fun exact(rangeHz: Range<Float>): SystemMotor {
+    log("${Way.EXACT.label}: ${rangeHz.lower} to ${rangeHz.upper} Hz")
+    return SystemMotor(
+        vibrator.hasVibrator(),
+        vibrator.hasAmplitudeControl(),
+        vibrator::play,
+        vibrator::cancel,
+        closest,
+    ) { envelope, repeats ->
+      vibrator.playExact(envelope, repeats, rangeHz)
+    }
+  }
 
   fun stop() {
     timer.removeCallbacksAndMessages(null)
@@ -53,14 +99,14 @@ internal class HapticBench(context: Context, private val player: Player) {
 
   fun play(clip: RenderedClip, way: Way, repeats: Boolean) {
     stop()
-    log("${clip.id} ${if (repeats) "in a loop" else "once"}, ${clip.shape.lengthMs} ms")
+    log("${clip.name} ${if (repeats) "in a loop" else "once"}, ${clip.shape.lengthMs} ms")
     voice(clip, way)?.play(repeats)
   }
 
   /** The motor alone, past [Player]: the same clip every [periodMs]. */
   fun hits(clip: RenderedClip, way: Way, periodMs: Int, stopsBefore: Boolean) {
     stop()
-    log("${clip.id}, $HITS hits every $periodMs ms, ${if (stopsBefore) "with" else "no"} stop before")
+    log("${clip.name}, $HITS hits every $periodMs ms, ${if (stopsBefore) "with" else "no"} stop before")
     val voice = voice(clip, way) ?: return
     repeated(periodMs) {
       if (stopsBefore) voice.stop()
@@ -73,7 +119,7 @@ internal class HapticBench(context: Context, private val player: Player) {
     stop()
     player.open(clip)
     val sound = if (player.hasSound.value) "with" else "no"
-    log("${clip.id}, $HITS hits every $periodMs ms as the ring, $sound sound")
+    log("${clip.name}, $HITS hits every $periodMs ms as the ring, $sound sound")
     repeated(periodMs) { player.perform(Command.START, repeats = false, asDesigned = true) }
   }
 
