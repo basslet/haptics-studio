@@ -22,7 +22,7 @@ No file in `clips/` names a phone platform.
 
 `index.json` lists the clips in order. `use` is `demo` or `lesson`; the lessons also play the Kick demo. `file` is the clip, `sound` its WAV file or `null`. Two clips may name the same sound.
 
-The clips and their sounds come from the desktop's sample projects and are under their licence, [`clips/LICENSE.txt`](clips/LICENSE.txt), not under the MIT licence of this repository. `sweep` is the exception: `scripts/build_shared.js` defines it, with an amplitude point at every frequency time, because an `envelope` has points only there.
+The clips and their sounds come from the desktop's sample projects and are under their licence, [`clips/LICENSE.txt`](clips/LICENSE.txt), not under the MIT licence of this repository. `sweep` is the exception: `scripts/build_shared.js` defines it.
 
 A clip file holds:
 

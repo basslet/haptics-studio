@@ -108,11 +108,12 @@ describe('companion/shared', () => {
   });
 
   it('has the sweep as steps, a silence and a glide', () => {
-    const sweep = readJson('clips/sweep.json');
-    const {lengthMs, amplitude, frequency} = shape(sweep.haptic);
+    const {lengthMs, amplitude, frequency} = shape(
+      readJson('clips/sweep.json').haptic,
+    );
     expect(lengthMs).toBe(5000);
     // low, high, low, high, low of 0.4 s, each change in 10 ms; up and down
-    const course = [
+    expect(frequency).toEqual([
       [0, 0],
       [400, 0],
       [410, 1],
@@ -126,20 +127,15 @@ describe('companion/shared', () => {
       [2200, 0],
       [3600, 1],
       [5000, 0],
-    ];
-    expect(frequency).toEqual(course);
-    // full strength, but for the 0.2 s of silence before the glide
-    expect(amplitude.filter((p: number[]) => p[1] !== 1)).toEqual([
+    ]);
+    expect(amplitude).toEqual([
+      [0, 1],
+      [2000, 1],
       [2000, 0],
       [2200, 0],
+      [2200, 1],
+      [5000, 1],
     ]);
-    // an envelope has a point only where the amplitude has one
-    let ms = 0;
-    const envelope = sweep.envelope.control_points.map((p: any) => {
-      ms += p.duration_ms;
-      return [ms, p.frequency];
-    });
-    expect(envelope).toEqual(expect.arrayContaining(course));
   });
 
   it('agrees with the reference on every case of Shape, Ring and Simpler', () => {

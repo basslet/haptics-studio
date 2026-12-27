@@ -65,9 +65,8 @@ enum Lesson: CaseIterable {
       Step(
         title: "Frequency",
         text: """
-          Frequency is how fast the motor moves. Low, in blue, feels deep and smooth. \
-          High, in pink, feels sharp and textured. \
-          Sweep steps between the two, then glides.
+          Frequency is how fast the motor moves. Low, in blue, feels deep; \
+          High, in pink, sharp. Sweep steps between them, then glides.
           """,
         clips: ["low", "high", "sweep"]),
       Step(
