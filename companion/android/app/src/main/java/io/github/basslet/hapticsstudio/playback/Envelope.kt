@@ -35,15 +35,14 @@ internal class FittedEnvelope(val initialSharpness: Float, val points: List<Cont
 
 /**
  * Fits [pwle] to the vibrator's [limits], as long as the clip, [lengthMs], so that haptics and sound
- * repeat together, and ending at zero, so that the motor comes to rest. The envelope starts from
- * zero by itself, so a silent point at time 0 only sets the first frequency. What is silent is
- * exactly 0, as in the waveform, which also tells where the last felt point is. `null` for what
- * plays as a waveform instead: an envelope that is never felt, has more points than the clip has
- * time for, or has more than [MAX_STEPS] points.
+ * repeat together, and ending at zero, so that the motor comes to rest. Its first point only sets
+ * the first frequency. What is silent is exactly 0, as in the waveform, which also tells where the
+ * last felt point is. `null` for what plays as a waveform instead: an envelope that is never felt,
+ * has more points than the clip has time for, or has more than [MAX_STEPS] points.
  */
 internal fun fitEnvelope(pwle: AndroidPwle, lengthMs: Long, limits: EnvelopeLimits): FittedEnvelope? {
   if (pwle.amplitudes.none { it >= Constants.faintestEnvelope }) return null
-  val points = timed(spaced(pwle), lengthMs) ?: return null
+  val points = timed(afterStart(pwle), lengthMs) ?: return null
   val initialSharpness = pwle.frequencies[0]
   val fitted = split(points, initialSharpness, limits.maxPointDurationMs) ?: return null
   return FittedEnvelope(initialSharpness, fitted)
@@ -53,19 +52,11 @@ private const val MIN_MS = Constants.shortestEnvelopePointMs
 
 private fun orZero(amplitude: Float) = amplitude.takeIf { it >= Constants.silentBelow } ?: 0f
 
-/** A jump, a point of 0 ms, takes the shortest duration, which the next points give back. */
-private fun spaced(pwle: AndroidPwle): MutableList<ControlPoint> {
-  val out = mutableListOf<ControlPoint>()
-  var owedMs = 0L
-  for (i in 0 until pwle.size) {
-    val ms = pwle.durationsMs[i]
-    if (i == 0 && ms == 0L && pwle.amplitudes[0] < Constants.faintestEnvelope) continue
-    val givenMs = maxOf(ms - owedMs, MIN_MS)
-    owedMs += givenMs - ms
-    out.add(ControlPoint(orZero(pwle.amplitudes[i]), pwle.frequencies[i], givenMs))
-  }
-  return out
-}
+/** Without the first point: it is silent and at 0 ms, where Android starts an envelope by itself. */
+private fun afterStart(pwle: AndroidPwle) =
+    (1 until pwle.size).mapTo(mutableListOf()) {
+      ControlPoint(orZero(pwle.amplitudes[it]), pwle.frequencies[it], pwle.durationsMs[it])
+    }
 
 /** Ends [points] at zero and makes them last [lengthMs]; time is taken from the latest first. */
 private fun timed(points: MutableList<ControlPoint>, lengthMs: Long): List<ControlPoint>? {

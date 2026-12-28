@@ -196,10 +196,15 @@ class Screen(private var mode: Mode, private val clip: PlayableClip, soundMs: In
 val START = listOf("motor play kick", "sound play kick.wav")
 val STOP = listOf("motor stop kick", "sound stop kick.wav")
 
-/** An envelope of these points: amplitude, frequency and the milliseconds from the one before. */
-fun pwle(vararg points: Triple<Float, Float, Long>) =
-    AndroidPwle(
-        points.map { it.first }.toFloatArray(),
-        points.map { it.second }.toFloatArray(),
-        points.map { it.third }.toLongArray(),
-    )
+/**
+ * An envelope as the SDK renders it: silent at 0 ms with the frequency [start], then these points:
+ * amplitude, frequency and the milliseconds from the one before.
+ */
+fun pwle(vararg points: Triple<Float, Float, Long>, start: Float = points[0].second) =
+    (listOf(Triple(0f, start, 0L)) + points).let { all ->
+      AndroidPwle(
+          all.map { it.first }.toFloatArray(),
+          all.map { it.second }.toFloatArray(),
+          all.map { it.third }.toLongArray(),
+      )
+    }

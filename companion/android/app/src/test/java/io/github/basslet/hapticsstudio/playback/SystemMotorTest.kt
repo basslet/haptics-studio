@@ -90,7 +90,7 @@ class SystemMotorTest {
           render,
       )
 
-  private val envelope = pwle(Triple(0f, 0.5f, 0), Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
+  private val envelope = pwle(Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
   private val limits = EnvelopeLimits(1000, 50f..150f)
 
   @Test
@@ -207,7 +207,7 @@ class SystemMotorTest {
   fun aClipThatDoesNotFitOrHasNoEnvelopePlaysItsWaveform() {
     val motor = motor(vibrator = true, amplitudeControl = true, limits)
     // More points than the clip has milliseconds, and no envelope at all.
-    for (given in listOf(pwle(*Array(21) { Triple(1f, 0.5f, 0) }), null)) {
+    for (given in listOf(pwle(*Array(21) { Triple(1f, 0.5f, 1) }), null)) {
       val voice = motor.voice(wave(), given, 20)!!
       assertFalse(voice.isEnvelope)
       voice.play(repeats = false)

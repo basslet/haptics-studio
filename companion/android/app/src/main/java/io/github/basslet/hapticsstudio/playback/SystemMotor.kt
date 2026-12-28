@@ -122,7 +122,7 @@ internal constructor(
   private fun envelope(haptic: String, lengthMs: Int, limits: EnvelopeLimits): FittedEnvelope? {
     val points = render(haptic, "envelope") ?: return null
     // One brace for each point and one around them. Reading very many takes seconds, and
-    // `fitEnvelope`, which can leave out the first, would refuse them.
+    // `fitEnvelope`, which leaves out the first, would refuse them.
     if (points.count { it == '{' } > MAX_STEPS + 2) return null
     return fitEnvelope(AndroidPwle.fromJson(JSONObject(points)), lengthMs.toLong(), limits)
   }
