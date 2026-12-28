@@ -15,8 +15,8 @@ protocol Motor: AnyObject {
   var onStopped: (() -> Void)? { get set }
   /// The motor has fresh engines: what was prepared can be made ready on them.
   var onRenewed: (() -> Void)? { get set }
-  /// Gets a rendered clip ready to be pressed; `nil` when nothing of it can be played.
-  func prepare(_ ahap: Ahap, lengthMs: Int) -> (any MotorVoice)?
+  /// Gets a clip ready to be pressed; `nil` when nothing of it can be played.
+  func prepare(_ shape: Shape) -> (any MotorVoice)?
 }
 
 protocol MotorVoice: AnyObject {

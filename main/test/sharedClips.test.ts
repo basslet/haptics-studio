@@ -11,8 +11,12 @@ import os from 'os';
 import path from 'path';
 
 const {build} = require('../../scripts/build_shared');
-const {shape, ring, simplerShape} = require('../../scripts/shared/units');
-const {simplerAhap, simplerWaveform} = require('../../scripts/shared/rendered');
+const {
+  shape,
+  ring,
+  simplerShape,
+  simplerWaveform,
+} = require('../../scripts/shared/units');
 
 expect.extend({toBeDeepCloseTo});
 
@@ -139,11 +143,7 @@ describe('companion/shared', () => {
   });
 
   it('agrees with the reference on every case of Shape, Ring and Simpler', () => {
-    const simpler = {
-      shape: simplerShape,
-      ahap: simplerAhap,
-      waveform: simplerWaveform,
-    };
+    const simpler = {shape: simplerShape, waveform: simplerWaveform};
     const close = (name: string, actual: unknown, expected: unknown) =>
       (expect({name, value: actual}) as any).toBeDeepCloseTo(
         {name, value: expected},

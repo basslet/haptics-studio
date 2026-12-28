@@ -52,7 +52,8 @@ class ExpectedResultsTest {
   @Test
   fun everyFileHasItsUnit() {
     val files = File(System.getProperty("expectedDir")!!).list()!!.filterNot { it.startsWith(".") }
-    assertEquals(units.keys.map { "$it.json" }.sorted(), files.sorted())
+    // Ahap is what the iPhone renders.
+    assertEquals((units.keys + "Ahap").map { "$it.json" }.sorted(), files.sorted())
   }
 
   @Test

@@ -26,6 +26,9 @@ nonisolated struct Haptic: Codable, Sendable {
     var time: Double
     var frequency: Double
   }
+  struct Version: Codable, Sendable { var major, minor, patch: Int }
+  /// Written for the SDK, not read.
+  var version: Version?
   var signals: Signals
 }
 
@@ -63,7 +66,7 @@ nonisolated extension Shape {
       }
     }
     let lengthMs = Int(((amplitude.last?.time ?? 0) * 1000 + 0.5).rounded(.down))
-    guard lengthMs > 0 else {
+    guard lengthMs > 0, amplitude.first?.time != amplitude.last?.time else {
       self.init(lengthMs: 0, amplitude: [], frequency: [], emphasis: [])
       return
     }
@@ -104,6 +107,39 @@ nonisolated extension Shape {
       kept.append(added())
     }
     return kept
+  }
+}
+
+nonisolated extension Haptic {
+  /// The points of a shape as a clip again, each emphasis on the point at its time.
+  init(_ shape: Shape) {
+    let points = shape.amplitude
+    var amplitude = points.map { Amplitude(time: $0.ms / 1000, amplitude: $0.value) }
+    // Both lists are in the order of time.
+    var index = 0
+    for (number, tap) in shape.emphasis.enumerated() {
+      while index < points.count, points[index].ms < tap.ms { index += 1 }
+      // On a step, the strongest point that is not stronger than the emphasis, because the SDK
+      // refuses a stronger one. Where a second emphasis follows, it needs the later point.
+      let isLast = shape.emphasis.dropFirst(number + 1).first?.ms != tap.ms
+      while index + 1 < points.count, points[index + 1].ms == tap.ms {
+        let (this, next) = (points[index].value, points[index + 1].value)
+        let isNextBetter = isLast && this < next && next <= tap.amplitude
+        guard this > tap.amplitude || isNextBetter else { break }
+        index += 1
+      }
+      guard index < points.count, points[index].ms == tap.ms else { continue }
+      amplitude[index].emphasis = Emphasis(
+        amplitude: max(tap.amplitude, points[index].value), frequency: tap.frequency)
+      index += 1
+    }
+    let frequency = shape.frequency.map { Frequency(time: $0.ms / 1000, frequency: $0.value) }
+    self.init(
+      version: Version(major: 1, minor: 0, patch: 0),
+      signals: Signals(
+        continuous: Continuous(
+          envelopes: Envelopes(
+            amplitude: amplitude, frequency: frequency.isEmpty ? nil : frequency))))
   }
 }
 

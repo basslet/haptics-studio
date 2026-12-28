@@ -42,10 +42,10 @@
     }
 
     /// Lengths the demos do not have: none, 50 ms and 30 s.
-    static func testClips(_ demo: RenderedClip?) -> [RenderedClip] {
+    static func testClips(_ demo: Clip?) -> [Clip] {
       [("empty", "new_clip", 0), ("toggle", "toggle", 50), ("engine", "engine_run", 30000)].map {
         id, name, ms in
-        var clip = RenderedClip(
+        var clip = Clip(
           id: id, name: name,
           shape: Shape(lengthMs: ms, amplitude: [], frequency: [], emphasis: []))
         guard ms > 0 else { return clip }
@@ -59,8 +59,6 @@
         clip.shape.emphasis = [0.02, 0.3, 0.55, 0.8].map {
           Shape.Emphasis(ms: $0 * Double(ms), amplitude: 1, frequency: 0.5)
         }
-        clip.ahap = demo?.ahap
-        clip.withoutEmphasis = demo?.withoutEmphasis
         clip.sound = demo?.sound
         return clip
       }

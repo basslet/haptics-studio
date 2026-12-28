@@ -35,9 +35,9 @@ class SimplerEnvelopeTest {
   }
 
   @Test
-  fun aRangeClampsTheFrequencyAndAddsThePointsWhereItIsCrossed() {
+  fun aRangeSqueezesTheFrequency() {
     assertEquals(
-        listOf("0.00 0.25 0", "0.25 0.25 25", "0.75 0.75 50", "1.00 0.75 25", "0.00 0.75 100"),
+        listOf("0.00 0.25 0", "1.00 0.75 100", "0.00 0.75 100"),
         written(Simpler.envelope(envelope, settings(range = 25..75))))
   }
 
@@ -73,10 +73,10 @@ class SimplerEnvelopeTest {
 
   @Test
   fun aTenMinuteEnvelopeTakesNoNoticeableTime() {
-    // Every line crosses both ends of the range, and each crossing is a point to look up.
+    // Every line crosses the threshold, and each crossing is a point to look up.
     val long = pwle(*Array(60_000) { Triple(if (it % 2 == 0) 0f else 1f, (it % 2).toFloat(), 10L) })
     val began = System.nanoTime()
-    val out = Simpler.envelope(long, settings(range = 25..75))
+    val out = Simpler.envelope(long, settings(strength = true, range = 25..75))
     assertEquals(long.durationMs, out.durationMs)
     assertTrue(System.nanoTime() - began < 2_000_000_000)
   }

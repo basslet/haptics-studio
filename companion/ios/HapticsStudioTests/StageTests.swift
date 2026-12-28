@@ -23,10 +23,8 @@ struct StageTests {
         ClipSection(title: nil, clips: [clip("one", ms: 2000), clip("two", ms: 2000)])
       ],
       now: { [rig] in rig.now }, wait: { [rig] ms, then in rig.after(ms, then) })
-    // A phone without emphasis would play "plain" in place of the clip as designed.
     model.library = ["strong", "subtle", "three_clicks", "rowing"].map {
       var one = clip($0, ms: 1500, sound: nil)
-      one.withoutEmphasis = clip("plain", ms: 1500).ahap
       one.shape.emphasis = [.init(ms: 0, amplitude: 1, frequency: 1)]
       return one
     }

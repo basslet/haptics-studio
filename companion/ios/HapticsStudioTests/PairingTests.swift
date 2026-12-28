@@ -207,6 +207,23 @@ struct PairingTests {
     #expect(phone.spoken == ["Connected to studio", "Connection lost. Clips still play."])
   }
 
+  @Test func aLostProjectWithoutClipsPromisesNone() {
+    let phone = Paired()
+    phone.connect([])
+    phone.lose()
+    phone.advance(Timing.lostNoteMs)
+    #expect(phone.model.desk.isEmptyProject && phone.model.desk.note == .unreached)
+  }
+
+  @Test func aLostProjectWithNothingToPlayPromisesNoneEither() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.emit("clip_update", ["clipId": "a", "haptic": NSNull()])
+    phone.lose()
+    phone.advance(Timing.lostNoteMs)
+    #expect(phone.model.clips.map(\.id) == ["a"] && phone.model.desk.note == .unreached)
+  }
+
   @Test func anOlderDesktopIsNamed() {
     let phone = Paired()
     phone.connect(["a"], older: true)
@@ -310,10 +327,6 @@ struct PairingTests {
     let phone = Paired()
     phone.pairing.watch()
     phone.desk.connect(["a"])
-    let end = ContinuousClock.now + .seconds(60)
-    while phone.model.source != "Test desktop" {
-      try #require(ContinuousClock.now < end, "Play was not told")
-      try await Task.sleep(for: .milliseconds(10))
-    }
+    try await Hosted.until("word of the desktop on Play") { phone.model.source == "Test desktop" }
   }
 }

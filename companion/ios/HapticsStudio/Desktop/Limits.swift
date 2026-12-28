@@ -13,14 +13,12 @@ nonisolated enum Limits {
   static let text = 1024
   /// Bytes of one clip's `haptic` JSON.
   static let haptic = 5_000_000
-  /// Bytes of one rendering.
-  static let rendering = 10_000_000
   /// Bytes of one sound. The desktop limits a sound to 10 minutes, not by size: in stereo at
   /// 48 kHz that fits with 16 and 24 bits, not with 32.
   static let sound = 200_000_000
   static let cachedSounds = 1_000_000_000
-  /// Bytes of all renderings held in memory.
-  static let renderings = 200_000_000
+  /// Bytes of the `haptic` JSON of all clips.
+  static let allHaptics = 200_000_000
 }
 
 /// Waits of the connection, in ms.

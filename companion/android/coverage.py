@@ -19,7 +19,7 @@ UNITS = {
     "Ring": ["Ring.kt"],
     "Dial": ["Dial.kt"],
     "PlayLogic": ["PlayLogic.kt"],
-    "Simpler": ["Simpler.kt", "SimplerAhap.kt"],
+    "Simpler": ["Simpler.kt"],
 }
 
 

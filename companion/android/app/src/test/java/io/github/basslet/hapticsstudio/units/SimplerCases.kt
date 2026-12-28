@@ -98,11 +98,7 @@ object SimplerCases {
     val output =
         when (kind) {
           "shape" -> DrawCases.writeShape(Simpler.shape(DrawCases.readShape(input), settings))
-          "waveform" -> writeWaveform(Simpler.waveform(waveform(input), settings))
-          else -> {
-            fields(input, "continuous transients")
-            Simpler.ahap(input, settings)
-          }
+          else -> writeWaveform(Simpler.waveform(waveform(input), settings))
         }
     same(case.getJSONObject("output"), output, "output")
   }
@@ -111,7 +107,7 @@ object SimplerCases {
     when (val kind = case.getString("kind")) {
       "preset" -> preset(case)
       "range" -> movedRange(case)
-      "shape", "ahap", "waveform" -> reduced(case, kind)
+      "shape", "waveform" -> reduced(case, kind)
       else -> error("unknown kind $kind")
     }
   }

@@ -65,7 +65,7 @@ function shape(haptic, trimAt) {
   }
   const last = amplitude[amplitude.length - 1];
   const lengthMs = last ? Math.round(toMs(last.time)) : 0;
-  if (lengthMs === 0) {
+  if (lengthMs === 0 || amplitude[0].time === last.time) {
     return nothing();
   }
   return {
@@ -139,55 +139,35 @@ function effective({method, fixedStrength, fixedFrequency, emphasis, range}) {
 
 const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
 
-// Maps each value, adding a point where the line between two points crosses a limit.
-function limit(points, limits, map) {
+// "Full or nothing", with a step added where the line between two points reaches FULL.
+function full(points) {
+  const step = (v) => (v >= FULL ? 1 : 0);
   const out = [];
   const push = (p) => {
     if (!out.length || !same(out[out.length - 1], p)) out.push(p);
   };
   points.forEach(([t, v], i) => {
-    push([t, map(v)]);
-    if (i === points.length - 1) return;
-    const [t1, v1] = points[i + 1];
-    limits
-      .filter((l) => (v - l.at) * (v1 - l.at) < 0 || l.step(v) !== l.step(v1))
-      .map((l) => ({...l, time: t + ((l.at - v) / (v1 - v)) * (t1 - t)}))
-      .sort((a, b) => a.time - b.time)
-      .forEach((l) => {
-        push([l.time, l.step(v)]);
-        push([l.time, l.step(v1)]);
-      });
+    push([t, step(v)]);
+    const [t1, v1] = points[i + 1] || [t, v];
+    if (step(v) === step(v1)) return;
+    const time = t + ((FULL - v) / (v1 - v)) * (t1 - t);
+    push([time, step(v)]);
+    push([time, step(v1)]);
   });
   return out;
 }
-
-// "full or nothing": `at` is the threshold in the scale of the values.
-const strengthLimit = (at) => {
-  const step = (v) => (v >= at ? 1 : 0);
-  return {limits: [{at, step}], map: step};
-};
-
-const rangeLimit = (low, high) => {
-  const clamp = (v) => Math.min(high, Math.max(low, v));
-  return {limits: [low, high].map((at) => ({at, step: () => at})), map: clamp};
-};
 
 function simplerShape(input, settings) {
   const s = effective(settings);
   const {lengthMs} = input;
   let {amplitude, frequency, emphasis} = input;
-  if (s.fixedStrength) {
-    const {limits, map} = strengthLimit(FULL);
-    amplitude = limit(amplitude, limits, map);
-  }
-  const {limits, map} = rangeLimit(s.low, s.high);
-  const tune = (v) => (s.fixedFrequency ? s.middle : map(v));
+  if (s.fixedStrength) amplitude = full(amplitude);
+  // A narrower range squeezes: 0 and 1 become its ends.
+  const tune = (v) => (s.fixedFrequency ? s.middle : s.low + (s.high - s.low) * v);
   if (frequency.length === 0 && lengthMs && tune(0) !== 0) {
     frequency = [[0, tune(0)], [lengthMs, tune(0)]];
   } else {
-    frequency = s.fixedFrequency
-      ? frequency.map(([t]) => [t, s.middle])
-      : limit(frequency, limits, map);
+    frequency = frequency.map(([t, v]) => [t, tune(v)]);
   }
   emphasis = (s.emphasis ? emphasis : [])
     .filter((e) => !s.fixedStrength || e[1] >= FULL)
@@ -195,4 +175,13 @@ function simplerShape(input, settings) {
   return {lengthMs, amplitude, frequency, emphasis};
 }
 
-module.exports = {shape, ring, strokesOf, valueAt, effective, limit, strengthLimit, rangeLimit, simplerShape, FULL};
+// A waveform has strength only.
+function simplerWaveform({amplitudes, timings}, settings) {
+  const {fixedStrength} = effective(settings);
+  return {
+    amplitudes: fixedStrength ? amplitudes.map((v) => (v / 255 >= FULL ? 255 : 0)) : amplitudes,
+    timings,
+  };
+}
+
+module.exports = {shape, ring, strokesOf, simplerShape, simplerWaveform};

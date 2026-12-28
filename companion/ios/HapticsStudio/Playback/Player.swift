@@ -15,7 +15,7 @@ import Observation
 
   /// A clip with its motor and sound made ready.
   private struct Ready {
-    var clip: RenderedClip
+    var clip: Clip
     var motor: (any MotorVoice)?
     /// The clip as designed, held beside `motor` while a simpler phone is played.
     var designed: (any MotorVoice)?
@@ -85,7 +85,7 @@ import Observation
 
   /// Makes a clip and its neighbours ready to be pressed. Opening another clip stops the one
   /// that plays.
-  func open(_ clip: RenderedClip, neighbours: [RenderedClip] = []) {
+  func open(_ clip: Clip, neighbours: [Clip] = []) {
     if clip.id != openID { stop() }
     openID = clip.id
     var next: [String: Ready] = [:]
@@ -98,7 +98,7 @@ import Observation
 
   /// The clip was edited: haptics and sound are read again, also when only a file changed.
   /// A running play ends as it began.
-  func update(_ clip: RenderedClip) {
+  func update(_ clip: Clip) {
     guard ready[clip.id] != nil else { return }
     ready[clip.id] = load(clip)
     if clip.id == openID { hasSound = ready[clip.id]?.sound != nil }
@@ -147,23 +147,16 @@ import Observation
     onCut?()
   }
 
-  // shortcut: decodes on the main thread; move off it if opening a clip is felt to stall.
-  private func load(_ clip: RenderedClip) -> Ready {
+  // shortcut: renders and decodes on the main thread; move off it if opening a clip is felt to stall.
+  private func load(_ clip: Clip) -> Ready {
     Ready(
       clip: clip, motor: motorVoice(clip, simpler),
       designed: simpler == nil ? nil : motorVoice(clip, nil),
       sound: clip.sound.flatMap { sound.prepare($0, trimAt: clip.trimAt) })
   }
 
-  private func motorVoice(_ clip: RenderedClip, _ simpler: Settings?) -> (any MotorVoice)? {
-    guard clip.shape.lengthMs > 0, let ahap = rendering(clip, simpler) else { return nil }
-    return motor.prepare(ahap, lengthMs: clip.shape.lengthMs)
-  }
-
-  /// A phone without emphasis starts from the rendering without it.
-  private func rendering(_ clip: RenderedClip, _ simpler: Settings?) -> Ahap? {
-    guard let simpler else { return clip.ahap }
-    let source = Simpler.Rules(simpler).emphasis ? clip.ahap : clip.withoutEmphasis
-    return source.map { Simpler.apply(simpler, to: $0) }
+  private func motorVoice(_ clip: Clip, _ simpler: Settings?) -> (any MotorVoice)? {
+    guard clip.shape.lengthMs > 0 else { return nil }
+    return motor.prepare(simpler.map { Simpler.apply($0, to: clip.shape) } ?? clip.shape)
   }
 }

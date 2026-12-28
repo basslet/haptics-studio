@@ -7,10 +7,9 @@
 
 import Foundation
 
-/// Gets the pieces of each clip: its haptics and both renderings, a few clips at a time, then
-/// its sound, one sound at a time so that nothing waits long behind one. The open clip's sound
-/// comes first, the others after the haptics of all. It asks for each once, and again when no
-/// reply comes.
+/// Gets the haptics of each clip, a few clips at a time, then its sound, one sound at a time so
+/// that nothing waits long behind one. The open clip's sound comes first, the others after the
+/// haptics of all. It asks for each once, and again when no reply comes.
 final class Fetcher {
   /// What became of a clip's sound.
   enum Audio {
@@ -28,24 +27,20 @@ final class Fetcher {
     var id: String
     /// `nil` for a clip without haptics.
     var data: Message.ClipData?
-    var ahap, plain: Message.Rendering?
     var audio: Audio
     var lastUpdate: Double
     /// Whether the desktop announced a change.
     var isUpdate: Bool
   }
 
-  private enum Piece { case clip, ahap, plain }
-
   private struct Job {
     var lastUpdate: Double
     var isUpdate = false
     /// Outer `nil`: not here yet.
     var data: Message.ClipData??
-    var ahap, plain: Message.Rendering?
     var audio: Audio?
-    /// Asked for and not answered.
-    var asked: Set<Piece> = []
+    /// Its haptics are asked for and did not come yet.
+    var isAsked = false
     var tries = 0
     var timer = 0
   }
@@ -56,7 +51,7 @@ final class Fetcher {
     var version: String?
   }
 
-  /// The older desktop knows no rendering without emphasis and leaves requests unanswered.
+  /// The older desktop leaves requests unanswered.
   var isOlder = false
   var send: (String, [String: Any]) -> Void = { _, _ in }
   /// The ids in the order of interest: the open clip first.
@@ -122,15 +117,12 @@ final class Fetcher {
   }
 
   func receive(clip data: Message.ClipData?, of id: String) {
-    arrived(id, .clip) { $0.data = .some(data) }
-  }
-
-  func receive(rendering: Message.Rendering?, of id: String, plain: Bool) {
-    // A rendering that failed counts as one that never came.
-    guard let rendering else { return }
-    arrived(id, plain ? .plain : .ahap) {
-      if plain { $0.plain = rendering } else { $0.ahap = rendering }
-    }
+    guard var job = active[id], job.isAsked else { return }
+    job.isAsked = false
+    job.data = .some(data)
+    active[id] = job
+    finish(id)
+    fill()
   }
 
   func receive(sound: Data?, of id: String) {
@@ -142,10 +134,9 @@ final class Fetcher {
     // A sound that changed while it was on its way is asked for again.
     // shortcut: an older desktop names no version, so there the old sound can be taken for the
     // new one, if it is read while the change is announced.
-    if var job = waiting[id] ?? active[id], let data = job.data, data?.soundVersion == asked.version
-    {
+    if var job = waiting[id], job.data??.soundVersion == asked.version {
       job.audio = sound.map(Audio.new) ?? (asked.version == nil ? .silent : .missing)
-      if waiting[id] != nil { waiting[id] = job } else { active[id] = job }
+      waiting[id] = job
       finish(id)
     }
     fill()
@@ -183,8 +174,6 @@ final class Fetcher {
   private func change(_ id: String, _ apply: (inout Job) -> Void) {
     var job = active[id] ?? waiting.removeValue(forKey: id) ?? queued[id] ?? Job(lastUpdate: 0)
     job.data = nil
-    job.ahap = nil
-    job.plain = nil
     job.audio = nil
     job.tries = 0
     apply(&job)
@@ -193,37 +182,16 @@ final class Fetcher {
       return
     }
     active[id] = job
-    // What is still asked for was not rendered yet, so it will show the change.
+    // What is still asked for was not answered yet, so it will show the change.
     ask(id)
     finish(id)
   }
 
-  private func arrived(_ id: String, _ piece: Piece, _ store: (inout Job) -> Void) {
-    // A reply nobody waits for must not postpone the others.
-    guard var job = active[id], job.asked.remove(piece) != nil else { return }
-    store(&job)
-    active[id] = job
-    arm(id)
-    finish(id)
-    fill()
-  }
-
   private func ask(_ id: String) {
-    guard var job = active[id] else { return }
-    var missing: [Piece] = []
-    if job.data == nil { missing.append(.clip) }
-    if job.ahap == nil { missing.append(.ahap) }
-    if job.plain == nil, !isOlder { missing.append(.plain) }
-    // A clip that is known to have no haptics needs nothing more.
-    if let data = job.data, (data?.shape.lengthMs ?? 0) == 0 { missing = [] }
-    let new = missing.filter { job.asked.insert($0).inserted }
-    active[id] = job
-    for piece in new {
-      switch piece {
-      case .clip: send("get_clip", ["clipId": id])
-      case .ahap: send("get_ahap", ["clipId": id])
-      case .plain: send("get_ahap", ["clipId": id, "emphasis": false])
-      }
+    guard let job = active[id], job.data == nil else { return }
+    if !job.isAsked {
+      active[id]?.isAsked = true
+      send("get_clip", ["clipId": id])
     }
     arm(id)
   }
@@ -279,14 +247,14 @@ final class Fetcher {
       return
     }
     job.tries += 1
-    job.asked = []
+    job.isAsked = false
     active[id] = job
     if job.tries < Timing.tries {
       ask(id)
     } else {
       active[id] = nil
       // The older desktop never answers for a clip without haptics.
-      if isOlder, job.data == nil, job.ahap == nil {
+      if isOlder {
         deliver(id, job, data: nil, audio: .silent)
       } else {
         held[id] = job.lastUpdate
@@ -296,23 +264,18 @@ final class Fetcher {
     fill()
   }
 
-  /// Delivers the clip once all of it is here; with only the sound to come, it waits for that.
+  /// Delivers the clip once its haptics and its sound are here.
   private func finish(_ id: String) {
     guard var job = active[id] ?? waiting[id], let data = job.data else { return }
     var audio = Audio.silent
     if let data, data.shape.lengthMs > 0 {
-      if isOlder { job.plain = job.ahap }
-      // The player stops counting at the clip's length: a longer rendering could not be stopped.
-      let limit = ((data.shape.amplitude.last?.ms ?? 0) + 0.5) / 1000
-      if let ahap = job.ahap, ahap.end > limit { job.ahap = nil }
-      if let plain = job.plain, plain.end > limit { job.plain = nil }
-      if active[id] != nil { active[id] = job }
-      guard job.ahap != nil, job.plain != nil else { return }
       let isHeld = data.soundVersion != nil && data.soundVersion == versions[id]
       if dropped[sound(of: id, job), default: 0] >= Timing.tries { job.audio = .missing }
       guard let known = !data.hasSound ? .silent : isHeld ? .held : job.audio else {
         if active.removeValue(forKey: id) != nil {
           job.tries = 0
+          // An edit brought its haptics: the answer still to come is not taken any more.
+          job.isAsked = false
           waiting[id] = job
         }
         return
@@ -329,8 +292,7 @@ final class Fetcher {
     let playable = (data?.shape.lengthMs ?? 0) > 0
     let kept = onFetched(
       Fetched(
-        id: id, data: playable ? data : nil, ahap: playable ? job.ahap : nil,
-        plain: playable ? job.plain : nil, audio: audio, lastUpdate: job.lastUpdate,
+        id: id, data: playable ? data : nil, audio: audio, lastUpdate: job.lastUpdate,
         isUpdate: job.isUpdate))
     if kept {
       versions[id] = playable ? data?.soundVersion : nil

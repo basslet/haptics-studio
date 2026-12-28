@@ -125,7 +125,7 @@ struct LessonBars: View {
   private static let count = 16
 
   let model: PlayModel
-  let clip: RenderedClip
+  let clip: Clip
 
   var body: some View {
     // A turn of this ring is the clip, whatever its length.

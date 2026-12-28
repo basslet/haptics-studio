@@ -58,8 +58,8 @@ class PlayModelEnvelopeTest {
   fun aSimplerPhoneIsGivenTheEnvelopeItsMethodPlays() {
     val table = table(envelopeClip("a", emphasis = true))
     table.model.pick(Phone.MID_RANGE)
-    // Clamped to 25 to 75 %, so it has points where the range is crossed.
-    assertEquals(5, table.rig.envelopes.single()!!.size)
+    // Squeezed into 25 to 75 %.
+    assertEquals(listOf(0.25f, 0.75f, 0.75f), table.rig.envelopes.single()!!.frequencies.toList())
     table.rig.envelopes.clear()
     table.model.pick(Phone.OLD)
     assertNull(table.rig.envelopes.single())

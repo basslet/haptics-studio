@@ -33,12 +33,12 @@ final class HapticMotor: Motor {
     warmUp()
   }
 
-  func prepare(_ ahap: Ahap, lengthMs: Int) -> (any MotorVoice)? {
+  func prepare(_ shape: Shape) -> (any MotorVoice)? {
     guard isAvailable else { return nil }
     let voice: Voice
     do {
-      let patterns = try [ahap.continuous, ahap.transients].compactMap { try $0.map(Self.pattern) }
-      voice = Voice(motor: self, patterns: patterns, seconds: Double(lengthMs) / 1000)
+      let patterns = try Self.patterns(shape)
+      voice = Voice(motor: self, patterns: patterns, seconds: Double(shape.lengthMs) / 1000)
     } catch {
       logger.error("A clip cannot be played: \(error.localizedDescription)")
       return nil
@@ -49,13 +49,17 @@ final class HapticMotor: Motor {
     return voice
   }
 
-  static func pattern(_ pattern: Ahap.Pattern) throws -> CHHapticPattern {
-    let data = try JSONEncoder().encode(pattern)
-    let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-    return try CHHapticPattern(
-      dictionary: Dictionary(
-        uniqueKeysWithValues: object.map { (CHHapticPattern.Key(rawValue: $0.key), $0.value) }))
+  /// The continuous pattern first; the taps have one of their own.
+  static func patterns(_ shape: Shape) throws -> [CHHapticPattern] {
+    guard let ahap = shape.ahap() else { throw NotRendered() }
+    return try ["continuous", "transients"].compactMap { ahap[$0] as? [String: Any] }.map {
+      try CHHapticPattern(
+        dictionary: Dictionary(
+          uniqueKeysWithValues: $0.map { (CHHapticPattern.Key(rawValue: $0.key), $0.value) }))
+    }
   }
+
+  private struct NotRendered: Error {}
 
   /// Back in the app: fresh engines, so that a late report about the old ones drops nothing.
   private func renew() {

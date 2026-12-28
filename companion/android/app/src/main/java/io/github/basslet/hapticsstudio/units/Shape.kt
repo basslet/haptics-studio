@@ -64,7 +64,7 @@ data class Shape(
               }
       val amplitude = trimmed(points, trimAt * 1000)
       val lengthMs = amplitude.lastOrNull()?.ms?.roundToInt() ?: 0
-      if (lengthMs == 0) return EMPTY
+      if (lengthMs == 0 || amplitude.first().ms == amplitude.last().ms) return EMPTY
       return Shape(lengthMs, amplitude, trimmed(frequency, trimAt * 1000), emphasis)
     }
 

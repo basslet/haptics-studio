@@ -37,8 +37,8 @@ struct Parts {
       if NSClassFromString("XCTestCase") != nil { return nil }
       DebugLaunch.reset()
     #endif
-    var demos: [RenderedClip] = []
-    var lessons: [RenderedClip] = []
+    var demos: [Clip] = []
+    var lessons: [Clip] = []
     do {
       let library = try ClipLibrary()
       (demos, lessons) = (library.demos, library.lessons)

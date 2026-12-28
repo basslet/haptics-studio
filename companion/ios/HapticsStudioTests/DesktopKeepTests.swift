@@ -18,12 +18,10 @@ struct DesktopKeepTests {
   /// An edit of the haptics and the sound of "a", which the phone holds.
   private func edit(_ sound: Data?, reply: Data?) {
     rig.update("a", clip: "update", sound: sound)
-    rig.emit("get_ahap", DesktopRig.reply("ahap50", ["clipId": "a"]))
-    rig.emit("get_ahap", DesktopRig.reply("ahap50plain", ["clipId": "a"]))
     rig.answerSound("a", reply)
   }
 
-  private func expectKept(_ old: RenderedClip) {
+  private func expectKept(_ old: Clip) {
     #expect(desktop.clips["a"] == old)
     #expect(rig.cachedFiles == [old.sound!.lastPathComponent])
     #expect(desktop.loading("a") == .failed)
@@ -38,7 +36,7 @@ struct DesktopKeepTests {
     rig.emit("current_project", DesktopRig.project(["a"]))
   }
 
-  private func connectAndAnswer() -> RenderedClip {
+  private func connectAndAnswer() -> Clip {
     rig.connect(["a"])
     rig.answer("a")
     return desktop.clips["a"]!
@@ -86,8 +84,8 @@ struct DesktopKeepTests {
     #expect(desktop.loading("a") == .loaded)
   }
 
-  @Test func renderingsOverTheMemoryLimitAreAskedForAgain() {
-    desktop.renderingLimit = 100
+  @Test func hapticsOverTheMemoryLimitAreAskedForAgain() {
+    desktop.hapticsLimit = 100
     rig.connect(["a"])
     rig.answer("a")
     #expect(desktop.clips["a"] == nil)

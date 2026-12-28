@@ -32,10 +32,11 @@ A clip file holds:
 | `lengthMs` | Length of the haptics |
 | `sound` | As in the index |
 | `haptic` | The clip's `haptic` JSON: times in seconds, values 0 to 1 |
-| `ahap` | `continuous` and `transients`, each an AHAP pattern; `transients` may be `null` |
 | `waveform` | `amplitudes` 0 to 255 and `timings` in ms |
 | `envelope` | `control_points`, each `amplitude` and `frequency` 0 to 1 and `duration_ms` from the point before; it has no emphasis |
-| `withoutEmphasis` | `haptic`, `ahap` and `waveform` rendered with the emphasis taken out |
+| `withoutEmphasis` | `waveform`, rendered with the emphasis taken out |
+
+The iOS app reads `haptic` alone and renders it with the Haptics SDK. The renderings are for the Android app.
 
 ## Reading a Case
 
@@ -52,7 +53,7 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 ```
 
 - Times are in ms, not rounded. `amplitude` and `frequency` are `[ms, value]`, `emphasis` is `[ms, amplitude, frequency]`.
-- `lengthMs` is the time of the last amplitude point, rounded. When it is 0, the clip is empty and all lists are empty.
+- `lengthMs` is the time of the last amplitude point, rounded. When it is 0, or when all amplitude points share one time, the clip is empty and all lists are empty.
 - A missing or empty frequency envelope gives `[]`.
 - A clip is empty when a time of either envelope is not a finite number, is below 0, goes back, or lies above 3600 s. Equal times are a step.
 - Every value of a clip, those of the emphasis included, is limited to 0 to 1, before anything else is done with it.
@@ -111,20 +112,22 @@ Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the be
 | :--- | :--- | :--- |
 | `preset` | `phone`, `column` | `settings`: the start values |
 | `range` | `range`, `end` (`low` or `high`), `to` | `output`: the range with that end moved; the ends stay at least 10 apart and do not cross |
-| `shape`, `ahap`, `waveform` | `settings`, `input` | `output`, the same type |
+| `shape`, `waveform` | `settings`, `input` | `output`, the same type |
 
 `settings` are `method` (`envelope`, `waveform`, `onoff`, or `null` where there is no choice), `fixedStrength`, `fixedFrequency`, `emphasis` and `range` as `[low, high]` in percent. The method locks settings: `envelope` turns emphasis off; `waveform` fixes the frequency; `onoff` fixes frequency and strength. `column` is `ahap` for the app that plays AHAP and `waveform` for the app with vibration methods.
 
 - **Full or nothing** (fixed strength): a value of at least 0.02 is 1, a smaller one 0. Along a line, a step (two points at one time) is added where the line reaches 0.02.
 - **Fixed frequency:** the middle of the range, `(low + high) / 200`, at every point.
-- **Range:** a frequency outside moves to the nearer end. Where the line between two points crosses an end, a point is added at the crossing. A point on an end adds none.
-- Full or nothing, on the amplitude, and the range, on a frequency that is not fixed, leave no two equal points in a row. A fixed frequency and an amplitude without fixed strength keep every point.
+- **Range:** the frequencies are squeezed into it. A frequency `f` becomes `(low + (high - low) * f) / 100`: with 25 to 75 %, the values 0, 0.5 and 1 become 0.25, 0.5 and 0.75.
+- Full or nothing leaves no two equal points in a row. The other rules keep every point.
 
 For a **shape**: the rules apply to `amplitude` and `frequency`. A shape without frequency envelope has frequency 0; when a setting changes that, `frequency` gets a point at 0 and at `lengthMs`. Emphasis off empties `emphasis`; on, its frequency follows the frequency rules, and with fixed strength a point of at least 0.02 gets strength 1 and a weaker one goes.
 
-For **AHAP**: the values of the intensity curve, of the sharpness curve and the intensity of a transient are square roots. Compare their squares with the limits; a crossing lies on the line between the values as they are, at the root of the limit. The sharpness of a transient is not a root. A clip without sharpness curve gets one after the intensity curve, with a point at the first and last time of that curve, when a setting changes its frequency of 0. Emphasis off drops `transients`; a `transients` pattern with no event left is `null`. The continuous events stay. Simulate a phone without emphasis from the `withoutEmphasis` rendering, because the intensity curve of the other one is lowered at emphasis points.
-
 For a **waveform**: only strength applies, as `amplitude / 255`, and full is 255. Emphasis is mixed in: take the `withoutEmphasis` rendering.
+
+## Ahap
+
+In: `clip`, the `id` of a clip in `clips/`. Out: `ahap`, with `continuous` and `transients`, each an AHAP pattern or `null`: the clip as the desktop renders it. Only the iOS app runs these cases.
 
 ## Length
 

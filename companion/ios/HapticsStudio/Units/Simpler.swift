@@ -60,9 +60,8 @@ nonisolated enum Simpler {
     let fixedStrength: Bool
     let fixedFrequency: Bool
     let emphasis: Bool
-    let low: Double
-    let high: Double
-    var middle: Double { (low + high) / 2 }
+    private let low: Double
+    private let high: Double
 
     init(_ settings: Settings) {
       let method = settings.method
@@ -72,12 +71,11 @@ nonisolated enum Simpler {
       low = settings.range.low / 100
       high = settings.range.high / 100
     }
-  }
 
-  /// A value where "full or nothing" or the range cuts a line, and what it becomes on each side.
-  struct Limit {
-    let at: Double
-    let step: (Double) -> Double
+    /// A narrower range squeezes: 0 and 1 become its ends.
+    func tune(_ frequency: Double) -> Double {
+      fixedFrequency ? (low + high) / 2 : low + (high - low) * frequency
+    }
   }
 
   static func preset(_ phone: Phone, for column: Column) -> Settings {
@@ -107,25 +105,21 @@ nonisolated enum Simpler {
   static func apply(_ settings: Settings, to shape: Shape) -> Shape {
     let rules = Rules(settings)
     var result = shape
-    if rules.fixedStrength {
-      result.amplitude = full(result.amplitude, at: Constants.fullStrengthFrom)
-    }
-    let tune = { (value: Double) in
-      rules.fixedFrequency ? rules.middle : min(rules.high, max(rules.low, value))
-    }
-    if shape.frequency.isEmpty, shape.lengthMs > 0, tune(0) != 0 {
-      result.frequency = [0, Double(shape.lengthMs)].map { Shape.Point(ms: $0, value: tune(0)) }
-    } else if rules.fixedFrequency {
-      result.frequency = shape.frequency.map { Shape.Point(ms: $0.ms, value: rules.middle) }
+    if rules.fixedStrength { result.amplitude = full(result.amplitude) }
+    let silent = rules.tune(0)
+    if shape.frequency.isEmpty, shape.lengthMs > 0, silent != 0 {
+      result.frequency = [0, Double(shape.lengthMs)].map { Shape.Point(ms: $0, value: silent) }
     } else {
-      result.frequency = clamp(shape.frequency, rules.low, rules.high)
+      result.frequency = shape.frequency.map {
+        Shape.Point(ms: $0.ms, value: rules.tune($0.value))
+      }
     }
     result.emphasis = (rules.emphasis ? shape.emphasis : [])
       .filter { !rules.fixedStrength || $0.amplitude >= Constants.fullStrengthFrom }
       .map {
         Shape.Emphasis(
           ms: $0.ms, amplitude: rules.fixedStrength ? 1 : $0.amplitude,
-          frequency: tune($0.frequency))
+          frequency: rules.tune($0.frequency))
       }
     return result
   }
@@ -140,42 +134,26 @@ nonisolated enum Simpler {
     return result
   }
 
-  /// "Full or nothing", with `threshold` in the scale of the values.
-  static func full(_ points: [Shape.Point], at threshold: Double) -> [Shape.Point] {
-    let step = { (value: Double) -> Double in value >= threshold ? 1 : 0 }
-    return limit(points, [Limit(at: threshold, step: step)], step)
-  }
-
-  static func clamp(_ points: [Shape.Point], _ low: Double, _ high: Double) -> [Shape.Point] {
-    let limits = [low, high].map { end in Limit(at: end, step: { _ in end }) }
-    return limit(points, limits) { min(high, max(low, $0)) }
-  }
-
-  /// Maps each value, adding a point where the line between two points crosses a limit,
-  /// and leaves no two equal points in a row.
-  private static func limit(
-    _ points: [Shape.Point], _ limits: [Limit], _ map: (Double) -> Double
-  ) -> [Shape.Point] {
+  /// "Full or nothing", with a step added where the line between two points reaches the threshold.
+  /// It leaves no two equal points in a row.
+  static func full(_ points: [Shape.Point]) -> [Shape.Point] {
+    let at = Constants.fullStrengthFrom
+    let step = { (value: Double) -> Double in value >= at ? 1 : 0 }
     var out: [Shape.Point] = []
     func push(_ ms: Double, _ value: Double) {
-      if let last = out.last, abs(last.ms - ms) < 1e-9, abs(last.value - value) < 1e-9 { return }
+      if let last = out.last, abs(last.ms - ms) < 1e-9, last.value == value { return }
       out.append(Shape.Point(ms: ms, value: value))
     }
     for (index, from) in points.enumerated() {
-      push(from.ms, map(from.value))
+      push(from.ms, step(from.value))
       guard index < points.count - 1 else { break }
       let to = points[index + 1]
-      let crossed = limits.filter {
-        (from.value - $0.at) * (to.value - $0.at) < 0 || $0.step(from.value) != $0.step(to.value)
-      }
-      let crossings = crossed.map { limit in
-        let part = (limit.at - from.value) / (to.value - from.value)
-        return (ms: from.ms + part * (to.ms - from.ms), limit: limit)
-      }
-      for crossing in crossings.sorted(by: { $0.ms < $1.ms }) {
-        push(crossing.ms, crossing.limit.step(from.value))
-        push(crossing.ms, crossing.limit.step(to.value))
-      }
+      guard step(from.value) != step(to.value) else { continue }
+      var crossing = from.ms + (at - from.value) / (to.value - from.value) * (to.ms - from.ms)
+      // A point keeps its own time to the last digit, because its emphasis is found by it.
+      if abs(to.ms - crossing) < 1e-9 { crossing = to.ms }
+      push(crossing, step(from.value))
+      push(crossing, step(to.value))
     }
     return out
   }
