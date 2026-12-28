@@ -327,10 +327,6 @@ struct PairingTests {
     let phone = Paired()
     phone.pairing.watch()
     phone.desk.connect(["a"])
-    let end = ContinuousClock.now + .seconds(60)
-    while phone.model.source != "Test desktop" {
-      try #require(ContinuousClock.now < end, "Play was not told")
-      try await Task.sleep(for: .milliseconds(10))
-    }
+    try await Hosted.until("word of the desktop on Play") { phone.model.source == "Test desktop" }
   }
 }
