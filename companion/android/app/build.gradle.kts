@@ -112,7 +112,7 @@ android {
     warningsAsErrors = true
     // These turn red by themselves when someone else publishes a version.
     disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
-    // x86_64 is untried with the SDK; `abis` names what the app is built for.
+    // It asks for x86_64; `abis` names what the app is built for.
     disable += "ChromeOsAbiSupport"
   }
 

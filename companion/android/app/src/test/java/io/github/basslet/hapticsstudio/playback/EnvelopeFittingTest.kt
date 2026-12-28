@@ -20,7 +20,7 @@ class EnvelopeFittingTest {
   private fun FittedEnvelope.durations() = points.map { it.durationMs }
 
   private fun fit(envelope: AndroidPwle, limits: EnvelopeLimits = this.limits) =
-      fitEnvelope(envelope, envelope.durationMs, limits)
+      fitEnvelope(envelope, envelope.durationsMs.sum(), limits)
 
   @Test
   fun emptyEnvelopeIsRejected() {

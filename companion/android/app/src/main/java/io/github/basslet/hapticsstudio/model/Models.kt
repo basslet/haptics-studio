@@ -103,16 +103,11 @@ class AndroidWaveform(
 ) {
   companion object {
     fun fromJson(data: JSONObject): AndroidWaveform {
-      val amplitudesArray = data.optJSONArray("amplitudes")
-      val timingsArray = data.optJSONArray("timings")
-      val count = minOf(amplitudesArray?.length() ?: 0, timingsArray?.length() ?: 0)
-      val amplitudes = IntArray(count)
-      val timings = LongArray(count)
-      for (i in 0 until count) {
-        amplitudes[i] = amplitudesArray!!.getInt(i).coerceIn(0, 255)
-        timings[i] = timingsArray!!.getLong(i)
-      }
-      return AndroidWaveform(amplitudes, timings)
+      val amplitudes = data.getJSONArray("amplitudes")
+      val timings = data.getJSONArray("timings")
+      return AndroidWaveform(
+          IntArray(amplitudes.length(), amplitudes::getInt),
+          LongArray(timings.length(), timings::getLong))
     }
   }
 }
@@ -128,9 +123,6 @@ class AndroidPwle(
 ) {
   val size: Int
     get() = amplitudes.size
-
-  val durationMs: Long
-    get() = durationsMs.sum()
 
   companion object {
     fun fromJson(data: JSONObject): AndroidPwle {
