@@ -7,7 +7,7 @@
 
 # What Phones Do with Fast Haptics and Sound
 
-Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written for anyone who plays designed haptics on phones. Each finding says how it was measured and how far it reaches: one iPhone 15, one Pixel 10 (Android 16, then Android 17 after an update) and one Pixel 9 (Android 17), one tester. Results on the Pixel 10 are from Android 16 unless they say otherwise.
+Measured on 2026-12-27 and 28 while building the [mobile app](mobile-app.md), written for anyone who plays designed haptics on phones. Each finding says how it was measured and how far it reaches: one iPhone 15, one Pixel 10 (Android 16, then Android 17 after an update) and one Pixel 9 (Android 17), one tester. Results on the Pixel 10 are from Android 16 unless they say otherwise.
 
 "Felt" is what the tester said. "Measured" comes from a log, a recording or the system's own record. "Likely" is a conclusion that nothing has tested yet.
 
@@ -17,6 +17,7 @@ Measured on 2026-12-27 while building the [mobile app](mobile-app.md), written f
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
 | play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`, and know that a Pixel 10 with Android 16 stays silent for a whole envelope that has one point at the highest frequency it reports. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
+| want emphasis in an envelope | write each hit into it as points: 10 ms of silence, then 15 to 30 ms at 75 to 100 % strength, falling from the highest frequency to the resonance. |
 | repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
 | design a clip that will repeat fast | put its attack into the first 30 ms. Where each hit stops the one before, what comes later than the next hit is never felt. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
@@ -147,7 +148,38 @@ A waveform always plays near the resonance. So a clip of low sharpness and full 
 
 **The Pixel 10 plays shorter points than it reports.** It gives 20 ms as the shortest (`getMinControlPointDurationMillis`), which the documentation calls the minimum allowed. Envelopes with points of 1 to 3 ms were played whole, one of them with 201 points. Whether another phone does that is not known.
 
-**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy. A sword hit that loses 51 % "feels good" both ways, as an envelope and as a waveform with its emphasis; it is the only one compared so far. Turning emphasis into short points of the envelope is an idea that nobody has tried yet.
+**Envelopes play no emphasis.** Of the 132 sample clips of Haptics Studio, 57 lose emphasis as envelopes, and 14 of them more than half of their energy. A sword hit that loses 51 % "feels good" both ways, as an envelope and as a waveform with its emphasis. The next section puts emphasis into the envelope.
+
+## Android: Emphasis Inside an Envelope (#193)
+
+**The hit that was chosen,** on the Pixel 10 with Android 17 (CP3A.261005.005), written into the envelope as points 1 ms apart at its edges:
+
+| Part | Value |
+| :--- | :--- |
+| Before the hit | 10 ms of silence, also inside a steady vibration |
+| Length | 15 ms for the sharpest hit, 20 ms for a middle one, 30 ms for the dullest |
+| Strength | 75 % for the softest, 100 % for the strongest: 0.75 + 0.25 × the designed strength |
+| Frequency | falls during the hit from 163 to 129 Hz, just below the highest one to about the resonance, the same for dull and sharp |
+
+**How it was chosen.** One tester, six versions in turn, each beside its waveform. The clips were rising hits in silence and over a steady vibration of 30 %, dull and sharp hits in turn, and the demos Switch, Button, Kick and Box.
+
+| Tried | Felt |
+| :--- | :--- |
+| 12 ms at the designed strength | Every hit is felt, but over the vibration "hardly". |
+| 12, 20 and 30 ms, strength from 50 to 100 % | 30 ms seemed clearer at first; tried again, 20 ms was better. |
+| Dull and sharp by frequency, 20 ms at full strength: 94 and 163 Hz, or 118 and 139 Hz | 94 and 163 Hz are the "strongest, clearest", although the phone reports less force there than near 130 Hz. |
+| Before the hit: vibration at 40 %, 10 ms of silence, or 20 ms of silence | 10 ms of silence was chosen. |
+| 129, 150 or 163 Hz, or a fall from 163 to 129 Hz | The fall was chosen. |
+| Softest hit at 50, 65 or 75 % | At 50 % the soft hits are too weak; 75 % "is good". |
+| Dull and sharp by length: 30, 20 and 15 ms | "Differences are subtle, but good." |
+
+**Why a hit starts above the resonance.** There the motor is strongest, but it takes longest to rise and fall. At 129 Hz, 20 ms are two and a half swings of the motor, at 163 Hz more than three. This is the tester's reasoning; the movement of the phone was not measured.
+
+**The waveform** was the "strongest" beside the first version, with hits of 12 to 30 ms at 129 Hz. Why is not known: on paper, nearly all scaled hits are as strong or stronger. Whether it still is beside the chosen version was not asked.
+
+**Read from the phone:** `dumpsys vibrator_manager` shows these envelopes played to their end, each hit with the strength, length and frequencies above.
+
+**How far it reaches:** one phone and one tester. With Android 16 these envelopes were not played.
 
 ## Android: Silence That Hums (#147)
 
