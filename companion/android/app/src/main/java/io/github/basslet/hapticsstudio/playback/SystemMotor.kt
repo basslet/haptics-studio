@@ -109,8 +109,9 @@ internal constructor(
 
   override val hasFrequency = isAvailable && limits != null
 
-  // shortcut: renders on the main thread; a debug build on an emulator took 0.1 s for 4 s of Rain,
-  // 0.3 s for 60 s and 1.4 s for 10 minutes. The player moves off the main thread with the next card.
+  // shortcut: renders on the main thread. In a debug build on an emulator, opening Rain repeated to
+  // 10 minutes with two neighbours as long took 1.1 s, and 60,000 hits in each 4 s; twice that with
+  // a simpler phone. It moves off this thread when the player moves into the SDK.
   override fun prepare(shape: Shape, envelopeAllowed: Boolean): MotorVoice? {
     if (!isAvailable || shape.lengthMs <= 0) return null
     val haptic = shape.toHaptic().toString()
@@ -118,16 +119,17 @@ internal constructor(
     return envelope?.let(::EnvelopeVoice) ?: waveform(haptic, shape.lengthMs)?.let(::WaveformVoice)
   }
 
-  private fun rendered(haptic: String, target: String) = render(haptic, target)?.let(::JSONObject)
-
   private fun envelope(haptic: String, lengthMs: Int, limits: EnvelopeLimits): FittedEnvelope? {
-    val points = rendered(haptic, "envelope") ?: return null
-    return fitEnvelope(AndroidPwle.fromJson(points), lengthMs.toLong(), limits)
+    val points = render(haptic, "envelope") ?: return null
+    // One brace for each point and one around them. Reading very many takes seconds, and
+    // `fitEnvelope`, which can leave out the first, would refuse them.
+    if (points.count { it == '{' } > MAX_STEPS + 2) return null
+    return fitEnvelope(AndroidPwle.fromJson(JSONObject(points)), lengthMs.toLong(), limits)
   }
 
   private fun waveform(haptic: String, lengthMs: Int): AndroidWaveform? {
-    val steps = rendered(haptic, "waveform") ?: return null
-    return fitted(AndroidWaveform.fromJson(steps), lengthMs, hasAmplitudeControl)
+    val steps = render(haptic, "waveform") ?: return null
+    return fitted(AndroidWaveform.fromJson(JSONObject(steps)), lengthMs, hasAmplitudeControl)
   }
 
   private inner class EnvelopeVoice(private val envelope: FittedEnvelope) : MotorVoice {

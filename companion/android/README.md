@@ -32,7 +32,8 @@ Studio. The app is written in Kotlin with Jetpack Compose.
 - [Rust](https://rustup.rs) with the target of the phones, `rustup target add aarch64-linux-android`
 - The Android NDK 30.0.16248370, from the SDK Manager of Android Studio or
   `sdkmanager "ndk;30.0.16248370"`
-- macOS or Linux: the build runs shell scripts
+- macOS or Linux, because the build runs shell scripts, with libclang: macOS has it with Xcode, Linux in
+  a package such as `libclang-dev`
 
 ## Getting Started
 

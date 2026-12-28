@@ -212,6 +212,17 @@ class SystemMotorTest {
     assertEquals(List(2) { "[3, 90] [10, 10] repeat -1" }, calls)
   }
 
+  /** Reading 360,000 points took seconds. This text cannot be read, so doing that would throw. */
+  @Test
+  fun anEnvelopeOfFarTooManyPointsIsNotRead() {
+    val motor =
+        motor(vibrator = true, amplitudeControl = true, limits) { haptic, target ->
+          if (target == "envelope") "{".repeat(MAX_STEPS + 3) else render(haptic, target)
+        }
+    motor.prepare(shape(20), envelopeAllowed = true)!!.play(repeats = false)
+    assertEquals(listOf("[3, 90] [10, 10] repeat -1"), calls)
+  }
+
   @Test
   fun aPhoneWithoutEnvelopesPlaysTheWaveform() {
     val motor = motor(vibrator = true, amplitudeControl = true)

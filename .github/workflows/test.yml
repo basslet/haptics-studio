@@ -107,7 +107,7 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      # The version `app/build.gradle.kts` names; the tests also need libclang, which the runner has.
+      # The version `app/build.gradle.kts` names. The SDK also needs libclang, which the runner has.
       - name: Get the NDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"'
 
