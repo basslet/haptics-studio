@@ -18,7 +18,7 @@
 │   │   ├── wsServer.ts      # Socket.IO server for device preview
 │   │   ├── wsClipPayload.ts # What phones are sent, and what is read from them
 │   │   ├── device.ts        # ADB device discovery & USB forwarding
-│   │   ├── updater.ts       # Auto-updater (electron-updater)
+│   │   ├── updater.ts       # Check for Updates: asks GitHub for a newer release
 │   │   ├── ffmpeg.ts        # Audio conversion (FFmpeg WASM)
 │   │   ├── listeners/       # IPC handlers (clips, project, files, device…)
 │   │   ├── actions/         # Business logic (analysis, files, project)

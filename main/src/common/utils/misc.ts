@@ -70,18 +70,6 @@ export function generateRandomDigits(length = 4): string {
 }
 
 /**
- * Get the release channel based on app version
- * @returns The release channel ('beta' or 'latest')
- */
-export function getReleaseChannel(): string {
-  const {app} = Configs.configs;
-  if (app.version.includes('beta')) {
-    return 'beta';
-  }
-  return 'latest';
-}
-
-/**
  * Get the application version
  * @returns The app version string
  */

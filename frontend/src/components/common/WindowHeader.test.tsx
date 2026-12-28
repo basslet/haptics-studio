@@ -24,10 +24,9 @@ jest.mock('react-redux', () => ({
 
 const renderSubject = (options: {
   projectOpen: boolean;
-  termsAccepted?: boolean;
   dirty?: boolean;
 }): RenderResult => {
-  const {projectOpen, termsAccepted = true, dirty = false} = options;
+  const {projectOpen, dirty = false} = options;
   return render(<WindowHeader />, {
     selectors: {
       project: {
@@ -51,7 +50,6 @@ const renderSubject = (options: {
           isCurrentProjectDirty: dirty,
         }),
         isOnWindows: () => false,
-        areTermsAccepted: () => termsAccepted,
         getUpdaterInfo: () => ({
           progress: null,
           downloaded: false,
@@ -73,11 +71,6 @@ describe('<WindowHeader />', () => {
     expect(dispatchMock).toHaveBeenCalledWith(
       actions.app.requestDevicesStatus(),
     );
-  });
-
-  it('renders an empty view when the terms screen is visible', () => {
-    const subject = renderSubject({projectOpen: false, termsAccepted: false});
-    expect(subject).toMatchSnapshot();
   });
 
   it('allows to get back to the home', () => {

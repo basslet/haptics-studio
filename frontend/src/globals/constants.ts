@@ -141,7 +141,6 @@ export const PasteEmphasisDuckingAfterDuration = 0.03;
 export const PasteEmphasisDuckingChangeDuration = 0.001;
 
 /* Local Storage Constants */
-export const TermsAcceptedKey = 'terms-accepted';
 export const ExportDefaultFormatOption = 'export-default-format-option';
 export const ExportDefaultWaveFormatOption =
   'export-default-wave-format-option';

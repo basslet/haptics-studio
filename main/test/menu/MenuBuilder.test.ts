@@ -101,7 +101,6 @@ describe('MenuBuilder', () => {
   const createDefaultBuildOptions = (
     overrides: Partial<MenuBuildOptions> = {},
   ): MenuBuildOptions => ({
-    termsAccepted: true,
     hasCurrentProject: true,
     isCurrentProjectDirty: false,
     isTutorial: false,
@@ -188,169 +187,136 @@ describe('MenuBuilder', () => {
   });
 
   describe('build', () => {
-    describe('when terms are not accepted', () => {
-      it('builds minimal menu without dev tools', () => {
-        const options = createDefaultBuildOptions({
-          termsAccepted: false,
-          isDevelopment: false,
-        });
-
-        const menu = menuBuilder.build(options);
-
-        expect(menu).toBeDefined();
-        expect(MenuBuildFromTemplate.mock.calls.length).toBeGreaterThan(0);
-        expect(Menu.setApplicationMenu).toHaveBeenCalledWith(menu);
+    it('builds full menu on macOS', () => {
+      const options = createDefaultBuildOptions({
+        isOnWindows: false,
       });
 
-      it('includes dev tools when in development mode', () => {
-        const options = createDefaultBuildOptions({
-          termsAccepted: false,
-          isDevelopment: true,
-        });
+      const menu = menuBuilder.build(options);
 
-        menuBuilder.build(options);
-
-        const template = MenuBuildFromTemplate.mock
-          .calls[0][0] as MockMenuItemOptions[];
-        const viewMenu = template.find(item => item.label === 'View');
-        expect(viewMenu).toBeDefined();
-      });
+      expect(menu).toBeDefined();
+      expect(Menu.setApplicationMenu).toHaveBeenCalledWith(menu);
     });
 
-    describe('when terms are accepted', () => {
-      it('builds full menu on macOS', () => {
-        const options = createDefaultBuildOptions({
-          termsAccepted: true,
-          isOnWindows: false,
-        });
-
-        const menu = menuBuilder.build(options);
-
-        expect(menu).toBeDefined();
-        expect(Menu.setApplicationMenu).toHaveBeenCalledWith(menu);
+    it('merges about menu into file menu on Windows', () => {
+      const options = createDefaultBuildOptions({
+        isOnWindows: true,
       });
 
-      it('merges about menu into file menu on Windows', () => {
-        const options = createDefaultBuildOptions({
-          termsAccepted: true,
-          isOnWindows: true,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const template = MenuBuildFromTemplate.mock
+        .calls[0][0] as MockMenuItemOptions[];
+      // On Windows, first menu should be File with about items merged
+      expect(template[0].id).toBe('file');
+      expect(template[0].submenu?.map(item => item.id)).toContain('updater');
+    });
 
-        const template = MenuBuildFromTemplate.mock
-          .calls[0][0] as MockMenuItemOptions[];
-        // On Windows, first menu should be File with about items merged
-        expect(template[0].id).toBe('file');
+    it('includes dev tools menu when in development mode', () => {
+      const options = createDefaultBuildOptions({
+        isDevelopment: true,
       });
 
-      it('includes dev tools menu when in development mode', () => {
-        const options = createDefaultBuildOptions({
-          termsAccepted: true,
-          isDevelopment: true,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const template = MenuBuildFromTemplate.mock
+        .calls[0][0] as MockMenuItemOptions[];
+      const viewMenu = template.find(item => item.label === 'View');
+      expect(viewMenu).toBeDefined();
+    });
 
-        const template = MenuBuildFromTemplate.mock
-          .calls[0][0] as MockMenuItemOptions[];
-        const viewMenu = template.find(item => item.label === 'View');
-        expect(viewMenu).toBeDefined();
+    it('enables save when project is dirty and not a tutorial', () => {
+      const options = createDefaultBuildOptions({
+        hasCurrentProject: true,
+        isCurrentProjectDirty: true,
+        isTutorial: false,
       });
 
-      it('enables save when project is dirty and not a tutorial', () => {
-        const options = createDefaultBuildOptions({
-          hasCurrentProject: true,
-          isCurrentProjectDirty: true,
-          isTutorial: false,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const saveItem = menuBuilder.getMenuItemById('save');
+      expect(saveItem?.enabled).toBe(true);
+    });
 
-        const saveItem = menuBuilder.getMenuItemById('save');
-        expect(saveItem?.enabled).toBe(true);
+    it('disables save when project is a tutorial', () => {
+      const options = createDefaultBuildOptions({
+        hasCurrentProject: true,
+        isCurrentProjectDirty: true,
+        isTutorial: true,
       });
 
-      it('disables save when project is a tutorial', () => {
-        const options = createDefaultBuildOptions({
-          hasCurrentProject: true,
-          isCurrentProjectDirty: true,
-          isTutorial: true,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const saveItem = menuBuilder.getMenuItemById('save');
+      expect(saveItem?.enabled).toBe(false);
+    });
 
-        const saveItem = menuBuilder.getMenuItemById('save');
-        expect(saveItem?.enabled).toBe(false);
+    it('disables close when no current project', () => {
+      const options = createDefaultBuildOptions({
+        hasCurrentProject: false,
       });
 
-      it('disables close when no current project', () => {
-        const options = createDefaultBuildOptions({
-          hasCurrentProject: false,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const closeItem = menuBuilder.getMenuItemById('close');
+      expect(closeItem?.enabled).toBe(false);
+    });
 
-        const closeItem = menuBuilder.getMenuItemById('close');
-        expect(closeItem?.enabled).toBe(false);
+    it('builds edit menu with default controls when defaultControls is true', () => {
+      const options = createDefaultBuildOptions({
+        defaultControls: true,
       });
 
-      it('builds edit menu with default controls when defaultControls is true', () => {
-        const options = createDefaultBuildOptions({
-          defaultControls: true,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      // Should use role-based items instead of custom implementations
+      expect(MenuBuildFromTemplate.mock.calls.length).toBeGreaterThan(0);
+    });
 
-        // Should use role-based items instead of custom implementations
-        expect(MenuBuildFromTemplate.mock.calls.length).toBeGreaterThan(0);
+    it('builds edit menu with custom items when defaultControls is false', () => {
+      const options = createDefaultBuildOptions({
+        defaultControls: false,
       });
 
-      it('builds edit menu with custom items when defaultControls is false', () => {
-        const options = createDefaultBuildOptions({
-          defaultControls: false,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      const undoItem = menuBuilder.getMenuItemById('undo');
+      expect(undoItem).toBeDefined();
+    });
 
-        const undoItem = menuBuilder.getMenuItemById('undo');
-        expect(undoItem).toBeDefined();
+    it('builds minimal edit menu when no current project', () => {
+      const options = createDefaultBuildOptions({
+        hasCurrentProject: false,
       });
 
-      it('builds minimal edit menu when no current project', () => {
-        const options = createDefaultBuildOptions({
-          hasCurrentProject: false,
-        });
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      // Edit menu should have basic role-based items
+      expect(MenuBuildFromTemplate.mock.calls.length).toBeGreaterThan(0);
+    });
 
-        // Edit menu should have basic role-based items
-        expect(MenuBuildFromTemplate.mock.calls.length).toBeGreaterThan(0);
-      });
+    it('populates recent projects submenu', () => {
+      const options = createDefaultBuildOptions();
 
-      it('populates recent projects submenu', () => {
-        const options = createDefaultBuildOptions();
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      expect(mockDataProviders.getRecentProjects).toHaveBeenCalled();
+    });
 
-        expect(mockDataProviders.getRecentProjects).toHaveBeenCalled();
-      });
+    it('populates samples submenu', () => {
+      const options = createDefaultBuildOptions();
 
-      it('populates samples submenu', () => {
-        const options = createDefaultBuildOptions();
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
+      expect(mockDataProviders.getSamplesProjects).toHaveBeenCalled();
+    });
 
-        expect(mockDataProviders.getSamplesProjects).toHaveBeenCalled();
-      });
+    it('populates help menu items', () => {
+      const options = createDefaultBuildOptions();
 
-      it('populates help menu items', () => {
-        const options = createDefaultBuildOptions();
+      menuBuilder.build(options);
 
-        menuBuilder.build(options);
-
-        expect(mockDataProviders.getHelpMenuItems).toHaveBeenCalled();
-      });
+      expect(mockDataProviders.getHelpMenuItems).toHaveBeenCalled();
     });
   });
 

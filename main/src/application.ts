@@ -19,7 +19,6 @@ import {
 } from 'electron-devtools-installer';
 
 import {name, build} from '../../package.json';
-import {TERMS_ACCEPTED} from '../../shared';
 import Logger from './common/logger';
 import Project from './common/project';
 import listenToEvents, {IPCMessage} from './listeners';
@@ -43,7 +42,7 @@ import {
 } from './common/utils';
 import ADBDevice from './device';
 import WSServer from './wsServer';
-import Updater from './updater';
+import {checkForUpdates} from './updater';
 import Analytics from './analytics'; // @oss-enable
 // @oss-disable
 import CrashReporter from './crashReporter';
@@ -192,9 +191,6 @@ export default class MainApplication {
     await this.initWindow();
 
     this.initListeners();
-
-    // Automatic check for updates
-    Updater.checkForUpdates();
 
     // Start WebSocket Server
     WSServer.instance.start();
@@ -562,7 +558,7 @@ export default class MainApplication {
           const message = await loadProject(action, projectFile, isDirty);
           this.sendToUI(action, message);
         },
-        onCheckForUpdates: () => Updater.instance.checkForUpdates(false),
+        onCheckForUpdates: () => void checkForUpdates(),
         openExternal: (url: string) => shell.openExternal(url),
         getAppVersion: () => getAppVersion(),
         getReleaseNotesPath: () => PathManager.instance.getReleaseNotesPath(),
@@ -590,7 +586,6 @@ export default class MainApplication {
 
     // Build menu with current options
     this.menuBuilder.build({
-      termsAccepted: TERMS_ACCEPTED,
       hasCurrentProject: Configs.instance.hasCurrentProject(),
       isCurrentProjectDirty: Configs.instance.isCurrentProjectDirty(),
       isTutorial: Project.instance.isTutorial(),

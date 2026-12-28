@@ -7,6 +7,3 @@
 
 export * from './ipc-channels';
 export * from './ipc-types';
-
-/** This build asks nobody to accept terms. The window and the main process both read it here. */
-export const TERMS_ACCEPTED = true;

@@ -13,7 +13,7 @@ import { findLatestBuild, parseElectronApp } from 'electron-playwright-helpers';
 import rimraf from 'rimraf';
 import { promisify } from 'util';
 import { build } from '../../package.json';
-import { acceptTerms, delay, dropTestFile } from './utils';
+import { delay, dropTestFile } from './utils';
 
 const latestBuild = findLatestBuild('dist');
 const appInfo = parseElectronApp(latestBuild);
@@ -44,7 +44,6 @@ test.afterEach(async () => {
 
 test.describe('editor test', () => {
   test('copy and paste should confirm with Enter', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     const editorBounds = await page.getByTestId('editor').boundingBox();
@@ -84,7 +83,6 @@ test.describe('editor test', () => {
   });
 
   test('select all on the plot area should select all points', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
 
     const editorBounds = await page.getByTestId('editor').boundingBox();
@@ -103,7 +101,6 @@ test.describe('editor test', () => {
   });
 
   test('select all on the navigator area should select all clips', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content');
     await dropTestFile(page, 'navigator');
 
@@ -123,7 +120,6 @@ test.describe('editor test', () => {
   });
 
   test('load and split stereo files', async () => {
-    await acceptTerms(page);
     await dropTestFile(page, 'landing-content', 'stereo.wav');
 
     const editorBounds = await page.getByTestId('editor').boundingBox();

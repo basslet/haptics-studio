@@ -19,15 +19,6 @@ export function registerAppListeners(
   listenerMiddleware: ListenerMiddleware,
 ): void {
   listenerMiddleware.startListening({
-    actionCreator: appSlice.actions.updateTermsAndConditionsApprove,
-    effect: action => {
-      void typedInvoke(IpcInvokeChannel.TermsAndConditions, {
-        termsAccepted: action.payload.termsAccepted,
-      });
-    },
-  });
-
-  listenerMiddleware.startListening({
     actionCreator: appSlice.actions.fetchRecents,
     effect: async (action, listenerApi) => {
       const res = await typedInvoke(IpcInvokeChannel.RecentProjects);
@@ -137,13 +128,6 @@ export function registerAppListeners(
   });
 
   // --- Fire-and-forget IPC listeners ---
-
-  listenerMiddleware.startListening({
-    actionCreator: appSlice.actions.quitApplication,
-    effect: () => {
-      typedSend(IpcSendChannel.QuitApplication);
-    },
-  });
 
   listenerMiddleware.startListening({
     actionCreator: appSlice.actions.downloadUpdate,

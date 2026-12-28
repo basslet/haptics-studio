@@ -34,7 +34,6 @@ export type MenuToggleState = Partial<Record<MenuToggleItem, boolean>>;
  * Configuration options for building menus
  */
 export interface MenuBuildOptions {
-  termsAccepted: boolean;
   hasCurrentProject: boolean;
   isCurrentProjectDirty: boolean;
   isTutorial: boolean;

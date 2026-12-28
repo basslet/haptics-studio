@@ -66,13 +66,6 @@ export interface AudioAssetInfo {
 
 // -- App / globals ----------------------------------------------------------
 
-export interface TermsAndConditionsRequest {
-  termsAccepted: boolean;
-}
-export interface TermsAndConditionsResponse {
-  termsAccepted: boolean;
-}
-
 export interface RecentProjectsResponse {
   projects: Array<ProjectMetadata & {error: string | undefined}>;
 }
@@ -344,10 +337,6 @@ export interface WsSetPlayheadRequest {
  */
 export interface IpcInvokeMap {
   // App / globals
-  [IpcInvokeChannel.TermsAndConditions]: {
-    request: TermsAndConditionsRequest;
-    response: TermsAndConditionsResponse;
-  };
   [IpcInvokeChannel.RecentProjects]: {
     request: void;
     response: RecentProjectsResponse;
@@ -547,7 +536,6 @@ export interface IpcInvokeMap {
 // ---------------------------------------------------------------------------
 
 export interface IpcSendMap {
-  [IpcSendChannel.QuitApplication]: void;
   [IpcSendChannel.RendererFatalError]: RendererFatalErrorRequest;
   [IpcSendChannel.OpenExternalUrl]: OpenExternalUrlRequest;
   [IpcSendChannel.WriteClipboardText]: WriteClipboardTextRequest;
