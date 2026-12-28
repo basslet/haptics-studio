@@ -99,7 +99,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          submodules: true
           persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      # The version `app/build.gradle.kts` names; the tests also need libclang, which the runner has.
+      - name: Get the NDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"'
 
       - name: Set up Java
         uses: actions/setup-java@v6
