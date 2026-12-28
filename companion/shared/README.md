@@ -124,7 +124,7 @@ For a **shape**: the rules apply to `amplitude` and `frequency`. A shape without
 
 In: `clip`, the `id` of a clip in `clips/`. Out: `ahap`, with `continuous` and `transients`, each an AHAP pattern or `null`: the clip as the desktop renders it. Only the iOS app runs these cases.
 
-## Android
+## Vibration
 
 In: `clip`. Out: `waveform`, with `amplitudes` 0 to 255 and `timings` in ms, and `envelope`, with `control_points`, each `amplitude` and `frequency` 0 to 1 and `duration_ms` from the point before: the clip as the desktop renders it. The desktop's envelope leaves emphasis out, so an app compares it with its own of the clip without emphasis. Only the Android app runs these cases, and its numbers differ by at most 0.000002.
 

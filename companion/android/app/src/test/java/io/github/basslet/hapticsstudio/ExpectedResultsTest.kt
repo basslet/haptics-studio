@@ -53,7 +53,7 @@ class ExpectedResultsTest {
   fun everyFileHasItsUnit() {
     val files = File(System.getProperty("expectedDir")!!).list()!!.filterNot { it.startsWith(".") }
     // What the two apps render: Ahap for the iPhone, Android for `SharedClipsTest`.
-    assertEquals((units.keys + "Ahap" + "Android").map { "$it.json" }.sorted(), files.sorted())
+    assertEquals((units.keys + "Ahap" + "Vibration").map { "$it.json" }.sorted(), files.sorted())
   }
 
   @Test

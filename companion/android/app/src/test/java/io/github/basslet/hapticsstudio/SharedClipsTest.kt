@@ -70,7 +70,7 @@ class SharedClipsTest {
   /** Every shared clip against the desktop's rendering of it. */
   @Test
   fun everyClipIsRenderedAsOnTheDesktop() {
-    val expected = JSONArray(File(System.getProperty("expectedDir"), "Android.json").readText())
+    val expected = JSONArray(File(System.getProperty("expectedDir"), "Vibration.json").readText())
     val cases = List(expected.length()) { expected.getJSONObject(it) }
     assertEquals(shapes.keys, cases.map { it.getString("clip") }.toSet())
     for (case in cases) {

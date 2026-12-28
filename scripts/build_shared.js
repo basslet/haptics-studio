@@ -140,7 +140,7 @@ function ahap(sdk, read) {
 
 // The same for Android. The desktop's envelope leaves emphasis out, so an app compares it with its
 // own envelope of the clip without.
-function android(sdk, read) {
+function vibration(sdk, read) {
   return read('index').clips.map(({id, name}) => {
     const {haptic} = read(id);
     const wave = sdk.renderHapticDataToWaveform(haptic, sdk.defaultWaveformRenderSettings());
@@ -157,7 +157,7 @@ function android(sdk, read) {
 // One case to a line, so that a changed rule reads well in a diff.
 function writeExpected(dir, clipsDir, sdk) {
   const read = (id) => JSON.parse(fs.readFileSync(path.join(clipsDir, `${id}.json`), 'utf8'));
-  const rendered = {Ahap: ahap(sdk, read), Android: android(sdk, read)};
+  const rendered = {Ahap: ahap(sdk, read), Vibration: vibration(sdk, read)};
   for (const [name, cases] of Object.entries({...expected(read), ...rendered})) {
     const lines = cases.map((c) => JSON.stringify({unit: name, ...c}));
     fs.writeFileSync(path.join(dir, `${name}.json`), `[\n${lines.join(',\n')}\n]\n`);

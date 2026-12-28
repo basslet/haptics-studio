@@ -174,7 +174,7 @@ The app renders its clips itself, with the [Haptics SDK](https://github.com/bass
 those it carries and those from the computer, which sends the clip only. The app changes the clip's
 points first, the trim and then the simpler phone (`units/Shape.kt`, `Simpler.kt`), writes them back as
 a `.haptic` clip and gives it to the SDK. The ring draws the same points.
-`companion/shared/expected/Android.json` holds the desktop's rendering of every shared clip, so a
+`companion/shared/expected/Vibration.json` holds the desktop's rendering of every shared clip, so a
 difference between the two fails a test.
 
 ## Envelopes
