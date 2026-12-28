@@ -17,7 +17,7 @@ It is also sample code for a companion app of your own: `Desktop/` holds the con
 
 - Xcode 27.2, the version CI builds with
 - [Rust](https://rustup.rs) with the targets of the iPhone and its simulator: `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`
-- The Haptics SDK: `git submodule update --init` in the repository. A build step of the project, `build_sdk.sh`, compiles it into the app
+- The Haptics SDK: `git submodule update --init` in the repository. A build step of the project, `build_sdk.sh`, compiles it into the app, for the simulator only on Apple silicon
 - iOS 17 or later, iPhone only
 - A physical iOS device — haptic feedback does not play in the Simulator
 

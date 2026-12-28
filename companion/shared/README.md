@@ -53,7 +53,7 @@ In: `haptic`, and `trimAt` in seconds when the clip is trimmed. Out: `shape`.
 ```
 
 - Times are in ms, not rounded. `amplitude` and `frequency` are `[ms, value]`, `emphasis` is `[ms, amplitude, frequency]`.
-- `lengthMs` is the time of the last amplitude point, rounded. When it is 0, the clip is empty and all lists are empty.
+- `lengthMs` is the time of the last amplitude point, rounded. When it is 0, or when all amplitude points share one time, the clip is empty and all lists are empty.
 - A missing or empty frequency envelope gives `[]`.
 - A clip is empty when a time of either envelope is not a finite number, is below 0, goes back, or lies above 3600 s. Equal times are a step.
 - Every value of a clip, those of the emphasis included, is limited to 0 to 1, before anything else is done with it.

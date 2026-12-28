@@ -22,5 +22,7 @@ command -v cargo >/dev/null || fail "Rust is not installed. Get it from https://
 [ -d "$(rustc --print sysroot)/lib/rustlib/$target" ] ||
   fail "Rust cannot build for this platform yet. Run: rustup target add $target"
 
+# Rust writes the paths of its sources into the library, and they begin with the builder's name.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home"
 cargo build --release --locked --package haptics_sdk_mobile --target "$target" \
   --manifest-path "$sdk/Cargo.toml" --target-dir "$OBJROOT/haptics-sdk"

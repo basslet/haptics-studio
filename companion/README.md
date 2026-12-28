@@ -127,7 +127,7 @@ Once paired, a companion app asks for what it needs, the project first. From the
 | `get_current_clip`  | device ↔ desktop | Request without a payload → the same for the clip that is open on the desktop        | Fetch the open clip               |
 | `clip_update`       | desktop → device | The same for a clip that was edited                                                  | Push edits in real time           |
 | `get_audio`         | device ↔ desktop | `{ clipId, binary? }` → `{ clipId, audio }`, a base64 data URI. With `binary: true` the reply is the event `get_audio_binary`, and `audio` holds the bytes of the file. `null` without a sound | Audio for synchronized playback   |
-| `get_ahap`          | device ↔ desktop | `{ clipId, emphasis? }` → `{ clipId, ahap }`                                         | iOS haptic playback               |
+| `get_ahap`          | device ↔ desktop | `{ clipId, emphasis? }` → `{ clipId, ahap }`                                         | Haptics for older iOS sample apps |
 | `get_android`       | device ↔ desktop | `{ clipId, gain?, sampleRate?, emphasis? }` → `{ clipId, data: { amplitudes, timings } }` | Android haptic playback           |
 | `get_android_pwle`  | device ↔ desktop | `{ clipId, gain?, emphasis? }` → `{ clipId, data: { control_points, transients } }`  | Android envelope playback         |
 | `current_clip`      | desktop → device | `{ currentClipId }`                                                                  | Notify clip selection change      |

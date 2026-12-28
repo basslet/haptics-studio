@@ -65,7 +65,7 @@ function shape(haptic, trimAt) {
   }
   const last = amplitude[amplitude.length - 1];
   const lengthMs = last ? Math.round(toMs(last.time)) : 0;
-  if (lengthMs === 0) {
+  if (lengthMs === 0 || amplitude[0].time === last.time) {
     return nothing();
   }
   return {

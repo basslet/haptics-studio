@@ -149,7 +149,9 @@ nonisolated enum Simpler {
       guard index < points.count - 1 else { break }
       let to = points[index + 1]
       guard step(from.value) != step(to.value) else { continue }
-      let crossing = from.ms + (at - from.value) / (to.value - from.value) * (to.ms - from.ms)
+      var crossing = from.ms + (at - from.value) / (to.value - from.value) * (to.ms - from.ms)
+      // A point keeps its own time to the last digit, because its emphasis is found by it.
+      if abs(to.ms - crossing) < 1e-9 { crossing = to.ms }
       push(crossing, step(from.value))
       push(crossing, step(to.value))
     }

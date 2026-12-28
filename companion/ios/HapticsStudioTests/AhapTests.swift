@@ -95,6 +95,41 @@ struct AhapTests {
     #expect(taps(try #require(weak.ahap())) == [0])
   }
 
+  @Test func onAStepAnEmphasisGoesToThePointThatIsNotStronger() throws {
+    let step = try shape(
+      #""amplitude":[{"time":0,"amplitude":0.9},{"time":0.5,"amplitude":0.9},{"time":0.5,"amplitude":0.1,"emphasis":{"amplitude":0.2,"frequency":0}},{"time":1,"amplitude":0}]"#
+    )
+    let points = Haptic(step).signals.continuous.envelopes.amplitude ?? []
+    #expect(points.map { $0.emphasis?.amplitude } == [nil, nil, 0.2, nil])
+  }
+
+  @Test func anEmphasisWithoutAPointLeavesTheOthers() {
+    let point = { (ms: Double) in Shape.Point(ms: ms, value: 0) }
+    let tap = { (ms: Double) in Shape.Emphasis(ms: ms, amplitude: 1, frequency: 0) }
+    let shape = Shape(
+      lengthMs: 3, amplitude: [0, 1, 3].map(point), frequency: [], emphasis: [1, 2, 3].map(tap))
+    let points = Haptic(shape).signals.continuous.envelopes.amplitude ?? []
+    #expect(points.map { $0.emphasis != nil } == [false, true, true])
+  }
+
+  /// "Full or nothing" adds a step where a line reaches 2 %, also where a point sits right there.
+  @Test func fullOrNothingKeepsEveryTapOnAPointOfTwoPercent() {
+    var settings = Settings()
+    settings.fixedStrength = true
+    var lost = 0
+    for index in 1...4000 {
+      let from = Double(index) * 0.137
+      let at = from + Double(index % 97) * 0.731 + 0.3
+      let points = [(0.0, 0.0), (from, 0.001 * Double(index % 19)), (at, 0.02), (at + 50, 0.5)]
+      let shape = Shape(
+        lengthMs: Int(at + 50), amplitude: points.map { Shape.Point(ms: $0.0, value: $0.1) },
+        frequency: [], emphasis: [.init(ms: at, amplitude: 0.5, frequency: 0)])
+      let simpler = Haptic(Simpler.apply(settings, to: shape)).signals.continuous.envelopes
+      lost += simpler.amplitude?.contains { $0.emphasis != nil } == true ? 0 : 1
+    }
+    #expect(lost == 0)
+  }
+
   @Test func anEmptyClipIsNotRendered() {
     #expect(Shape(lengthMs: 0, amplitude: [], frequency: [], emphasis: []).ahap() == nil)
   }
