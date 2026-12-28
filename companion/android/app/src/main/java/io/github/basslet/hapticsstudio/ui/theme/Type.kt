@@ -72,7 +72,7 @@ fun inter(
 val ParagraphText = inter(17, line = 25.0).open()
 val LessonText = inter(18, line = 27.0).open()
 
-/** As the mockups space lines: the first and the last are as high as the others. */
+/** As the design spaces lines: the first and the last are as high as the others. */
 private fun TextStyle.open() =
     copy(
         lineHeightStyle =

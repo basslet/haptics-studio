@@ -41,7 +41,7 @@ The connection is also tested against the desktop's [test desktop](../../main/RE
 ./test_desktop.sh "iPhone 17"
 ```
 
-CI does not run these tests. It also does not run the UI tests, which walk the screens and check, for every state of Play, Learn and Settings, who stops the clip and where things are, and save a picture of each state under the name of its [mockup](../../docs/design/mobile-mockups). `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
+CI does not run these tests. It also does not run the UI tests, which walk the screens and check, for every state of Play, Learn and Settings, who stops the clip and where things are, and save a picture of each state named after it. `SHOTS_DIR` names a folder for the pictures; the unit tests of the unfolded layout write there too:
 
 ```bash
 mkdir -p /tmp/shots
@@ -53,7 +53,7 @@ A debug build takes these launch arguments, so that a picture of a state is the 
 
 A debug build takes the desktop's port as the launch argument `-desktopPort <n>`.
 
-What the motor and the sound of a phone do is measured with the [standalone test apps](../../tools/phone-haptics-test/README.md).
+What the motor and the sound of a phone do, and how to measure it, is in [What Phones Do with Fast Haptics and Sound](../../docs/design/phone-haptics-findings.md).
 
 A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
 

@@ -55,7 +55,7 @@ class AppTestCase: XCTestCase {
 
   var play: XCUIElement { element("play.play") }
 
-  /// Saved under the name of the mockup in the folder `SHOTS_DIR` names, and in the results.
+  /// Saved under the name of the state in the folder `SHOTS_DIR` names, and in the results.
   func save(_ name: String) {
     let shot = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: shot)

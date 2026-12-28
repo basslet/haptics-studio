@@ -27,7 +27,7 @@ internal fun PlayModel.launch(extras: Bundle) {
   if (extras.getBoolean("uiTest")) {
     hasHaptics = !extras.getBoolean("noHaptics")
     forcedVolumeZero = extras.getBoolean("volumeOff")
-    // As the mockups have it, whatever the emulator plays.
+    // As the design has it, whatever the emulator plays.
     hasFrequency = !extras.getBoolean("noFrequency")
     if (extras.getBoolean("madeUpPhone")) madeUpReport = madeUpPhone
   }
@@ -81,7 +81,7 @@ private fun testClips(demo: RenderedClip) =
           RenderedClip(id, name, shape, demo.waveform, demo.withoutEmphasis, demo.sound.takeIf { id != "silent" })
         }
 
-/** A phone that reports most things, as in the mockup: an emulator reports little. */
+/** A phone that reports most things: an emulator reports little. */
 private val madeUpPhone =
     PhoneReport(
         model = "Google Pixel 9",

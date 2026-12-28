@@ -7,7 +7,7 @@
 
 import XCTest
 
-/// A picture of each state the mockups show without a paired computer. Lengths the demos do
+/// A picture of each state without a paired computer. Lengths the demos do
 /// not have come from test clips.
 final class PictureTests: AppTestCase {
   private func picture(

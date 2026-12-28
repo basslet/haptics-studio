@@ -7,7 +7,7 @@
 
 package io.github.basslet.hapticsstudio.units
 
-/** The values the build plan names; phone tests may change them. */
+/** The values of the design; tests on phones may change them. */
 object Constants {
   const val barCount = 72
   const val barsPerDot = 3

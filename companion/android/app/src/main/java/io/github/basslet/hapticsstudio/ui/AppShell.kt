@@ -83,7 +83,7 @@ fun AppShell(model: PlayModel, pairing: Pairing, desktop: Desktop, showStart: ()
                 }
               }
               .focusGroup()
-      // The mockups show no tabs on a lesson's steps and on Make your own.
+      // The design has no tabs on a lesson's steps and on Make your own.
       val overLearn = model.tab == Tab.LEARN && model.learnPath.isNotEmpty()
       Scaffold(covered.touchTimes(model), bottomBar = { if (!overLearn) Tabs(model) }) { inside ->
         // What the shell has left free of the system's bars, a screen must not leave free again.

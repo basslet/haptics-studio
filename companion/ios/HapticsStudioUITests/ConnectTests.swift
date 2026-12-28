@@ -8,7 +8,7 @@
 import XCTest
 
 /// The first start and the way to a computer, against a desktop made up in the app: nothing
-/// touches the network. A picture of each state the mockups show.
+/// touches the network. A picture of each state.
 final class ConnectTests: AppTestCase {
   private var chip: XCUIElement { element("connect") }
 

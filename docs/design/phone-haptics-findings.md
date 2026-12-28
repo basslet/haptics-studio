@@ -180,7 +180,7 @@ The Haptics SDK can render haptics as a stream of samples, as headsets take it. 
 
 ## How to Measure
 
-- **Fire hits by a timer**, not by a thumb, and change one thing at a time. Two small [test apps](https://github.com/basslet/haptics-studio/tree/main/tools/phone-haptics-test), for iPhone and Android, do it, with scripts that read their logs and instructions for a developer or a coding agent. The numbers here were measured with their forerunners, inside the companion apps.
+- **Fire hits by a timer**, not by a thumb, and change one thing at a time. The numbers here were measured with test screens in debug builds of the companion apps, which are no longer part of them.
 - **Android:** `adb shell dumpsys vibrator_manager` lists the latest vibrations with the strengths that were played; `adb logcat` has the times of the motor's start and end, and on a Pixel a line of its driver when the motor is free again.
 - **iPhone, sound:** record the main mixer to a file and count the time between the hits in it.
 - **iPhone, haptics:** only the hand tells. The system reports no played haptics.

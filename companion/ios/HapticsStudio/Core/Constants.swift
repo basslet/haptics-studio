@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/// The values of the plan that tests on real phones may change.
+/// The values of the design that tests on real phones may change.
 nonisolated enum Constants {
   /// A screen whose shorter side reaches this is an unfolded phone's.
   static let unfoldedSide = 600.0

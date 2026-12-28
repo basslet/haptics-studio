@@ -10,7 +10,7 @@ package io.github.basslet.hapticsstudio.ui
 import io.github.basslet.hapticsstudio.playback.Device
 import org.junit.rules.ExternalResource
 
-/** For the tests of the phone's layout: on an unfolded phone they run at the mockups' size. */
+/** For the tests of the phone's layout: on an unfolded phone they run at the size of the design. */
 class PhoneScreen : ExternalResource() {
   private val wide
     get() = Device.context.resources.configuration.smallestScreenWidthDp >= 600

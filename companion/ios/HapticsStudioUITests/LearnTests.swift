@@ -36,7 +36,7 @@ final class LearnTests: AppTestCase {
 
   private var tips: [String] { ["lesson.button", "lesson.snow", "lesson.box", "lesson.oar"] }
 
-  /// Every screen behind Learn, with the mockup's name.
+  /// Every screen behind Learn, with a picture of each.
   private func walkLearn(_ look: (String) -> Void) {
     look("Learn")
     for (card, number, steps) in [("learn.basics", 1, basics), ("learn.tips", 2, tips)] {

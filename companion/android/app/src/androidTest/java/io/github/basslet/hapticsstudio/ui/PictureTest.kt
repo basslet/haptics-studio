@@ -11,7 +11,7 @@ import io.github.basslet.hapticsstudio.playback.Device
 import org.junit.Test
 
 /**
- * A picture of every state, named like its mockup, in [FOLDER] on the device, for a person to
+ * A picture of every state, named after it, in [FOLDER] on the device, for a person to
  * compare. Nothing runs in them: the clock of the ring stands still.
  */
 class PictureTest {
@@ -50,7 +50,7 @@ class PictureTest {
       picture("Simpler", "clip" to "rowing", open = sheet("simpler"))
       picture("Simpler-2", "clip" to "rowing", "phone" to "BUDGET") {
         sheet("simpler")()
-        // As in the mockup: changed, so that Reset is there.
+        // Changed, so that Reset is there.
         Ui.activate("method.ONOFF")
         Ui.node("reset")
       }

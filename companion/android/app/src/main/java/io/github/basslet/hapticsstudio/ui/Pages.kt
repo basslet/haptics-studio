@@ -212,7 +212,7 @@ fun Dot(live: Boolean) {
   }
 }
 
-/** Where the mockups have the picture: above the middle, not at the top. */
+/** Where the design has the picture: above the middle, not at the top. */
 val aboveMiddle = Modifier.padding(top = 40.dp, bottom = 32.dp)
 
 /** The clip the laptop of [Illustration] shows. */

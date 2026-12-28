@@ -112,7 +112,7 @@ enum Hosted {
     return found
   }
 
-  /// A picture under the mockup's name, where `SHOTS_DIR` names a folder.
+  /// A picture under the state's name, where `SHOTS_DIR` names a folder.
   static func save(_ window: UIWindow, _ name: String) throws {
     guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
     let picture = UIGraphicsImageRenderer(bounds: window.bounds).pngData { _ in

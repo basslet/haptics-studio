@@ -42,7 +42,7 @@
       if state == "lost" { (desktop.link as? Recorded)?.onEvent?(.closed) }
     }
 
-    /// The project of the mockups, with the demos' shapes.
+    /// A made-up project, with the demos' shapes.
     private static let project: [(folder: String?, clips: [(String, Int?)])] = [
       (nil, [("can_drop", 0)]),
       ("Doors", [("drawer_open", 1), ("box_open", 2), ("gate_open", nil)]),

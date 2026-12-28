@@ -7,9 +7,9 @@
 
 # Mobile App Design
 
-**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). Both apps are built; two test rounds on real phones are done, and what they left open is on [#108](https://github.com/basslet/haptics-studio/issues/108). How they are built: [the plan](mobile-app-plan.md). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
+**Status:** direction A, Instrument, picked on 2026-12-25; the mockups approved the same day for a first build ([#99](https://github.com/basslet/haptics-studio/issues/99)). Both apps are built; two test rounds on real phones are done, and what they left open is on [#108](https://github.com/basslet/haptics-studio/issues/108). Work is tracked in [#97](https://github.com/basslet/haptics-studio/issues/97).
 **Mood board:** https://claude.ai/artifact/TScy6SHZaovHRCUccVqdji (private until a maintainer shares it)
-**Mockups:** every screen and state as a picture in [`mobile-mockups/`](mobile-mockups); clickable at https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
+**Mockups:** clickable at https://claude.ai/artifact/Md1XuxCQ6erD6V6THbW194 (private until a maintainer shares it)
 
 ## Purpose
 

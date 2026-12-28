@@ -82,8 +82,7 @@ and put it back. The test about unplugged headphones needs root and is skipped w
 
 The screen tests drive the app through its accessibility tree, as a screen reader does. They set the
 emulator's screen to each size the design names and put it back, and `PictureTest` saves a picture of
-each state in `/data/local/tmp/pictures`, named like its
-[mockup](../../docs/design/mobile-mockups):
+each state in `/data/local/tmp/pictures`, named after it:
 
 ```bash
 adb pull /data/local/tmp/pictures <folder>
@@ -91,7 +90,7 @@ adb pull /data/local/tmp/pictures <folder>
 
 A debug build takes these intent extras, so that a picture of a state is the same every time:
 `uiTest` (haptics and volume as on a phone, `noHaptics` and `volumeOff` for the lack of them),
-`noFrequency` (a phone that plays no frequency; without it the screens are as in the mockups),
+`noFrequency` (a phone that plays no frequency; without it the screens are as designed),
 `madeUpPhone` (what This phone says of a phone that reports most values),
 `testClips` (clips of 0 ms, 50 ms and 30 s, and one without sound), `clip`, `mode`, `elapsedMs` (the
 clock stands still), `halt`, `gripDeg`, `gapMs`, `phone` and `welcomed` (the first start is over).
@@ -110,7 +109,7 @@ an older one, runs them and stops it:
 A debug build takes the desktop's port from the intent extra `desktopPort`:
 `adb shell am start -n io.github.basslet.hapticsstudio.companion/io.github.basslet.hapticsstudio.MainActivity --ei desktopPort 19130`.
 
-What the motor and the sound of a phone do is measured with the [standalone test apps](../../tools/phone-haptics-test/README.md).
+What the motor and the sound of a phone do, and how to measure it, is in [What Phones Do with Fast Haptics and Sound](../../docs/design/phone-haptics-findings.md).
 
 ## How It Works
 
