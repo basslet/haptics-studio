@@ -88,13 +88,14 @@ enum Hosted {
     return view.subviews.flatMap(surfaces)
   }
 
-  /// The limit is generous, for a slow machine.
+  /// The limit counts looks, not seconds: on a slow machine the other suites can hold the main
+  /// thread for longer than a minute.
   static func until(_ what: String, _ holds: () -> Bool) async throws {
-    let end = ContinuousClock.now + .seconds(60)
-    while !holds() {
-      try #require(ContinuousClock.now < end, "no \(what)")
+    for _ in 0..<600 {
+      if holds() { return }
       try await Task.sleep(for: .milliseconds(50))
     }
+    try #require(Bool(false), "no \(what)")
   }
 
   /// What is on the screen once it no longer changes and holds `what`.
