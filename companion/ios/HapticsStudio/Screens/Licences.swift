@@ -18,6 +18,7 @@ struct Licence: Hashable {
     Licence(name: "Haptics Studio", file: "LICENSE"),
     Licence(name: String(localized: "Demo and lesson clips"), file: "clips/LICENSE.txt"),
     Licence(name: "Inter", file: "OFL.txt"),
+    Licence(name: String(localized: "Libraries of the Haptics SDK"), file: "haptics-sdk.txt"),
     Licence(name: "Socket.IO client", file: "socket.io-client-swift.txt"),
     Licence(name: "Starscream", file: "starscream.txt"),
   ]

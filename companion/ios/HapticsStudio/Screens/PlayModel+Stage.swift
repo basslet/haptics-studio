@@ -11,9 +11,9 @@ extension PlayModel {
   /// The demo the first screen plays.
   static let startClip = "rowing"
 
-  var stagedClip: RenderedClip? { stage.first { $0.id == stagedID } }
+  var stagedClip: Clip? { stage.first { $0.id == stagedID } }
 
-  func clip(of voice: Voice) -> RenderedClip? { voice == .lesson ? stagedClip : clip }
+  func clip(of voice: Voice) -> Clip? { voice == .lesson ? stagedClip : clip }
 
   /// What the screen that shows plays; none where Play's clip is on.
   private var stageIDs: [String] {

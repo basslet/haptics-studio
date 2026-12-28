@@ -60,7 +60,7 @@ struct ClipList: View {
   }
 
   /// The length, or why there is none yet.
-  private func value(of clip: RenderedClip) -> LocalizedStringResource {
+  private func value(of clip: Clip) -> LocalizedStringResource {
     if clip.shape.lengthMs == 0 {
       switch model.desk.states[clip.id] {
       case .loading: return "loading"
@@ -71,7 +71,7 @@ struct ClipList: View {
     return Length.listText(lengthMs: clip.shape.lengthMs)
   }
 
-  private func row(_ clip: RenderedClip) -> some View {
+  private func row(_ clip: Clip) -> some View {
     let open = clip.id == model.openID
     let changed = model.desk.change?.clipID == clip.id
     return Button {

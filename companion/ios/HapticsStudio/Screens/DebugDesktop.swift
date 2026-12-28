@@ -16,9 +16,9 @@
     private static var state: String {
       UserDefaults.standard.string(forKey: "desktop") ?? "new"
     }
-    private static var demos: [RenderedClip] = []
+    private static var demos: [Clip] = []
 
-    static func desktop(demos: [RenderedClip]) -> Desktop? {
+    static func desktop(demos: [Clip]) -> Desktop? {
       guard UserDefaults.standard.bool(forKey: "uiTest") else { return nil }
       Self.demos = demos
       var made: Desktop?
@@ -69,9 +69,8 @@
       for (id, demo) in groups.flatMap(\.clips) {
         let source = lengths[id] ?? demo.map { demos[$0 % demos.count] }
         let empty = Shape(lengthMs: 0, amplitude: [], frequency: [], emphasis: [])
-        desktop.clips[id] = RenderedClip(
-          id: id, name: id, shape: source?.shape ?? empty, ahap: source?.ahap,
-          withoutEmphasis: source?.withoutEmphasis, sound: source?.sound)
+        desktop.clips[id] = Clip(
+          id: id, name: id, shape: source?.shape ?? empty, sound: source?.sound)
       }
       if ids.contains("drawer_open") {
         desktop.lastChange = Desktop.Change(

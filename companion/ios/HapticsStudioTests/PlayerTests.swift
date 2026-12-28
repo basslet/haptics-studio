@@ -91,7 +91,7 @@ struct PlayerTests {
     screen.press()
     _ = screen.rig.take()
     var edit = clip("kick", ms: 500, sound: "edit.wav")
-    edit.ahap?.continuous.items[0].event?.type = "edit"
+    edit.shape = clip("edit", ms: 500).shape
     screen.rig.player.update(edit)
     #expect(screen.rig.take() == [])
     screen.send(.leave)
@@ -113,20 +113,19 @@ struct PlayerTests {
     #expect(screen.rig.prepared.filter { $0 == "motor kick" }.count == 2)
   }
 
-  @Test func aSimplerPhonePlaysTheRenderingThatSuitsIt() throws {
+  @Test func aSimplerPhonePlaysTheClipAsItIsDrawn() throws {
     let demo = try #require(try ClipLibrary().demos.first { $0.id == "kick" })
     let rig = Rig()
     rig.player.open(demo)
     var settings = Simpler.preset(.midRange, for: .ahap)
     rig.player.simpler = settings
-    let designed = try #require(demo.ahap)
-    #expect(rig.ahaps.last == Simpler.apply(settings, to: designed))
+    #expect(rig.shapes.last == Simpler.apply(settings, to: demo.shape))
     settings.emphasis = false
     rig.player.simpler = settings
-    let without = try #require(demo.withoutEmphasis)
-    #expect(rig.ahaps.last == Simpler.apply(settings, to: without))
+    #expect(rig.shapes.last == Simpler.apply(settings, to: demo.shape))
+    #expect(rig.shapes.last?.emphasis.isEmpty == true)
     rig.player.simpler = nil
-    #expect(rig.ahaps.last == demo.ahap)
+    #expect(rig.shapes.last == demo.shape)
     #expect(rig.prepared.filter { $0.hasPrefix("sound") }.count == 1, "the sound stays")
   }
 

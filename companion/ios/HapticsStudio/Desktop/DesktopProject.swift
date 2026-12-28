@@ -28,8 +28,6 @@ extension Desktop {
       fetcher.receive(clip: data, of: id)
     case .clipUpdate(let id, let data):
       if project?.clips.contains(where: { $0.id == id }) == true { fetcher.updated(id, data) }
-    case .rendering(let id, let rendering, let plain):
-      fetcher.receive(rendering: rendering, of: id, plain: plain)
     case .sound(let id, let data):
       fetcher.receive(sound: data, of: id)
     case .currentClip(let id):
@@ -78,7 +76,7 @@ extension Desktop {
   }
 
   private func take(_ new: Message.ProjectData) {
-    // An updated desktop knows the same project better: trims, renderings without emphasis.
+    // An updated desktop knows the same project better: it sends the trims.
     if new.id != project?.id || new.isOlder != project?.isOlder { removeProject() }
     project = new
     fetcher.isOlder = new.isOlder
@@ -117,9 +115,9 @@ extension Desktop {
   /// be loaded: then a clip that had a sound stays as it was.
   func hold(_ fetched: Fetcher.Fetched) -> Bool {
     guard let entry = project?.clips.first(where: { $0.id == fetched.id }) else { return true }
-    let weight = (fetched.ahap?.bytes ?? 0) + (fetched.plain?.bytes ?? 0)
+    let weight = fetched.data?.bytes ?? 0
     let others = weights.values.reduce(0, +) - (weights[entry.id] ?? 0)
-    guard others + weight <= renderingLimit else {
+    guard others + weight <= hapticsLimit else {
       logger.error("A clip does not fit in memory")
       return false
     }
@@ -129,11 +127,10 @@ extension Desktop {
       logger.error("A change cannot be loaded; the clip stays as it was")
       return false
     }
-    let clip = RenderedClip(
+    let clip = Clip(
       id: entry.id, name: entry.name,
       shape: fetched.data?.shape ?? Shape(lengthMs: 0, amplitude: [], frequency: [], emphasis: []),
-      ahap: fetched.ahap?.ahap, withoutEmphasis: fetched.plain?.ahap, sound: sound,
-      trimAt: fetched.data?.trimAt)
+      sound: sound, trimAt: fetched.data?.trimAt)
     weights[entry.id] = weight
     guard clip != old else { return complete }
     clips[entry.id] = clip

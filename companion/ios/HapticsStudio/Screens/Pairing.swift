@@ -35,7 +35,7 @@ nonisolated struct Desk: Equatable, Sendable {
     var state: ConnectionState
     var paired: Computer?
     var project: Message.ProjectData?
-    var clips: [String: RenderedClip]
+    var clips: [String: Clip]
     var states: [String: ClipLoading]
     var openID: String?
     var change: Desktop.Change?
@@ -150,7 +150,8 @@ nonisolated struct Desk: Equatable, Sendable {
     case .codeAsked, .codeWrong: listing.paired == nil ? nil : .code
     case .older: listing.hasNoProject ? .noProject : .older
     case .refused: listing.paired == nil ? nil : .refused
-    case .lost: isLostForLong ? (listing.project == nil ? .unreached : .lost) : nil
+    // Without clips of the project there is none to play.
+    case .lost: isLostForLong ? (listing.project?.clips.isEmpty == false ? .lost : .unreached) : nil
     }
   }
 
@@ -166,7 +167,7 @@ nonisolated struct Desk: Equatable, Sendable {
         title: group.name,
         clips: group.clips.compactMap { id in
           // One that is still on its way is listed, with nothing to play.
-          names[id].map { listing.clips[id] ?? RenderedClip(id: id, name: $0, shape: empty) }
+          names[id].map { listing.clips[id] ?? Clip(id: id, name: $0, shape: empty) }
         })
     }
     let open = listing.openID ?? model.openID

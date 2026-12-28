@@ -49,7 +49,7 @@ extension PlayModel {
     }
   }
 
-  private func perform(_ command: PlayLogic.Command, _ voice: Voice, _ clip: RenderedClip) {
+  private func perform(_ command: PlayLogic.Command, _ voice: Voice, _ clip: Clip) {
     player.perform(
       command, repeats: mode(of: voice) == .loop,
       asDesigned: voice == .designed || voice == .lesson)

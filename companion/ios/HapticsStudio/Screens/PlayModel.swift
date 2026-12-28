@@ -11,7 +11,7 @@ import Observation
 /// A group of the clip list; the demos are one without a title.
 nonisolated struct ClipSection: Equatable, Sendable {
   var title: String?
-  var clips: [RenderedClip]
+  var clips: [Clip]
 }
 
 /// What the screens show and do. The rules are in the units and in `Player`; this passes on
@@ -30,7 +30,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
   struct Lit: Equatable {
     var voice: Voice
     /// As it started: an edit does not change a play that runs.
-    var clip: RenderedClip
+    var clip: Clip
     var startedAt: Double
   }
 
@@ -74,9 +74,9 @@ nonisolated struct ClipSection: Equatable, Sendable {
     }
   }
   /// The demos and the lesson clips, for Learn and This phone.
-  @ObservationIgnored var library: [RenderedClip] = []
+  @ObservationIgnored var library: [Clip] = []
   /// The clips of the screen that shows, in place of Play's; `stagedID` is the one that plays.
-  var stage: [RenderedClip] = []
+  var stage: [Clip] = []
   var stagedID: String?
   var desk = Desk()
   var panel: Panel? {
@@ -114,8 +114,8 @@ nonisolated struct ClipSection: Equatable, Sendable {
 
   /// What the clips are, above Play and the list.
   var source: String { project ?? String(localized: "Demos") }
-  var clips: [RenderedClip] { sections.flatMap(\.clips) }
-  var clip: RenderedClip? { clips.first { $0.id == openID } }
+  var clips: [Clip] { sections.flatMap(\.clips) }
+  var clip: Clip? { clips.first { $0.id == openID } }
 
   init(
     player: Player, phones: SimplerPhones, sections: [ClipSection],
@@ -147,9 +147,12 @@ nonisolated struct ClipSection: Equatable, Sendable {
   }
 
   func open(_ id: String) {
-    guard id != openID, clips.contains(where: { $0.id == id }) else { return }
-    leave()
-    select(id)
+    guard clips.contains(where: { $0.id == id }) else { return }
+    if id != openID {
+      leave()
+      select(id)
+    }
+    // Also for the clip that is shown: the desktop may have none open.
     onPick?(id)
   }
 
@@ -202,7 +205,7 @@ nonisolated struct ClipSection: Equatable, Sendable {
   }
 
   /// The clip as it is drawn for a button: as it plays.
-  func shape(of clip: RenderedClip, _ voice: Voice) -> Shape {
+  func shape(of clip: Clip, _ voice: Voice) -> Shape {
     guard voice != .designed, voice != .lesson, let settings = phones.active else {
       return clip.shape
     }
@@ -210,11 +213,11 @@ nonisolated struct ClipSection: Equatable, Sendable {
   }
 
   /// The clip of a button's ring: the one that started while it is lit, else the open one.
-  func shown(_ voice: Voice) -> RenderedClip? {
+  func shown(_ voice: Voice) -> Clip? {
     if let lit, lit.voice == voice { lit.clip } else { clip(of: voice) }
   }
 
-  func ring(_ voice: Voice, of clip: RenderedClip?) -> Ring {
+  func ring(_ voice: Voice, of clip: Clip?) -> Ring {
     let empty = Shape(lengthMs: 0, amplitude: [], frequency: [], emphasis: [])
     return Ring(shape: clip.map { shape(of: $0, voice) } ?? empty, mode: mode(of: voice))
   }

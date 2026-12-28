@@ -34,7 +34,7 @@ struct PlayButton: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// From the library, not the stage: a screen below shows its own during a swipe back.
-  private var clip: RenderedClip? {
+  private var clip: Clip? {
     clipID.map { id in model.library.first { $0.id == id } } ?? model.clip(of: voice)
   }
   /// Several buttons may share a voice: only the one whose clip is on shows what it does.

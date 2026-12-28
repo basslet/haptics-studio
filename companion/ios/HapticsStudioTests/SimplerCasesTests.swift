@@ -16,7 +16,7 @@ struct SimplerCasesTests {
       JSONSerialization.jsonObject(with: Expected.data("Simpler")) as? [Expected.Object])
     #expect(
       Set(cases.compactMap { $0["kind"] as? String }) == [
-        "preset", "range", "shape", "ahap", "waveform",
+        "preset", "range", "shape", "waveform",
       ])
     // The keys differ with the kind, so each case is run as a file of its own.
     for object in cases {
@@ -62,9 +62,6 @@ struct SimplerCasesTests {
     switch kind {
     case "shape":
       return json(Simpler.apply(settings, to: try readShape(object, "input")))
-    case "ahap":
-      return try Expected.encode(
-        Simpler.apply(settings, to: try Expected.decode(input, as: Ahap.self)))
     case "waveform":
       return try Expected.encode(
         Simpler.apply(settings, to: try Expected.decode(input, as: Waveform.self)))

@@ -16,6 +16,8 @@ It is also sample code for a companion app of your own: `Desktop/` holds the con
 ## Requirements
 
 - Xcode 27.2, the version CI builds with
+- [Rust](https://rustup.rs) with the targets of the iPhone and its simulator: `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`
+- The Haptics SDK: `git submodule update --init` in the repository. A build step of the project, `build_sdk.sh`, compiles it into the app
 - iOS 17 or later, iPhone only
 - A physical iOS device — haptic feedback does not play in the Simulator
 
@@ -55,7 +57,7 @@ A debug build takes the desktop's port as the launch argument `-desktopPort <n>`
 
 What the motor and the sound of a phone do, and how to measure it, is in [What Phones Do with Fast Haptics and Sound](../../docs/design/phone-haptics-findings.md).
 
-A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
+The Rust libraries in the Haptics SDK are listed by hand in `HapticsStudio/Licences/haptics-sdk.txt`; no test compares them. A library added to the project needs its licence text as `HapticsStudio/Licences/<package identity>.txt` and a row in `Screens/Licences.swift`; a test compares them with the resolved packages.
 
 CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lines covered. To check that, add `-resultBundlePath build/test.xcresult` to the test command, then run `./check_coverage.py build/test.xcresult`.
 
@@ -66,8 +68,9 @@ CI also fails when a file in `HapticsStudio/Units` has less than 90 % of its lin
 | `HapticsStudioApp.swift` | App entry point. Makes the one `PlayModel` with the demos and the one `Desktop`, and keeps every phone but an unfolded one upright. |
 | `Screens/` | `AppShell` holds the tabs, `PlayScreen` Play, `LearnScreen` Learn and `SettingsScreen` Settings. `Lessons` has the words and clips of the lessons; `PlayModel+Stage` hands a lesson's or the test tap's clip to the player in place of Play's. `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. `PlayModel` passes what was touched to `PlayLogic` and `Player` and says who leaves Play; `RingView` draws the ring, `PressSurface` takes the fingers, `SimplerPhones` keeps the settings of the three simpler phones. |
 | `Units/` | What decides when and what to play or draw: `Shape`, `Ring`, `Dial`, `PlayLogic`, `Simpler`. Pure Swift, described in [`companion/shared`](../shared/README.md). |
-| `Playback/` | `Player` carries out the commands of `PlayLogic` with a `Motor` (`HapticMotor`, Core Haptics) and a `Sound` (`EngineSound`, `AVAudioEngine`). `ClipLibrary` reads the demos and lesson clips from the app bundle. |
+| `Playback/` | `Rendering` has the Haptics SDK turn a clip into the two AHAP patterns of Core Haptics, after `Units/` cut it at its trim and made it simpler. `Player` carries out the commands of `PlayLogic` with a `Motor` (`HapticMotor`, Core Haptics) and a `Sound` (`EngineSound`, `AVAudioEngine`). `ClipLibrary` reads the demos and lesson clips from the app bundle. |
 | `Licences/` | The licence texts of the linked libraries, as their packages have them. |
+| `build_sdk.sh` | Builds the Haptics SDK for the phone or the simulator, before the app is compiled. |
 | `Desktop/` | `Desktop` holds the connection to the desktop app as one state, its project, and every clip with its sound, which it hands to `Player`. It remembers the paired computer by its name and address. |
 | `Core/` | The constants and colours of the design, and lengths and ages in words. |
 | `Localizable.xcstrings` | The String Catalog. |

@@ -207,6 +207,14 @@ struct PairingTests {
     #expect(phone.spoken == ["Connected to studio", "Connection lost. Clips still play."])
   }
 
+  @Test func aLostProjectWithoutClipsPromisesNone() {
+    let phone = Paired()
+    phone.connect([])
+    phone.lose()
+    phone.advance(Timing.lostNoteMs)
+    #expect(phone.model.desk.isEmptyProject && phone.model.desk.note == .unreached)
+  }
+
   @Test func anOlderDesktopIsNamed() {
     let phone = Paired()
     phone.connect(["a"], older: true)

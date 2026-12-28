@@ -88,12 +88,7 @@ struct LiveDesktopTests {
     let sound = EngineSound()
     for id in all where id != "without-haptics" {
       let clip = try #require(desktop.clips[id])
-      for ahap in [clip.ahap, clip.withoutEmphasis] {
-        let ahap = try #require(ahap, "\(id)")
-        _ = try HapticMotor.pattern(ahap.continuous)
-        _ = try ahap.transients.map(HapticMotor.pattern)
-      }
-      #expect(clip.withoutEmphasis?.transients == nil)
+      _ = try HapticMotor.patterns(clip.shape)
       let readable = clip.sound.flatMap { sound.prepare($0, trimAt: clip.trimAt) } != nil
       #expect(readable == (id != "without-sound"), "\(id)")
     }
@@ -137,7 +132,6 @@ struct LiveDesktopTests {
     try await until("the edit on both") {
       [one, two].allSatisfy { $0.clips["with-sound"]?.shape != before.shape }
     }
-    #expect(one.clips["with-sound"]?.ahap != before.ahap)
     #expect(one.lastChange?.clipID == "with-sound")
 
     try await command("trim", ["trimAt": 0.5], port: port)
@@ -184,7 +178,7 @@ struct LiveDesktopTests {
       return
     }
     #expect(desktop.paired?.name == "127.0.0.1", "it says no name")
-    #expect(desktop.clips["with-sound"]?.ahap != nil)
+    #expect(desktop.clips["with-sound"]?.shape.lengthMs == 1000)
     #expect(desktop.clips["without-haptics"]?.shape.lengthMs == 0)
     desktop.pick("short")
     try await until("the pick") {

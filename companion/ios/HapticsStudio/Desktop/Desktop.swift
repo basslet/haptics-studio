@@ -22,15 +22,15 @@ import Observation
   var project: Message.ProjectData?
   /// The desktop has said that no project is open on it.
   var hasNoProject = false
-  var clips: [String: RenderedClip] = [:]
+  var clips: [String: Clip] = [:]
   /// The clip the desktop has open, or the one picked here.
   var openID: String?
   var lastChange: Change?
   /// Clips of which a piece or an edit could not be loaded.
   var failedClips: Set<String> = []
-  @ObservationIgnored var renderingLimit = Limits.renderings
+  @ObservationIgnored var hapticsLimit = Limits.allHaptics
   /// A clip is new or changed: hand it to `Player.update`.
-  @ObservationIgnored var onClip: ((RenderedClip) -> Void)?
+  @ObservationIgnored var onClip: ((Clip) -> Void)?
   @ObservationIgnored var onTestPattern: (() -> Void)?
 
   typealias MakeLink = (Computer) -> any Link
@@ -46,7 +46,7 @@ import Observation
   /// The last choice of the desktop that was not followed because of them.
   @ObservationIgnored var passedOver: String?
   @ObservationIgnored var pickNumber = 0
-  /// Bytes of the renderings held, by clip.
+  /// Bytes of the haptics held, by clip.
   @ObservationIgnored var weights: [String: Int] = [:]
   @ObservationIgnored private(set) var link: (any Link)?
   @ObservationIgnored private let makeLink: MakeLink

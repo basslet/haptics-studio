@@ -16,7 +16,7 @@ final class Table {
   let defaults: UserDefaults
   let model: PlayModel
 
-  init(_ clips: [RenderedClip], volumeZero: Bool = false, unreadable: Set<String> = []) {
+  init(_ clips: [Clip], volumeZero: Bool = false, unreadable: Set<String> = []) {
     let suite = "play-\(UUID().uuidString)"
     defaults = UserDefaults(suiteName: suite)!
     rig.isVolumeZero = volumeZero
@@ -33,7 +33,7 @@ final class Table {
   func release(_ voice: PlayModel.Voice = .play) { model.send(.release(finger: 1), to: voice) }
 }
 
-private func three() -> [RenderedClip] {
+private func three() -> [Clip] {
   [clip("a", ms: 2000), clip("b", ms: 500), clip("c", ms: 500)]
 }
 
@@ -320,6 +320,20 @@ struct PlayModelTests {
     #expect(table.rig.player.simpler == nil && SimplerPhones(table.defaults).selected == nil)
   }
 
+  @Test func aTapOnTheClipThatIsShownPicksItToo() {
+    let table = Table(three())
+    var picked: [String] = []
+    table.model.onPick = { picked.append($0) }
+    table.press()
+    _ = table.rig.take()
+    // The desktop may have none open.
+    table.model.open("a")
+    #expect(picked == ["a"])
+    #expect(table.model.playing == .play && table.rig.take() == [], "it plays on")
+    table.model.open("gone")
+    #expect(picked == ["a"] && table.model.openID == "a")
+  }
+
   @Test func aClipThatDisappearsWhileItPlaysIsStopped() {
     let table = Table(three())
     table.model.mode = .loop
@@ -392,9 +406,7 @@ struct PlayModelTests {
   }
 
   @Test func asDesignedLeavesTheSimplerPhoneOut() {
-    var both = clip("a", ms: 2000)
-    both.withoutEmphasis = clip("plain", ms: 2000).ahap
-    let table = Table([both])
+    let table = Table([clip("a", ms: 2000)])
     func played(_ voice: PlayModel.Voice) -> [String] {
       _ = table.rig.take()
       table.press(voice)
@@ -405,12 +417,12 @@ struct PlayModelTests {
     }
     table.model.pick(.budget)
     #expect(played(.designed) == ["motor play a"])
-    #expect(played(.simpler) == ["motor play plain"])
+    #expect(played(.simpler) == ["motor play a simpler"])
     var settings = Simpler.preset(.budget, for: .ahap)
     settings.range = FrequencyRange(40, 50)
     table.model.change(settings)
     #expect(played(.designed) == ["motor play a"])
-    #expect(played(.simpler) == ["motor play plain"])
+    #expect(played(.simpler) == ["motor play a simpler"])
   }
 
   @Test func theRingIsDrawnAsItPlays() {

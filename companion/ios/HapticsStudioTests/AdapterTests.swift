@@ -336,49 +336,26 @@ struct HapticMotorTests {
     let motor = HapticMotor()
     #expect(!motor.isAvailable)
     let kick = try #require(try ClipLibrary().demos.first)
-    #expect(motor.prepare(try #require(kick.ahap), lengthMs: kick.shape.lengthMs) == nil)
+    #expect(motor.prepare(kick.shape) == nil)
   }
 
-  /// Ten minutes of a curve with a point every 10 ms.
+  /// Ten minutes with a point every 10 ms.
   @Test func coreHapticsTakesAClipOfTenMinutes() throws {
-    let points = (0...60_000).map {
-      Ahap.ControlPoint(value: Double($0 % 2), time: Double($0) / 100)
-    }
-    let events = (0..<20).map {
-      Ahap.Item(
-        event: .init(
-          duration: 30, parameters: [], type: "HapticContinuous", time: Double($0) * 30))
-    }
-    let curve = Ahap.Curve(points: points, id: "HapticIntensityControl", time: 0)
-    let taken = try HapticMotor.pattern(
-      .init(items: [.init(curve: curve)] + events, version: 1))
-    #expect(taken.duration >= 600)
+    let points = (0...60_000).map { Shape.Point(ms: Double($0 * 10), value: Double($0 % 2)) }
+    let clip = Shape(lengthMs: 600_000, amplitude: points, frequency: points, emphasis: [])
+    let taken = try HapticMotor.patterns(clip)
+    #expect(taken.count == 1 && taken[0].duration >= 600)
   }
 
-  /// `Player` takes a clip to be as long as its shape says.
-  @Test func everyShippedRenderingEndsByItsClipsLength() throws {
-    let library = try ClipLibrary()
-    for clip in library.demos + library.lessons {
-      for ahap in [try #require(clip.ahap), try #require(clip.withoutEmphasis)] {
-        let items = [ahap.continuous, ahap.transients].compactMap { $0 }.flatMap(\.items)
-        let ends = items.compactMap(\.event).map { $0.time + ($0.duration ?? 0) }
-        let end = try #require(ends.max())
-        // To the millisecond, as the length is.
-        #expect(Int((end * 1000).rounded()) <= clip.shape.lengthMs, "\(clip.name)")
-      }
-    }
-  }
-
-  @Test func coreHapticsTakesEveryRenderingOfTheSharedClips() throws {
+  @Test func coreHapticsTakesEverySharedClipAsDesignedAndSimplified() throws {
     let library = try ClipLibrary()
     let clips = library.demos + library.lessons
     #expect(!clips.isEmpty)
+    let phones = Simpler.Phone.allCases.map { Simpler.preset($0, for: .ahap) }
     for clip in clips {
-      for ahap in [try #require(clip.ahap), try #require(clip.withoutEmphasis)] {
-        for pattern in [ahap.continuous, ahap.transients].compactMap({ $0 }) {
-          let taken = try HapticMotor.pattern(pattern)
-          #expect(taken.duration > 0, "\(clip.name)")
-        }
+      for shape in [clip.shape] + phones.map({ Simpler.apply($0, to: clip.shape) }) {
+        let patterns = try HapticMotor.patterns(shape)
+        #expect(patterns.count == (shape.emphasis.isEmpty ? 1 : 2), "\(clip.name)")
       }
     }
   }
@@ -396,7 +373,6 @@ struct ClipLibraryTests {
     #expect(library.lessons.count == 12)
     for clip in library.demos + library.lessons {
       #expect(clip.shape.lengthMs > 0, "\(clip.name)")
-      #expect(clip.ahap != nil && clip.withoutEmphasis != nil, "\(clip.name)")
       if let sound = clip.sound {
         #expect(FileManager.default.fileExists(atPath: sound.path), "\(clip.name)")
       }

@@ -1,46 +1,4 @@
 {
- "ahap": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.61967736},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.25,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
-  },
-  "clipId": "with-sound"
- },
- "ahap50": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.0125,\"ParameterValue\":0.61967736},{\"Time\":0.025,\"ParameterValue\":0.94868326},{\"Time\":0.05,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.05,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":0.05,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.0125,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
-  },
-  "clipId": "short"
- },
- "ahap50plain": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.0125,\"ParameterValue\":0.7745967},{\"Time\":0.025,\"ParameterValue\":0.94868326},{\"Time\":0.05,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.05,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":0.05,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": null
-  },
-  "clipId": "short",
-  "emphasis": false
- },
- "ahapPlain": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.7745967},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": null
-  },
-  "clipId": "with-sound",
-  "emphasis": false
- },
- "ahapTrimmed": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.5,\"ParameterValue\":0.61967736},{\"Time\":1.0,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.94868326}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.70710677}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.5,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
-  },
-  "clipId": "trimmed",
-  "trimAt": 1
- },
- "ahapWithoutHaptics": {
-  "ahap": null,
-  "clipId": "without-haptics"
- },
  "authError": {
   "status": "error"
  },
@@ -82,13 +40,6 @@
  },
  "currentClip": {
   "currentClipId": "short"
- },
- "olderAhap": {
-  "ahap": {
-   "continuous": "{\"Version\":1.0,\"Pattern\":[{\"ParameterCurve\":{\"ParameterID\":\"HapticIntensityControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":0.25,\"ParameterValue\":0.61967736},{\"Time\":0.5,\"ParameterValue\":0.94868326},{\"Time\":1.0,\"ParameterValue\":0.31622776}]}},{\"ParameterCurve\":{\"ParameterID\":\"HapticSharpnessControl\",\"Time\":0.0,\"ParameterCurveControlPoints\":[{\"Time\":0.0,\"ParameterValue\":0.4472136},{\"Time\":1.0,\"ParameterValue\":0.8944272}]}},{\"Event\":{\"EventType\":\"HapticContinuous\",\"Time\":0.0,\"EventDuration\":1.0,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.0}]}}]}",
-   "transients": "{\"Version\":1.0,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0.25,\"EventParameters\":[{\"ParameterID\":\"HapticIntensity\",\"ParameterValue\":1.0},{\"ParameterID\":\"HapticSharpness\",\"ParameterValue\":0.5}]}}]}"
-  },
-  "clipId": "with-sound"
  },
  "olderClipEmpty": {},
  "olderProject": {

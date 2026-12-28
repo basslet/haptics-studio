@@ -26,6 +26,9 @@ nonisolated struct Haptic: Codable, Sendable {
     var time: Double
     var frequency: Double
   }
+  struct Version: Codable, Sendable { var major, minor, patch: Int }
+  /// Written for the SDK, not read.
+  var version: Version?
   var signals: Signals
 }
 
@@ -104,6 +107,30 @@ nonisolated extension Shape {
       kept.append(added())
     }
     return kept
+  }
+}
+
+nonisolated extension Haptic {
+  /// The points of a shape as a clip again. An emphasis belongs to the point at its time.
+  init(_ shape: Shape) {
+    var emphasis = shape.emphasis[...]
+    let amplitude = shape.amplitude.map { point in
+      let here = emphasis.first.flatMap { $0.ms == point.ms ? $0 : nil }
+      if here != nil { emphasis.removeFirst() }
+      return Amplitude(
+        time: point.ms / 1000, amplitude: point.value,
+        emphasis: here.map {
+          // The SDK refuses a clip with an emphasis weaker than its point.
+          Emphasis(amplitude: max($0.amplitude, point.value), frequency: $0.frequency)
+        })
+    }
+    let frequency = shape.frequency.map { Frequency(time: $0.ms / 1000, frequency: $0.value) }
+    self.init(
+      version: Version(major: 1, minor: 0, patch: 0),
+      signals: Signals(
+        continuous: Continuous(
+          envelopes: Envelopes(
+            amplitude: amplitude, frequency: frequency.isEmpty ? nil : frequency))))
   }
 }
 

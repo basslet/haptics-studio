@@ -113,6 +113,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7F22DFDF2F966D2B00674F9A /* Build configuration list for PBXNativeTarget "HapticsStudio" */;
 			buildPhases = (
+				CC1000000000000000000003 /* Build the Haptics SDK */,
 				7F22DFD02F966D2900674F9A /* Sources */,
 				7F22DFD12F966D2900674F9A /* Frameworks */,
 				7F22DFD22F966D2900674F9A /* Resources */,
@@ -240,6 +241,25 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		CC1000000000000000000003 /* Build the Haptics SDK */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build the Haptics SDK";
+			outputPaths = (
+				"$(HAPTICS_SDK_LIBRARIES)/libhaptics_sdk.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "exec \"$SRCROOT/build_sdk.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		7F22DFD02F966D2900674F9A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -337,6 +357,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../../third-party/haptics-sdk/interfaces/mobile/include";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -395,6 +416,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../../third-party/haptics-sdk/interfaces/mobile/include";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
@@ -410,7 +432,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				"HAPTICS_SDK_LIBRARIES[sdk=iphoneos*]" = "$(OBJROOT)/haptics-sdk/aarch64-apple-ios/release";
+				"HAPTICS_SDK_LIBRARIES[sdk=iphonesimulator*]" = "$(OBJROOT)/haptics-sdk/aarch64-apple-ios-sim/release";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Haptics Studio";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Haptics Studio uses your network only to reach your computer.";
@@ -422,7 +448,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(HAPTICS_SDK_LIBRARIES)";
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-lhaptics_sdk";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.basslet.hapticsstudio.companion;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -444,7 +472,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				"HAPTICS_SDK_LIBRARIES[sdk=iphoneos*]" = "$(OBJROOT)/haptics-sdk/aarch64-apple-ios/release";
+				"HAPTICS_SDK_LIBRARIES[sdk=iphonesimulator*]" = "$(OBJROOT)/haptics-sdk/aarch64-apple-ios-sim/release";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Haptics Studio";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Haptics Studio uses your network only to reach your computer.";
@@ -456,7 +488,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(HAPTICS_SDK_LIBRARIES)";
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-lhaptics_sdk";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.basslet.hapticsstudio.companion;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;

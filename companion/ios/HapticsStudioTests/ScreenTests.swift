@@ -51,7 +51,7 @@ private enum State: CaseIterable {
   }
 }
 
-private let library: [RenderedClip] = {
+private let library: [Clip] = {
   let library = try? ClipLibrary()
   return (library?.demos ?? []) + (library?.lessons ?? [])
 }()

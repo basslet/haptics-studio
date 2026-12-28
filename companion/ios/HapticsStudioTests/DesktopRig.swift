@@ -19,13 +19,12 @@ final class FakeLink: Link {
   func close() { isOpen = false }
   func send(_ event: String, _ fields: [String: Any]?) { sent.append((event, fields)) }
 
-  /// What was sent since the last time, as "get_ahap kick plain".
+  /// What was sent since the last time, as "get_clip kick".
   func take() -> [String] {
     defer { sent = [] }
     return sent.map { message in
       var words = [message.event]
       if let id = message.fields?["clipId"] as? String { words.append(id) }
-      if message.fields?["emphasis"] as? Bool == false { words.append("plain") }
       if let code = message.fields?["authCode"] as? String { words.append(code) }
       return words.joined(separator: " ")
     }
@@ -41,7 +40,7 @@ final class DesktopRig: Finder {
   private(set) var isLooking = false
   private(set) var starts = 0
   private(set) var links: [FakeLink] = []
-  private(set) var changed: [RenderedClip] = []
+  private(set) var changed: [Clip] = []
   var isRefused = false
   /// Set before the first use of `desktop`.
   var cacheLimit = Limits.cachedSounds
@@ -162,11 +161,8 @@ final class DesktopRig: Finder {
     emit("clip_update", Self.reply(clip, ["clipId": id, "audio": Self.audio(sound)]))
   }
 
-  /// The haptics and both renderings.
   func answerHaptics(_ id: String, clip: String = "clip", sound: Data? = sound()) {
     emit("get_clip", Self.reply(clip, ["clipId": id, "audio": Self.audio(sound)]))
-    emit("get_ahap", Self.reply("ahap", ["clipId": id]))
-    emit("get_ahap", Self.reply("ahapPlain", ["clipId": id]))
   }
 
   func answerSound(_ id: String, _ sound: Data? = sound()) {

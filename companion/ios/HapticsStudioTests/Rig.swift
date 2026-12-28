@@ -15,7 +15,7 @@ final class Rig: Motor, Sound {
   private(set) var calls: [String] = []
   /// What was made ready, as "motor kick" and "sound kick".
   private(set) var prepared: [String] = []
-  private(set) var ahaps: [Ahap] = []
+  private(set) var shapes: [Shape] = []
   private(set) var trims: [Double?] = []
   /// The system's callback of every play of a sound, in order.
   private(set) var soundDone: [@MainActor () -> Void] = []
@@ -39,11 +39,15 @@ final class Rig: Motor, Sound {
     timers.append((now + Double(ms), then))
   }
 
-  func prepare(_ ahap: Ahap, lengthMs: Int) -> (any MotorVoice)? {
+  func prepare(_ shape: Shape) -> (any MotorVoice)? {
     guard isAvailable else { return nil }
-    let name = ahap.continuous.items.first?.event?.type ?? "?"
+    let scalars = shape.amplitude.compactMap { Unicode.Scalar(UInt32($0.ms) & 0x1FFFFF) }
+    let name =
+      String(String.UnicodeScalarView(scalars))
+      // `clip` gives none, but every simpler phone changes it.
+      + (shape.frequency.isEmpty ? "" : " simpler")
     prepared.append("motor \(name)")
-    ahaps.append(ahap)
+    shapes.append(shape)
     return Voice(rig: self, name: name)
   }
 
@@ -103,16 +107,16 @@ final class Rig: Motor, Sound {
   }
 }
 
-/// A clip whose recorded motor calls carry `name`: it is the type of its only event.
+/// A clip whose recorded motor calls carry `name`: its points spell it, one letter each.
 func clip(
   _ name: String, ms: Int, sound: String? = "", trimAt: Double? = nil
-) -> RenderedClip {
-  let event = Ahap.Event(duration: Double(ms) / 1000, parameters: [], type: name, time: 0)
-  let ahap = Ahap(continuous: .init(items: [.init(event: event)], version: 1))
-  return RenderedClip(
+) -> Clip {
+  let letters = name.unicodeScalars.enumerated().map {
+    Shape.Point(ms: Double($0 << 21 | Int($1.value)), value: 0)
+  }
+  return Clip(
     id: name, name: name,
-    shape: Shape(lengthMs: ms, amplitude: [], frequency: [], emphasis: []),
-    ahap: ahap, withoutEmphasis: ahap,
+    shape: Shape(lengthMs: ms, amplitude: letters, frequency: [], emphasis: []),
     sound: sound.map { URL(filePath: "/clips/\($0.isEmpty ? "\(name).wav" : $0)") },
     trimAt: trimAt)
 }
@@ -125,7 +129,7 @@ final class Screen {
   private let lengthMs: Int
   private(set) var ended = 0
 
-  init(_ mode: PlayMode, _ clip: RenderedClip, soundMs: Int? = nil) {
+  init(_ mode: PlayMode, _ clip: Clip, soundMs: Int? = nil) {
     self.mode = mode
     lengthMs = clip.shape.lengthMs
     logic = PlayLogic(mode: mode, lengthMs: clip.shape.lengthMs)

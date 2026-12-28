@@ -12,6 +12,8 @@ nonisolated enum Message: Sendable {
   /// A clip as `get_clip` and `clip_update` carry it.
   struct ClipData: Equatable, Sendable {
     var shape: Shape
+    /// Of the `haptic` JSON.
+    var bytes: Int
     /// Seconds.
     var trimAt: Double?
     var lastUpdate: Double
@@ -19,13 +21,6 @@ nonisolated enum Message: Sendable {
     var hasSound: Bool
     /// Of the sound file; an older desktop names none.
     var soundVersion: String?
-  }
-
-  struct Rendering: Equatable, Sendable {
-    var ahap: Ahap
-    var bytes: Int
-    /// Seconds up to the end of its last event.
-    var end: Double
   }
 
   struct Entry: Equatable, Sendable {
@@ -56,8 +51,6 @@ nonisolated enum Message: Sendable {
   /// The reply to `get_clip`; `nil` for a clip without haptics.
   case clip(id: String, ClipData?)
   case clipUpdate(id: String, ClipData?)
-  /// `nil` when the desktop could not render the clip or it has no haptics.
-  case rendering(id: String, Rendering?, plain: Bool)
   case sound(id: String, Data?)
   case currentClip(String)
   case projectClose
@@ -94,10 +87,6 @@ nonisolated enum Message: Sendable {
         return nil
       }
       return event == "get_clip" ? .clip(id: id, data) : .clipUpdate(id: id, data)
-    case "get_ahap":
-      let plain = fields["emphasis"] as? Bool == false
-      if fields["ahap"] is NSNull { return .rendering(id: id, nil, plain: plain) }
-      return rendering(fields["ahap"]).map { .rendering(id: id, $0, plain: plain) }
     case "get_audio_binary":
       let data = fields["audio"] as? Data
       return data != nil || fields["audio"] is NSNull ? .sound(id: id, data) : nil
@@ -129,53 +118,10 @@ nonisolated enum Message: Sendable {
     let trimAt = number(fields["trimAt"]).flatMap { $0 > 0 ? $0 : nil }
     let audio = fields["audio"] as? [String: Any]
     return ClipData(
-      shape: Shape(haptic: haptic, trimAt: trimAt), trimAt: trimAt,
+      shape: Shape(haptic: haptic, trimAt: trimAt),
+      bytes: (fields["haptic"] as? String)?.utf8.count ?? 0, trimAt: trimAt,
       lastUpdate: number(fields["lastUpdate"]) ?? 0,
       hasSound: audio?["exists"] as? Bool != false, soundVersion: text(audio?["version"]))
-  }
-
-  // shortcut: read on the main thread, about 0.3 s for an edit of a clip of 10 minutes; move it
-  // off that thread if a press is felt to wait.
-  private static func rendering(_ value: Any?) -> Rendering? {
-    guard let fields = value as? [String: Any],
-      let continuous = decode(Ahap.Pattern.self, fields["continuous"], limit: Limits.rendering)
-    else { return nil }
-    var ahap = Ahap(continuous: continuous)
-    var bytes = (fields["continuous"] as? String)?.utf8.count ?? 0
-    if let json = fields["transients"] as? String {
-      // The limit is for both parts together.
-      let left = Limits.rendering - bytes
-      guard let transients = decode(Ahap.Pattern.self, json, limit: left) else {
-        return nil
-      }
-      ahap.transients = transients
-      bytes += json.utf8.count
-    }
-    return end(of: ahap).map { Rendering(ahap: ahap, bytes: bytes, end: $0) }
-  }
-
-  /// Where the last event ends; a curve point after it moves nothing. `nil` when a number is not
-  /// finite, or a time is negative or past an hour.
-  private static func end(of ahap: Ahap) -> Double? {
-    var end = 0.0
-    for item in ahap.continuous.items + (ahap.transients?.items ?? []) {
-      var times: [Double] = []
-      var values: [Double] = []
-      if let curve = item.curve {
-        times = [curve.time] + curve.points.map { curve.time + $0.time }
-        values = curve.points.map(\.value)
-      }
-      if let event = item.event {
-        let last = event.time + (event.duration ?? 0)
-        times += [event.time, last]
-        values += event.parameters.map(\.value) + [event.duration ?? 0]
-        end = max(end, last)
-      }
-      guard times.allSatisfy({ $0 >= 0 && $0 <= 3600 }), values.allSatisfy(\.isFinite),
-        (item.event?.duration ?? 0) >= 0
-      else { return nil }
-    }
-    return end
   }
 
   private static func project(_ fields: [String: Any]) -> Message? {
