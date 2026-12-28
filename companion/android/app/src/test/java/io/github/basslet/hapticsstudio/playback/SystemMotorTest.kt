@@ -10,8 +10,11 @@ package io.github.basslet.hapticsstudio.playback
 import io.github.basslet.hapticssdk.HapticsSdk
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Column
+import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.Point
 import io.github.basslet.hapticsstudio.units.Shape
+import io.github.basslet.hapticsstudio.units.Simpler
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -242,6 +245,21 @@ class SystemMotorTest {
     rendered.clear()
     motor.prepare(shape(20), envelopeAllowed = false)
     assertEquals(listOf("waveform"), rendered)
+  }
+
+  /** After a motor that was off, the next hit is weak, so a short silence is 1 of 255. */
+  @Test
+  fun onOffKeepsTheMotorOnInAShortSilence() {
+    val points = listOf(0 to 1, 200 to 1, 200 to 0, 250 to 0, 250 to 1, 450 to 1)
+    val clip =
+        Shape(450, points.map { Point(it.first.toDouble(), it.second.toDouble()) }, emptyList(), emptyList())
+    val simpler = Simpler.shape(clip, Simpler.preset(Phone.OLD, Column.WAVEFORM))
+    for (control in listOf(true, false)) {
+      motor(vibrator = true, amplitudeControl = control, render = HapticsSdk::render)
+          .prepare(simpler, envelopeAllowed = false)!!
+          .play(repeats = false)
+    }
+    assertEquals(listOf(1, 0).map { "[255, $it, 255] [210, 40, 200] repeat -1" }, calls)
   }
 
   @Test

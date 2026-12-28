@@ -25,9 +25,11 @@ mkdir -p "$out"
 if [ $# -gt 0 ]; then
   "$sdk/interfaces/mobile/build_android.sh" "$out" "$@"
 else
+  # Named, because Cargo's own configuration can build for something else.
+  host="$(rustc -vV | sed -n 's/^host: //p')"
   cargo rustc --release --locked --package haptics_sdk_mobile --features android --lib \
-    --crate-type cdylib --manifest-path "$sdk/Cargo.toml"
-  for library in "$CARGO_TARGET_DIR"/release/libhaptics_sdk.{so,dylib}; do
+    --crate-type cdylib --target "$host" --manifest-path "$sdk/Cargo.toml"
+  for library in "$CARGO_TARGET_DIR/$host"/release/libhaptics_sdk.{so,dylib}; do
     if [ -f "$library" ]; then cp "$library" "$out/"; fi
   done
 fi

@@ -99,20 +99,27 @@ class SharedClipsTest {
     }
   }
 
-  /** A hit is 0.75 to full strength and starts at its emphasis, or a hit earlier at the end. */
+  /**
+   * A hit is 0.75 to full strength and starts at its emphasis, or a hit earlier at the end, close to
+   * the highest frequency. Each emphasis needs a hit of its own.
+   */
   @Test
   fun everyEmphasisIsInItsEnvelope() {
     var felt = 0
     for ((id, shape) in shapes) {
       val envelope = AndroidPwle.fromJson(rendered(shape, "envelope"))
       val at = times(envelope.durationsMs.toList())
+      var from = 0
       for (tap in shape.emphasis.filter { it.amplitude > 0 }) {
         val least = 0.75 + 0.25 * tap.amplitude - 0.001
-        val there =
-            envelope.amplitudes.indices.any {
-              at[it] - tap.ms in -32.0..1.0 && envelope.amplitudes[it] >= least
+        val hit =
+            (from..at.lastIndex).firstOrNull {
+              at[it] - tap.ms in -32.0..1.0 &&
+                  envelope.amplitudes[it] >= least &&
+                  envelope.frequencies[it] > 0.98
             }
-        assertTrue("$id has no hit at ${tap.ms} ms", there)
+        assertTrue("$id has no hit at ${tap.ms} ms", hit != null)
+        from = hit!! + 1
         felt++
       }
     }
