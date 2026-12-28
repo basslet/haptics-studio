@@ -93,9 +93,9 @@ data class Project(
 }
 
 /**
- * An Android vibration pattern, as the Haptics SDK renders it. [timings] holds the duration in milliseconds of each
- * segment and [amplitudes] the matching amplitude (0-255) for that segment, as expected by
- * [android.os.VibrationEffect.createWaveform].
+ * An Android vibration pattern, as the Haptics SDK renders it. [timings] holds the duration in
+ * milliseconds of each segment and [amplitudes] the matching amplitude (0-255) for that segment, as
+ * expected by [android.os.VibrationEffect.createWaveform].
  */
 class AndroidWaveform(
     val amplitudes: IntArray,
