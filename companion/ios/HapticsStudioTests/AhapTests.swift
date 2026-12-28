@@ -103,6 +103,24 @@ struct AhapTests {
     #expect(points.map { $0.emphasis?.amplitude } == [nil, nil, 0.2, nil])
   }
 
+  @Test func onARisingStepAnEmphasisGoesToTheStrongerPoint() throws {
+    let rising = { (first: String, second: String) in
+      try shape(
+        """
+        "amplitude":[{"time":0,"amplitude":0.1},{"time":0.5,"amplitude":0.1\(first)},
+          {"time":0.5,"amplitude":0.8\(second)},{"time":1,"amplitude":0}]
+        """)
+    }
+    let tap = { (strength: Double) in #","emphasis":{"amplitude":\#(strength),"frequency":0}"# }
+    let taps = { (shape: Shape) in
+      Haptic(shape).signals.continuous.envelopes.amplitude?.map { $0.emphasis?.amplitude }
+    }
+    #expect(taps(try rising("", tap(0.9))) == [nil, nil, 0.9, nil])
+    // One that is too weak for the second point belongs to the first.
+    #expect(taps(try rising(tap(0.4), "")) == [nil, 0.4, nil, nil])
+    #expect(taps(try rising(tap(0.85), tap(0.9))) == [nil, 0.85, 0.9, nil])
+  }
+
   @Test func anEmphasisWithoutAPointLeavesTheOthers() {
     let point = { (ms: Double) in Shape.Point(ms: ms, value: 0) }
     let tap = { (ms: Double) in Shape.Emphasis(ms: ms, amplitude: 1, frequency: 0) }

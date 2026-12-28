@@ -117,12 +117,17 @@ nonisolated extension Haptic {
     var amplitude = points.map { Amplitude(time: $0.ms / 1000, amplitude: $0.value) }
     // Both lists are in the order of time.
     var index = 0
-    for tap in shape.emphasis {
+    for (number, tap) in shape.emphasis.enumerated() {
       while index < points.count, points[index].ms < tap.ms { index += 1 }
-      // On a step, the first point that is not stronger: the SDK refuses a stronger one.
-      while index + 1 < points.count, points[index + 1].ms == tap.ms,
-        points[index].value > tap.amplitude
-      { index += 1 }
+      // On a step, the strongest point that is not stronger than the emphasis, because the SDK
+      // refuses a stronger one. Where a second emphasis follows, it needs the later point.
+      let isLast = shape.emphasis.dropFirst(number + 1).first?.ms != tap.ms
+      while index + 1 < points.count, points[index + 1].ms == tap.ms {
+        let (this, next) = (points[index].value, points[index + 1].value)
+        let isNextBetter = isLast && this < next && next <= tap.amplitude
+        guard this > tap.amplitude || isNextBetter else { break }
+        index += 1
+      }
       guard index < points.count, points[index].ms == tap.ms else { continue }
       amplitude[index].emphasis = Emphasis(
         amplitude: max(tap.amplitude, points[index].value), frequency: tap.frequency)

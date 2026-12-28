@@ -215,6 +215,15 @@ struct PairingTests {
     #expect(phone.model.desk.isEmptyProject && phone.model.desk.note == .unreached)
   }
 
+  @Test func aLostProjectWithNothingToPlayPromisesNoneEither() {
+    let phone = Paired()
+    phone.connect(["a"])
+    phone.emit("clip_update", ["clipId": "a", "haptic": NSNull()])
+    phone.lose()
+    phone.advance(Timing.lostNoteMs)
+    #expect(phone.model.clips.map(\.id) == ["a"] && phone.model.desk.note == .unreached)
+  }
+
   @Test func anOlderDesktopIsNamed() {
     let phone = Paired()
     phone.connect(["a"], older: true)

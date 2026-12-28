@@ -150,8 +150,10 @@ nonisolated struct Desk: Equatable, Sendable {
     case .codeAsked, .codeWrong: listing.paired == nil ? nil : .code
     case .older: listing.hasNoProject ? .noProject : .older
     case .refused: listing.paired == nil ? nil : .refused
-    // Without clips of the project there is none to play.
-    case .lost: isLostForLong ? (listing.project?.clips.isEmpty == false ? .lost : .unreached) : nil
+    // "Clips still play" only where one of them does.
+    case .lost:
+      isLostForLong
+        ? (listing.clips.values.contains { $0.shape.lengthMs > 0 } ? .lost : .unreached) : nil
     }
   }
 
