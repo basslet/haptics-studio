@@ -302,6 +302,16 @@ struct DesktopClipTests {
     #expect(desktop.clips["a"]?.shape.lengthMs == 50)
   }
 
+  @Test func aClipThatChangesAgainWhileItsSoundIsOnItsWayIsAskedForAtOnce() {
+    rig.connect(["a"])
+    rig.update("a", clip: "update")
+    // The answer to the first request; the edit has brought more by now.
+    rig.answerHaptics("a")
+    _ = rig.link.take()
+    rig.emit("current_project", DesktopRig.project(["a"], lastUpdate: ["a": 5]))
+    #expect(rig.link.take() == asks("a"))
+  }
+
   @Test func anEditEndsTheRunningPlayAsItBegan() {
     let sound = Rig()
     let player = sound.player

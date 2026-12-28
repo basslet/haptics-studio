@@ -274,6 +274,8 @@ final class Fetcher {
       guard let known = !data.hasSound ? .silent : isHeld ? .held : job.audio else {
         if active.removeValue(forKey: id) != nil {
           job.tries = 0
+          // An edit brought its haptics: the answer still to come is not taken any more.
+          job.isAsked = false
           waiting[id] = job
         }
         return
