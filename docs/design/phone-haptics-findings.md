@@ -157,9 +157,9 @@ A waveform always plays near the resonance. So a clip of low sharpness and full 
 | Part | Value |
 | :--- | :--- |
 | Before the hit | 10 ms of silence, also inside a steady vibration |
-| Length | 15 ms for the sharpest hit, 20 ms for a middle one, 30 ms for the dullest |
+| Length | 15 ms for the sharpest hit, 20 ms for a middle one, 30 ms for the dullest, in straight lines between them |
 | Strength | 0.75 + 0.25 × the designed strength; the softest hit played, designed at 25 %, comes out at 81 % |
-| Frequency | falls during the hit from 163 to 129 Hz, from just below the highest one to about the resonance, the same for dull and sharp. A point at the highest one would silence the whole envelope with Android 16 (#179). |
+| Frequency | falls during the hit from 163 to 129 Hz, from just below the highest one to about the resonance, the same for dull and sharp. On this phone that is 99 to 50 % of the range in which the motor reaches 0.5 g; another phone gets the same shares of its own range. A point at the highest one would silence the whole envelope with Android 16 (#179). |
 
 **How it was chosen.** One tester, six versions in turn, each with its waveform to compare. The clips were rising hits in silence and over a steady vibration of 30 %, dull and sharp hits in turn, and the demos Switch, Button, Kick and Box.
 
