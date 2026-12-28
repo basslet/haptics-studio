@@ -10,7 +10,7 @@ package io.github.basslet.hapticsstudio.desktop
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.project
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.reply
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.sound
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -24,7 +24,7 @@ class DesktopKeepTest {
   private val project
     get() = rig.desktop.project
 
-  private fun connectAndAnswer(): RenderedClip {
+  private fun connectAndAnswer(): PlayableClip {
     rig.connect("a")
     rig.answer("a")
     return rig.clips.getValue("a")
@@ -33,12 +33,10 @@ class DesktopKeepTest {
   /** An edit of the haptics and the sound of "a", which the phone holds. */
   private fun edit(announced: ByteArray, reply: ByteArray?) {
     rig.update("a", clip = "update", sound = announced)
-    rig.emit("get_android", reply("android50", "clipId" to "a"))
-    rig.emit("get_android", reply("android50plain", "clipId" to "a"))
     rig.answerSound("a", reply)
   }
 
-  private fun expectKept(old: RenderedClip) {
+  private fun expectKept(old: PlayableClip) {
     assertEquals(old, rig.clips["a"])
     assertEquals(listOf(File(old.sound!!.path).name), rig.cachedFiles)
     assertEquals(ClipLoading.FAILED, project.loading("a"))
@@ -82,7 +80,7 @@ class DesktopKeepTest {
   @Test
   fun anEditThatIsNeverAnswered() {
     val old = connectAndAnswer()
-    rig.update("a", clip = "update")
+    rig.emit("current_project", project(listOf("a"), lastUpdate = mapOf("a" to 2L)))
     rig.advance(Timing.TRIES * Timing.REPLY_MS)
     expectKept(old)
   }
@@ -97,8 +95,8 @@ class DesktopKeepTest {
   }
 
   @Test
-  fun renderingsOverTheMemoryLimitAreAskedForAgain() {
-    project.heldLimit = 100
+  fun hapticsOverTheMemoryLimitAreAskedForAgain() {
+    project.heldLimit = 1
     rig.connect("a")
     rig.answer("a")
     assertNull(rig.clips["a"])

@@ -7,7 +7,6 @@
 
 package io.github.basslet.hapticsstudio.units
 
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.ExpectedCases.array
 import io.github.basslet.hapticsstudio.units.ExpectedCases.fields
 import io.github.basslet.hapticsstudio.units.ExpectedCases.same
@@ -81,25 +80,11 @@ object SimplerCases {
     same(case.getJSONArray("output"), array(listOf(out.first, out.last)), "output")
   }
 
-  private fun waveform(json: JSONObject): AndroidWaveform {
-    fields(json, "amplitudes timings")
-    return AndroidWaveform.fromJson(json)
-  }
-
-  private fun writeWaveform(waveform: AndroidWaveform) =
-      JSONObject()
-          .put("amplitudes", array(waveform.amplitudes.toList()))
-          .put("timings", array(waveform.timings.toList()))
-
-  private fun reduced(case: JSONObject, kind: String) {
+  private fun reduced(case: JSONObject) {
     fields(case, "kind settings input output")
     val settings = settings(case.getJSONObject("settings"))
-    val input = case.getJSONObject("input")
-    val output =
-        when (kind) {
-          "shape" -> DrawCases.writeShape(Simpler.shape(DrawCases.readShape(input), settings))
-          else -> writeWaveform(Simpler.waveform(waveform(input), settings))
-        }
+    val input = DrawCases.readShape(case.getJSONObject("input"))
+    val output = DrawCases.writeShape(Simpler.shape(input, settings))
     same(case.getJSONObject("output"), output, "output")
   }
 
@@ -107,7 +92,7 @@ object SimplerCases {
     when (val kind = case.getString("kind")) {
       "preset" -> preset(case)
       "range" -> movedRange(case)
-      "shape", "waveform" -> reduced(case, kind)
+      "shape" -> reduced(case)
       else -> error("unknown kind $kind")
     }
   }

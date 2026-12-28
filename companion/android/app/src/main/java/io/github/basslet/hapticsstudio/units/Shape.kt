@@ -34,13 +34,6 @@ data class Shape(
     val frequency: List<Point>,
     val emphasis: List<Emphasis>,
 ) {
-  /**
-   * How long a rendering of this clip can be; a longer one is of another version of it. The SDK
-   * rounds in single precision, so its own can be 1 ms longer than the clip, which playing cuts off.
-   */
-  val longestRenderingMs
-    get() = lengthMs + 1L
-
   companion object {
     private const val MAX_MS = 3_600_000
     private val EMPTY = Shape(0, emptyList(), emptyList(), emptyList())
@@ -91,4 +84,47 @@ data class Shape(
       return if (goesOn) kept + Point(trimMs, points.valueAt(trimMs)) else kept
     }
   }
+}
+
+/** The points of a shape as a `.haptic` clip again, each emphasis on the point at its time. */
+fun Shape.toHaptic(): JSONObject {
+  fun point(ms: Double, key: String, value: Double) =
+      JSONObject().put("time", ms / 1000).put(key, value)
+  val strengths = amplitude.map { point(it.ms, "amplitude", it.value) }
+  // Both lists are in the order of time.
+  var index = 0
+  emphasis.forEachIndexed { number, tap ->
+    while (index < amplitude.size && amplitude[index].ms < tap.ms) index++
+    index = amplitude.pointFor(tap, index, isLast = emphasis.getOrNull(number + 1)?.ms != tap.ms)
+    if (amplitude.getOrNull(index)?.ms != tap.ms) return@forEachIndexed
+    // The SDK refuses an emphasis that is weaker than its point.
+    val strength = maxOf(tap.amplitude, amplitude[index].value)
+    strengths[index].put(
+        "emphasis", JSONObject().put("amplitude", strength).put("frequency", tap.frequency))
+    index++
+  }
+  val envelopes = JSONObject().put("amplitude", JSONArray(strengths))
+  if (frequency.isNotEmpty()) {
+    envelopes.put("frequency", JSONArray(frequency.map { point(it.ms, "frequency", it.value) }))
+  }
+  val continuous = JSONObject().put("envelopes", envelopes)
+  return JSONObject()
+      .put("version", JSONObject().put("major", 1).put("minor", 0).put("patch", 0))
+      .put("signals", JSONObject().put("continuous", continuous))
+}
+
+/**
+ * From the point at [from] on: on a step, the strongest point that is not stronger than [tap]. Where
+ * a second emphasis follows, so that [tap] is not the last, it needs the later point.
+ */
+private fun List<Point>.pointFor(tap: Emphasis, from: Int, isLast: Boolean): Int {
+  var index = from
+  while (index + 1 < size && this[index + 1].ms == tap.ms) {
+    val here = this[index].value
+    val next = this[index + 1].value
+    val isNextBetter = isLast && here < next && next <= tap.amplitude
+    if (here <= tap.amplitude && !isNextBetter) break
+    index++
+  }
+  return index
 }

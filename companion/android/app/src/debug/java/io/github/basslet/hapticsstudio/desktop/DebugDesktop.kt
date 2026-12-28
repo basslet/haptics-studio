@@ -11,6 +11,12 @@ import android.content.res.AssetManager
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal fun madeUpDesktop(
+    state: String,
+    assets: AssetManager,
+    post: (ms: Int, () -> Unit) -> Unit,
+): MadeUpDesktop? = DebugDesktop(state, assets, post)
+
 /**
  * A desktop made up for debug builds, so that a test of the screens reaches every state without a
  * network. It speaks the desktop's messages, with the demos as the clips of its project. [state]
@@ -21,10 +27,10 @@ internal class DebugDesktop(
     val state: String,
     private val assets: AssetManager,
     private val post: (ms: Int, () -> Unit) -> Unit,
-) : Finder {
-  val computer = Computer("MacBook Pro", "192.168.1.20", Address.DESKTOP_PORT)
-  val isPaired = state in listOf("paired", "lost", "older", "empty", "noclips")
-  val isRefused = state == "refused"
+) : MadeUpDesktop {
+  override val computer = Computer("MacBook Pro", "192.168.1.20", Address.DESKTOP_PORT)
+  override val isPaired = state in listOf("paired", "lost", "older", "empty", "noclips")
+  override val isRefused = state == "refused"
   override var onFound: ((Computer) -> Unit)? = null
 
   /** As a desktop, it asks a phone for the code once. */
@@ -40,7 +46,7 @@ internal class DebugDesktop(
 
   override fun stop() = Unit
 
-  fun link(): Link = Recorded()
+  override fun link(): Link = Recorded()
 
   /** Folder, then the clips in it with the demo each sounds like; `null` has no haptics. */
   private val groups =
@@ -108,24 +114,6 @@ internal class DebugDesktop(
     return file.getJSONObject("haptic").toString()
   }
 
-  /** The waveform of a clip, no longer than its haptics. */
-  private fun waveform(id: String, plain: Boolean): Any {
-    val file = file(id) ?: return JSONObject.NULL
-    val waveform =
-        (if (plain) file.getJSONObject("withoutEmphasis") else file).getJSONObject("waveform")
-    val timings = waveform.getJSONArray("timings")
-    val factor = factor(id)
-    var before = 0L
-    var scaled = 0L
-    for (i in 0 until timings.length()) {
-      before += timings.getLong(i)
-      val end = (before * factor).toLong()
-      timings.put(i, end - scaled)
-      scaled = end
-    }
-    return waveform
-  }
-
   private fun clip(id: String) =
       JSONObject()
           .put("clipId", id)
@@ -177,14 +165,8 @@ internal class DebugDesktop(
             }
         "current_project" -> tell("current_project", project())
         "get_clip" -> tell("get_clip", clip(id))
-        "get_android" -> tell("get_android", rendering(id, fields?.opt("emphasis") == false))
         "get_audio" -> sound(id)
       }
-    }
-
-    private fun rendering(id: String, plain: Boolean): JSONObject {
-      val reply = JSONObject().put("clipId", id).put("data", waveform(id, plain))
-      return if (plain) reply.put("emphasis", false) else reply
     }
 
     /** After its sound, one clip is edited, so that there is a last change to show. */

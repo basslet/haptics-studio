@@ -7,7 +7,7 @@
 
 package io.github.basslet.hapticsstudio.ui
 
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Length
 import android.animation.ValueAnimator
 import androidx.compose.foundation.clickable
@@ -91,9 +91,6 @@ fun ClipHeader(model: PlayModel, wide: Boolean) {
 private fun LengthText(model: PlayModel) {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  val leftOut by model.player.leavesEmphasisOut.collectAsState()
-  // A test says what the phone takes, as for its frequency.
-  val emphasisOut = leftOut && model.hasFrequency
   val id = model.clip?.id
   val ages = model.changeAgeS(id, 0) != null
   var now by remember(model.desk.change) { mutableLongStateOf(System.currentTimeMillis()) }
@@ -115,10 +112,7 @@ private fun LengthText(model: PlayModel) {
   // stands on are read again whenever they change.
   val spokenAtMs = remember(id, model.desk.change) { System.currentTimeMillis() }
   val words = rememberWords()
-  val line =
-      tick.let {
-        model.lengthLine(words, hasSound, volumeZero, ageAtMs = now, withoutEmphasis = emphasisOut)
-      }
+  val line = tick.let { model.lengthLine(words, hasSound, volumeZero, ageAtMs = now) }
   val spoken =
       model.lengthLine(
           words,
@@ -126,8 +120,7 @@ private fun LengthText(model: PlayModel) {
           volumeZero,
           counting = false,
           ageAtMs = spokenAtMs,
-          spoken = true,
-          withoutEmphasis = emphasisOut)
+          spoken = true)
   // As wide as the column: a narrower centred text tells a screen reader its letters off by half
   // of the difference.
   Text(
@@ -153,7 +146,7 @@ fun rememberWords(): Words {
 
 /** How long a clip of a lesson or of the first screen is. */
 @Composable
-fun clipLine(clip: RenderedClip): String {
+fun clipLine(clip: PlayableClip): String {
   return Length.of(clip.shape.lengthMs, null).text(rememberWords())
 }
 
@@ -162,16 +155,10 @@ fun clipLine(clip: RenderedClip): String {
  * screen reader speaks on every change.
  */
 @Composable
-fun lengthLine(model: PlayModel, on: Trigger = Trigger.PLAY): String {
+fun lengthLine(model: PlayModel): String {
   val hasSound by model.player.hasSound.collectAsState()
   val volumeZero by model.player.isVolumeZero.collectAsState()
-  val designed = on == Trigger.DESIGNED
-  val player = model.player
-  val leftOut by
-      (if (designed) player.designedLeavesEmphasisOut else player.leavesEmphasisOut).collectAsState()
-  val emphasisOut = leftOut && model.hasFrequency
-  return model.lengthLine(
-      rememberWords(), hasSound, volumeZero, counting = false, withoutEmphasis = emphasisOut)
+  return model.lengthLine(rememberWords(), hasSound, volumeZero, counting = false)
 }
 
 @Composable

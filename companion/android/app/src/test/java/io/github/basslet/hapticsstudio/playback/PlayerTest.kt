@@ -7,14 +7,12 @@
 
 package io.github.basslet.hapticsstudio.playback
 
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
 import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.Column
 import io.github.basslet.hapticsstudio.units.Simpler
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -132,18 +130,18 @@ class PlayerTest {
   @Test
   fun aSimplerPhonePlaysTheRenderingThatSuitsIt() {
     val rig = Rig()
-    val designed = AndroidWaveform(intArrayOf(1, 200), longArrayOf(10, 10))
-    val without = AndroidWaveform(intArrayOf(3, 90), longArrayOf(10, 10))
-    rig.player.open(clip("kick", 20).copy(waveform = designed, withoutEmphasis = without))
-    val midRange = Simpler.preset(Phone.MID_RANGE, Column.WAVEFORM).copy(emphasis = true)
-    rig.player.simpler = midRange.copy(method = null)
-    assertArrayEquals(intArrayOf(1, 200), rig.waveforms.last().amplitudes)
-    rig.player.simpler = Simpler.preset(Phone.BUDGET, Column.WAVEFORM)
-    assertArrayEquals(intArrayOf(3, 90), rig.waveforms.last().amplitudes)
-    rig.player.simpler = Simpler.preset(Phone.OLD, Column.WAVEFORM)
-    assertArrayEquals("full or nothing", intArrayOf(0, 255), rig.waveforms.last().amplitudes)
+    val kick = clip("kick", 20)
+    rig.player.open(kick)
+    for (phone in Phone.entries) {
+      val settings = Simpler.preset(phone, Column.WAVEFORM)
+      rig.player.simpler = settings
+      // As designed stays ready beside it.
+      val (simpler, allowed) = rig.shapes.zip(rig.allowed).last()
+      assertEquals("$phone", Simpler.shape(kick.shape, settings), simpler)
+      assertEquals("$phone", phone == Phone.MID_RANGE, allowed)
+    }
     rig.player.simpler = null
-    assertArrayEquals(intArrayOf(1, 200), rig.waveforms.last().amplitudes)
+    assertEquals(kick.shape to true, rig.shapes.last() to rig.allowed.last())
     assertEquals("the sound stays", 1, rig.prepared.count { it.startsWith("sound") })
   }
 
@@ -194,13 +192,12 @@ class PlayerTest {
   @Test
   fun asDesignedLeavesTheSimplerPhoneOut() {
     val screen = Screen(Mode.ONESHOT, clip("kick", 500, motor = "full"))
-    val strong = clip("kick", 500, motor = "full").copy(withoutEmphasis = clip("x", 1, motor = "bare").waveform)
     screen.rig.player.open(clip("gear", 500))
-    screen.rig.player.open(strong)
+    screen.rig.player.open(clip("kick", 500, motor = "full"))
     screen.rig.player.simpler = Simpler.preset(Phone.BUDGET, Column.WAVEFORM)
     screen.rig.take()
     screen.rig.player.perform(Command.START, repeats = false)
-    assertEquals("motor play bare", screen.rig.take().first())
+    assertEquals("motor play full as waveform", screen.rig.take().first())
     screen.rig.player.perform(Command.START, repeats = false, asDesigned = true)
     assertEquals("motor play full", screen.rig.take()[2])
     screen.rig.player.simpler = null

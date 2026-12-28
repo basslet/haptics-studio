@@ -73,7 +73,7 @@ class DesktopFetchTest {
     // Still the answer to the first request.
     rig.answerSound("a", sound(1))
     assertNull(rig.clips["a"])
-    assertEquals(listOf("get_android a", "get_android a plain", "get_audio a"), rig.link.take())
+    assertEquals(listOf("get_audio a"), rig.link.take())
     rig.answerSound("a", sound(2))
     val path = rig.clips.getValue("a").sound!!.path
     assertEquals(sound(2).toList(), File(path).readBytes().toList())
@@ -101,7 +101,7 @@ class DesktopFetchTest {
     // Asked again and again, it would keep the connection from staying up.
     assertEquals(emptyList<String>(), sounds())
     assertEquals(ClipLoading.FAILED, project.loading("a"))
-    assertNotNull(rig.clips["a"]?.waveform)
+    assertEquals(1000, rig.clips["a"]?.shape?.lengthMs)
 
     // Another sound has its own tries.
     rig.update("a", sound = sound(2))
@@ -118,7 +118,6 @@ class DesktopFetchTest {
     fun answer() {
       val audio = JSONObject().put("exists", true)
       rig.emit("get_clip", reply("clip", "clipId" to "a", "audio" to audio))
-      rig.emit("get_android", reply("olderAndroid", "clipId" to "a"))
     }
     rig.connect("a", older = true)
     for (edit in 1..Timing.TRIES + 1) {
@@ -147,17 +146,14 @@ class DesktopFetchTest {
     assertEquals(emptyList<String>(), rig.link.take())
     assertEquals(ClipLoading.LOADING, project.loading("b"))
     rig.answerSound("a")
-    rig.emit("get_android", reply("android50", "clipId" to "b"))
-    rig.emit("get_android", reply("android50plain", "clipId" to "b"))
     rig.answerSound("b")
     assertEquals(50, rig.clips["b"]?.shape?.lengthMs)
   }
 
-  /** The wait of a rendering began before the sound of a newly picked clip was asked for. */
+  /** The wait for a clip began before the sound of another was asked for. */
   @Test
   fun aWaitThatBeganBeforeASoundIsNotCountedWhileTheSoundComes() {
     rig.connect("a", "b")
-    rig.emit("get_clip", reply("clip", "clipId" to "b", "audio" to DesktopRig.file(sound())))
     rig.advance(Timing.REPLY_MS - 1)
     rig.answerHaptics("a")
     rig.link.take()
@@ -172,7 +168,7 @@ class DesktopFetchTest {
     rig.link.take()
     rig.advance(Timing.TRIES * Timing.SOUND_MS)
     assertEquals(listOf("get_audio a", "get_audio a"), rig.link.take())
-    assertNotNull(rig.clips["a"]?.waveform)
+    assertEquals(1000, rig.clips["a"]?.shape?.lengthMs)
     assertNull(rig.clips["a"]?.sound)
     assertEquals(ClipLoading.FAILED, project.loading("a"))
   }
@@ -187,17 +183,6 @@ class DesktopFetchTest {
     assertEquals(ClipLoading.LOADED, project.loading("a"))
     assertEquals(ClipLoading.NO_SOUND, project.loading("b"))
     assertEquals(ClipLoading.LOADING, project.loading("c"))
-  }
-
-  @Test
-  fun aRepeatedPieceDoesNotPostponeAMissingOne() {
-    rig.connect("a")
-    rig.emit("get_android", reply("android", "clipId" to "a"))
-    rig.link.take()
-    rig.advance(Timing.REPLY_MS - 1000)
-    rig.emit("get_android", reply("android", "clipId" to "a"))
-    rig.advance(1000)
-    assertEquals(listOf("get_clip a", "get_android a plain"), rig.link.take())
   }
 
   @Test
@@ -247,7 +232,7 @@ class DesktopFetchTest {
     reconnect("a")
     assertFalse("a" in rig.clips)
     assertEquals(
-        listOf("get_clip a", "get_android a", "get_android a plain"), rig.link.take())
+        listOf("get_clip a"), rig.link.take())
   }
 
   @Test

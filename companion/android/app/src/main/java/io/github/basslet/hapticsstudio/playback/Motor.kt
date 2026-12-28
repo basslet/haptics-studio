@@ -7,8 +7,7 @@
 
 package io.github.basslet.hapticsstudio.playback
 
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
+import io.github.basslet.hapticsstudio.units.Shape
 
 /** What [Player] asks of the vibration motor. */
 interface Motor {
@@ -19,15 +18,15 @@ interface Motor {
   val hasFrequency: Boolean
 
   /**
-   * Gets a rendered clip ready to be pressed: its [envelope] where the phone takes it, else its
-   * [waveform]. `null` when nothing of it can be played.
+   * Gets a clip ready to be pressed: rendered as an envelope where [envelopeAllowed] and the phone
+   * takes one of this clip, else as a waveform. `null` when nothing of it can be played.
    */
-  fun prepare(waveform: AndroidWaveform, envelope: AndroidPwle?, lengthMs: Int): MotorVoice?
+  fun prepare(shape: Shape, envelopeAllowed: Boolean): MotorVoice?
 }
 
 interface MotorVoice {
-  /** Whether it plays an envelope, which carries no emphasis. */
-  val leavesEmphasisOut: Boolean
+  /** Whether it plays an envelope; hits of a waveform need more time between them. */
+  val isEnvelope: Boolean
 
   /**
    * From the beginning; with [repeats] the system repeats it after the clip's length. A waveform

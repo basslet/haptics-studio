@@ -15,7 +15,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.basslet.hapticsstudio.MainActivity
 import io.github.basslet.hapticsstudio.playback.Device
-import io.github.basslet.hapticsstudio.playback.SystemMotor
 import io.github.basslet.hapticsstudio.playback.SystemSound
 import java.io.File
 import java.net.DatagramPacket
@@ -44,7 +43,6 @@ private fun argument(name: String): Int? =
 class LiveDesktopTest {
   private val main = Handler(Looper.getMainLooper())
   private val phones = mutableListOf<Desktop>()
-  private val hasEnvelopes = SystemMotor(Device.context).hasFrequency
 
   private val port: Int
     get() = argument("desktopPort").also { assumeTrue(it != null) }!!
@@ -59,7 +57,6 @@ class LiveDesktopTest {
               finder = UdpFinder(Device.context, post),
               cache = ClipCache(File(Device.context.cacheDir, name)),
               makeLink = { SocketLink(it, query, post) },
-              wantsEnvelopes = hasEnvelopes,
           )
           .also(phones::add)
     }
@@ -117,9 +114,7 @@ class LiveDesktopTest {
     SystemSound(Device.context).use { speaker ->
       for (clip in desktop.clips.values) {
         if (clip.id == "without-haptics") continue
-        assertNotNull(clip.id, clip.waveform)
-        assertNotNull(clip.id, clip.withoutEmphasis)
-        if (hasEnvelopes) assertNotNull(clip.id, clip.envelope)
+        assertTrue(clip.id, clip.shape.lengthMs > 0)
         val readable =
             Device.onMain {
               val voice =
@@ -169,7 +164,6 @@ class LiveDesktopTest {
     val before = one.clips.getValue("with-sound")
     command("edit", port, JSONObject().put("amplitude", 0.7))
     until("the edit on both") { phones.all { it.clips["with-sound"]?.shape != before.shape } }
-    assertNotEquals(before.waveform, one.clips["with-sound"]?.waveform)
     assertEquals("with-sound", one.project.lastChange.value?.clipId)
 
     command("trim", port, JSONObject().put("trimAt", 0.5))
@@ -206,7 +200,7 @@ class LiveDesktopTest {
     assertTrue(desktop.state.value is ConnectionState.Older)
     // It says no name.
     assertEquals(HOST, desktop.paired.value?.name)
-    assertNotNull(desktop.clips["with-sound"]?.waveform)
+    assertEquals(1000, desktop.lengthMs("with-sound"))
     assertEquals(0, desktop.lengthMs("without-haptics"))
     Device.onMain { desktop.pick("short") }
     until("the pick") { command("state", port).getString("currentClipId") == "short" }

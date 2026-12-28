@@ -9,7 +9,6 @@ package io.github.basslet.hapticsstudio.desktop
 
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.reply
 import io.github.basslet.hapticsstudio.desktop.DesktopRig.Companion.sound
-import io.github.basslet.hapticsstudio.playback.ClipLibrary
 import io.socket.thread.EventThread
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -43,8 +42,8 @@ class DesktopHostileTest {
             JSONArray("[1,2]"),
             JSONObject.NULL,
             JSONObject("""{"clipId":7,"clips":"no","id":[],"currentClipId":1}"""),
-            JSONObject("""{"clipId":"a","haptic":5,"data":"x","audio":"x","clips":1}"""),
-            JSONObject("""{"clipId":"a","haptic":"{","data":{"amplitudes":1},"status":1}"""),
+            JSONObject("""{"clipId":"a","haptic":5,"audio":"x","id":"p","clips":1}"""),
+            JSONObject("""{"clipId":"a","haptic":"{","status":1}"""),
         )
     val events =
         listOf(
@@ -52,7 +51,6 @@ class DesktopHostileTest {
             "current_clip",
             "get_clip",
             "clip_update",
-            "get_android",
             "get_audio_binary",
             "auth_request",
         )
@@ -82,69 +80,6 @@ class DesktopHostileTest {
     assertNull(clipMessage("""{"a":""" + "[".repeat(100_000)))
   }
 
-  private fun rendering(amplitudes: List<Any>, timings: List<Any>) =
-      JSONObject()
-          .put("clipId", "a")
-          .put(
-              "data",
-              JSONObject()
-                  .put("amplitudes", JSONArray(amplitudes))
-                  .put("timings", JSONArray(timings)))
-
-  @Test
-  fun aRenderingWithNumbersThatCannotBeIsNotRead() {
-    val wrong =
-        listOf(
-            listOf(1) to listOf(-1),
-            listOf(256) to listOf(1),
-            listOf(-1) to listOf(1),
-            listOf(1.5) to listOf(1),
-            listOf(1) to listOf(1.5),
-            listOf("1") to listOf(1),
-            listOf(1, 1) to listOf(1),
-            emptyList<Int>() to emptyList<Int>(),
-            listOf(1, 1) to listOf(3_600_000, 1),
-            List(Limits.STEPS + 1) { 0 } to List(Limits.STEPS + 1) { 0 },
-        )
-    for ((amplitudes, timings) in wrong) {
-      assertNull(Message.read("get_android", rendering(amplitudes, timings)))
-    }
-  }
-
-  @Test
-  fun aRenderingLongerThanItsClipIsNotPlayed() {
-    fun answer(ms: Int) {
-      rig.emit("get_android", rendering(listOf(1), listOf(ms)))
-      rig.emit("get_android", rendering(listOf(1), listOf(ms)).put("emphasis", false))
-    }
-    rig.connect("a")
-    rig.emit("get_clip", reply("clip", "clipId" to "a"))
-    answer(1002)
-    rig.link.take()
-    // Asked for again, as one that never came. 1 ms more than the clip is the SDK's rounding.
-    rig.advance(Timing.REPLY_MS)
-    assertEquals(listOf("get_android a", "get_android a plain"), rig.link.take())
-    answer(1001)
-    rig.answerSound("a", null)
-    assertNotNull(rig.clips["a"])
-  }
-
-  @Test
-  fun theClipsTheAppCarriesPassTheSameChecks() {
-    val assets = System.getProperty("assetsDir")
-    val library = ClipLibrary { File(assets, "clips/$it").readText() }
-    for (clip in library.demos + library.lessons) {
-      for (waveform in listOf(clip.waveform!!, clip.withoutEmphasis!!)) {
-        val read =
-            Message.read(
-                "get_android",
-                rendering(waveform.amplitudes.toList(), waveform.timings.toList()))
-        assertEquals(clip.id, waveform, (read as Message.Rendering).waveform)
-        assertTrue(clip.id, waveform.timings.sum() <= clip.shape.lengthMs)
-      }
-    }
-  }
-
   @Test
   fun aClipIdWithPathPartsStaysInTheCache() {
     for (id in listOf("../../escape", "/etc/passwd", "a/b/..", "..")) {
@@ -171,7 +106,7 @@ class DesktopHostileTest {
     val full = DesktopRig(cacheLimit = 1)
     full.connect("a")
     full.answer("a")
-    assertNotNull(full.clips["a"]?.waveform)
+    assertEquals(1000, full.clips["a"]?.shape?.lengthMs)
     assertNull(full.clips["a"]?.sound)
     assertEquals(ClipLoading.FAILED, full.desktop.project.loading("a"))
   }
@@ -180,7 +115,7 @@ class DesktopHostileTest {
   fun thousandsOfClipsAreCutAndAskedForAFewAtATime() {
     rig.connect(*Array(20_000) { "clip-$it" })
     assertEquals(Limits.CLIPS, rig.desktop.project.project.value?.clips?.size)
-    assertEquals(1 + 3 * Timing.CLIPS_AT_ONCE, rig.link.take().size)
+    assertEquals(1 + Timing.CLIPS_AT_ONCE, rig.link.take().size)
   }
 
   @Test

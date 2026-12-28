@@ -54,8 +54,8 @@ struct ExpectedTests {
     let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
     #expect(
       Set(files) == [
-        "Age.json", "Ahap.json", "Dial.json", "Length.json", "PlayLogic.json", "Ring.json",
-        "Shape.json", "Simpler.json",
+        "Age.json", "Ahap.json", "Android.json", "Dial.json", "Length.json", "PlayLogic.json",
+        "Ring.json", "Shape.json", "Simpler.json",
       ])
   }
 }

@@ -138,7 +138,7 @@ private fun Buttons(model: PlayModel, selected: Phone?) {
         Box(Modifier.size(156.dp), Alignment.Center) {
           LiveRing(model, on, RingStyle.PANEL, Modifier.size(156.dp))
           PlayButton(
-              model, on, 72.dp, "play.${on.name.lowercase()}", lengthLine(model, on), name)
+              model, on, 72.dp, "play.${on.name.lowercase()}", lengthLine(model), name)
         }
         Text(
             name,
@@ -186,7 +186,7 @@ private fun SettingsCard(model: PlayModel, settings: Settings) {
     Toggle("frequency", R.string.fixed_frequency, limits.fixedFrequency, method == Method.ENVELOPE) {
       model.change(settings.copy(fixedFrequency = it))
     }
-    Toggle("emphasis", R.string.emphasis_points, limits.emphasis, method != Method.ENVELOPE) {
+    Toggle("emphasis", R.string.emphasis_points, settings.emphasis, true) {
       model.change(settings.copy(emphasis = it))
     }
     Range(model, settings, limits.fixedFrequency)

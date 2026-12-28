@@ -8,7 +8,7 @@
 package io.github.basslet.hapticsstudio.ui
 
 import android.os.Bundle
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Emphasis
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
@@ -60,7 +60,7 @@ private fun PlayModel.turnedTo(degrees: Double, gap: Int) {
 }
 
 /** What the demos do not have: the lengths none, 50 ms and 30 s, and a clip without sound. */
-private fun testClips(demo: RenderedClip) =
+private fun testClips(demo: PlayableClip) =
     listOf(
             Triple("empty", "new_clip", 0),
             Triple("toggle", "toggle", 50),
@@ -78,7 +78,7 @@ private fun testClips(demo: RenderedClip) =
                       at.map { Point(it * ms, 0.5 + 0.5 * sin(it * 9)) },
                       listOf(0.02, 0.3, 0.55, 0.8).map { Emphasis(it * ms, 1.0, 0.5) },
                   )
-          RenderedClip(id, name, shape, demo.waveform, demo.withoutEmphasis, demo.sound.takeIf { id != "silent" })
+          PlayableClip(id, name, shape, demo.sound.takeIf { id != "silent" })
         }
 
 /** A phone that reports most things: an emulator reports little. */

@@ -23,7 +23,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import io.github.basslet.hapticsstudio.playback.SystemMotor
 import io.github.basslet.hapticsstudio.ui.Pairing
 import io.github.basslet.hapticsstudio.ui.PlayModel
 import io.github.basslet.hapticsstudio.ui.words
@@ -75,7 +74,7 @@ class DesktopModel(application: Application, extras: SavedStateHandle) :
   /** In a test of the screens: no network is touched. */
   private val madeUp =
       if (isDebuggable && extras.get<Boolean>("uiTest") == true) {
-        DebugDesktop(extras.get<String>("desktop") ?: "new", application.assets) { ms, then ->
+        madeUpDesktop(extras.get<String>("desktop") ?: "new", application.assets) { ms, then ->
           main.postDelayed(then, ms.toLong())
         }
       } else {
@@ -94,7 +93,6 @@ class DesktopModel(application: Application, extras: SavedStateHandle) :
               // Read as anything: any app can start this one with an extra of any type.
               Address.defaultPort(extras.get<Any>(Address.PORT_EXTRA) as? Int, isDebuggable),
           memory = pairedComputer(application),
-          wantsEnvelopes = SystemMotor(application).hasFrequency,
       )
 
   /** The desktop joined to Play; both live as long as the activity. */

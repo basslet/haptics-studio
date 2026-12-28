@@ -8,22 +8,17 @@
 package io.github.basslet.hapticsstudio.playback
 
 import android.content.res.AssetManager
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Shape
 import org.json.JSONObject
 
-/** A clip as [Player] takes it: rendered, with its sound. */
-data class RenderedClip(
+/** A clip as [Player] takes it, with its sound. */
+data class PlayableClip(
     val id: String,
     val name: String,
     val shape: Shape,
-    val waveform: AndroidWaveform?,
-    val withoutEmphasis: AndroidWaveform?,
     val sound: SoundSource?,
     /** Seconds; the sound ends here. The haptics come cut already. */
     val trimAt: Double? = null,
-    val envelope: AndroidPwle? = null,
 )
 
 /**
@@ -35,8 +30,8 @@ class ClipLibrary(read: (String) -> String) {
       assets: AssetManager
   ) : this({ name -> assets.open("clips/$name").bufferedReader().use { it.readText() } })
 
-  val demos: List<RenderedClip>
-  val lessons: List<RenderedClip>
+  val demos: List<PlayableClip>
+  val lessons: List<PlayableClip>
 
   init {
     val index = JSONObject(read("index.json")).getJSONArray("clips")
@@ -50,17 +45,12 @@ class ClipLibrary(read: (String) -> String) {
   }
 
   private fun clip(entry: JSONObject, file: JSONObject) =
-      RenderedClip(
+      PlayableClip(
           id = entry.getString("id"),
           name = entry.getString("name"),
           shape = Shape.from(file.getJSONObject("haptic")),
-          waveform = AndroidWaveform.fromJson(file.getJSONObject("waveform")),
-          withoutEmphasis =
-              AndroidWaveform.fromJson(
-                  file.getJSONObject("withoutEmphasis").getJSONObject("waveform")),
           sound =
               if (entry.isNull("sound")) null
               else SoundSource("clips/${entry.getString("sound")}", inAssets = true),
-          envelope = AndroidPwle.fromJson(file.getJSONObject("envelope")),
       )
 }

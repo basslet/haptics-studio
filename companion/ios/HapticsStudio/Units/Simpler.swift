@@ -39,12 +39,6 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
   var range = FrequencyRange(0, 100)
 }
 
-/// A vibration with amplitudes 0 to 255 and timings in ms.
-nonisolated struct Waveform: Codable, Equatable, Sendable {
-  var amplitudes: [Int]
-  var timings: [Int]
-}
-
 /// Takes from a clip what a simpler phone would not play.
 nonisolated enum Simpler {
   enum Phone: String, CaseIterable, Sendable {
@@ -67,7 +61,7 @@ nonisolated enum Simpler {
       let method = settings.method
       fixedStrength = settings.fixedStrength || method == .onoff
       fixedFrequency = settings.fixedFrequency || method == .waveform || method == .onoff
-      emphasis = settings.emphasis && method != .envelope
+      emphasis = settings.emphasis
       low = settings.range.low / 100
       high = settings.range.high / 100
     }
@@ -121,16 +115,6 @@ nonisolated enum Simpler {
           ms: $0.ms, amplitude: rules.fixedStrength ? 1 : $0.amplitude,
           frequency: rules.tune($0.frequency))
       }
-    return result
-  }
-
-  /// A waveform has strength only; emphasis is mixed in, so the caller takes the one without.
-  static func apply(_ settings: Settings, to waveform: Waveform) -> Waveform {
-    guard Rules(settings).fixedStrength else { return waveform }
-    var result = waveform
-    result.amplitudes = waveform.amplitudes.map {
-      Double($0) / 255 >= Constants.fullStrengthFrom ? 255 : 0
-    }
     return result
   }
 

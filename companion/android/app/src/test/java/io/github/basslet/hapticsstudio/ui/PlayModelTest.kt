@@ -7,10 +7,9 @@
 
 package io.github.basslet.hapticsstudio.ui
 
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.playback.Rig
 import io.github.basslet.hapticsstudio.playback.clip
-import io.github.basslet.hapticsstudio.playback.pwle
 import io.github.basslet.hapticsstudio.units.Column
 import io.github.basslet.hapticsstudio.units.Emphasis
 import io.github.basslet.hapticsstudio.units.Mode
@@ -26,7 +25,7 @@ import org.junit.Test
 
 /** The model of Play over a recorded motor and sound, and a clock the test moves. */
 internal class Table(
-    clips: List<RenderedClip>,
+    clips: List<PlayableClip>,
     volumeZero: Boolean = false,
     unreadable: Set<String> = emptySet(),
 ) {
@@ -53,11 +52,7 @@ internal class Table(
   fun release(on: Trigger = Trigger.PLAY) = model.send(PlayEvent.Release(), on)
 
   fun line() =
-      model.lengthLine(
-          TextCases,
-          model.player.hasSound.value,
-          model.player.isVolumeZero.value,
-          withoutEmphasis = model.player.leavesEmphasisOut.value)
+      model.lengthLine(TextCases, model.player.hasSound.value, model.player.isVolumeZero.value)
 }
 
 internal fun three() = listOf(clip("a", 2000), clip("b", 500), clip("c", 500))
@@ -301,8 +296,7 @@ class PlayModelTest {
 
   @Test
   fun closeHitsOfAnEnvelopePlayAsBefore() {
-    val envelope = pwle(Triple(1f, 0.5f, 10), Triple(0f, 0.5f, 10))
-    val table = Table(listOf(clip("a", 460).copy(envelope = envelope)))
+    val table = Table(listOf(clip("a", 460)))
     table.rig.hasFrequency = true
     table.model.player.update(table.model.clip!!)
     table.model.mode = Mode.SCROLL

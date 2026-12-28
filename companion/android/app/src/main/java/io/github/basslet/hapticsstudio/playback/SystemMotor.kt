@@ -15,9 +15,13 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.annotation.RequiresApi
+import io.github.basslet.hapticssdk.HapticsSdk
 import io.github.basslet.hapticsstudio.model.AndroidPwle
 import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Constants
+import io.github.basslet.hapticsstudio.units.Shape
+import io.github.basslet.hapticsstudio.units.toHaptic
+import org.json.JSONObject
 
 private fun vibrator(context: Context): Vibrator =
     context.getSystemService(VibratorManager::class.java).defaultVibrator
@@ -75,7 +79,7 @@ private fun envelopeLimits(vibrator: Vibrator): EnvelopeLimits? {
 
 /**
  * The phone's vibrator. [vibrate] takes a waveform and its repeat index, -1 for once;
- * [vibrateEnvelope] takes an envelope and whether it repeats.
+ * [vibrateEnvelope] takes an envelope and whether it repeats. [render] is the Haptics SDK's.
  */
 class SystemMotor
 internal constructor(
@@ -85,6 +89,7 @@ internal constructor(
     private val cancel: () -> Unit,
     private val limits: EnvelopeLimits? = null,
     private val vibrateEnvelope: (FittedEnvelope, Boolean) -> Unit = { _, _ -> },
+    private val render: (haptic: String, target: String) -> String? = HapticsSdk::render,
 ) : Motor {
   private constructor(
       vibrator: Vibrator,
@@ -104,33 +109,53 @@ internal constructor(
 
   override val hasFrequency = isAvailable && limits != null
 
-  override fun prepare(
-      waveform: AndroidWaveform,
-      envelope: AndroidPwle?,
-      lengthMs: Int,
-  ): MotorVoice? {
-    if (!isAvailable || lengthMs <= 0) return null
-    val wave = fitted(waveform, lengthMs, hasAmplitudeControl)
-    val fittedEnvelope =
-        limits?.let { of -> envelope?.let { fitEnvelope(it, lengthMs.toLong(), of) } }
+  // shortcut: renders on the main thread; a debug build on an emulator took 0.1 s for 4 s of Rain,
+  // 0.3 s for 60 s and 1.4 s for 10 minutes. The player moves off the main thread with the next card.
+  override fun prepare(shape: Shape, envelopeAllowed: Boolean): MotorVoice? {
+    if (!isAvailable || shape.lengthMs <= 0) return null
+    val haptic = shape.toHaptic().toString()
+    val envelope = limits?.takeIf { envelopeAllowed }?.let { envelope(haptic, shape.lengthMs, it) }
+    return envelope?.let(::EnvelopeVoice) ?: waveform(haptic, shape.lengthMs)?.let(::WaveformVoice)
+  }
+
+  private fun rendered(haptic: String, target: String) = render(haptic, target)?.let(::JSONObject)
+
+  private fun envelope(haptic: String, lengthMs: Int, limits: EnvelopeLimits): FittedEnvelope? {
+    val points = rendered(haptic, "envelope") ?: return null
+    return fitEnvelope(AndroidPwle.fromJson(points), lengthMs.toLong(), limits)
+  }
+
+  private fun waveform(haptic: String, lengthMs: Int): AndroidWaveform? {
+    val steps = rendered(haptic, "waveform") ?: return null
+    return fitted(AndroidWaveform.fromJson(steps), lengthMs, hasAmplitudeControl)
+  }
+
+  private inner class EnvelopeVoice(private val envelope: FittedEnvelope) : MotorVoice {
     // Only a loop needs the silence at the end.
-    val waveOnce = untilLastFelt(wave)
-    val envelopeOnce = fittedEnvelope?.untilLastFelt()
-    return object : MotorVoice {
-      override val leavesEmphasisOut = fittedEnvelope != null
+    private val once = envelope.untilLastFelt()
 
-      override fun play(repeats: Boolean, firstMs: Int?) {
-        val envelopeNow = if (repeats) fittedEnvelope else envelopeOnce
-        if (envelopeNow != null) return vibrateEnvelope(envelopeNow, repeats)
-        if (repeats) {
-          if (waveOnce.timings.isNotEmpty()) vibrate(wave, 0)
-          return
-        }
-        val once = firstMs?.let { cut(waveOnce, it) } ?: waveOnce
-        if (once.timings.isNotEmpty()) vibrate(once, -1)
+    override val isEnvelope = true
+
+    override fun play(repeats: Boolean, firstMs: Int?) =
+        vibrateEnvelope(if (repeats) envelope else once, repeats)
+
+    override fun stop() = cancel()
+  }
+
+  private inner class WaveformVoice(private val wave: AndroidWaveform) : MotorVoice {
+    private val once = untilLastFelt(wave)
+
+    override val isEnvelope = false
+
+    override fun play(repeats: Boolean, firstMs: Int?) {
+      if (repeats) {
+        if (once.timings.isNotEmpty()) vibrate(wave, 0)
+        return
       }
-
-      override fun stop() = cancel()
+      val played = firstMs?.let { cut(once, it) } ?: once
+      if (played.timings.isNotEmpty()) vibrate(played, -1)
     }
+
+    override fun stop() = cancel()
   }
 }
