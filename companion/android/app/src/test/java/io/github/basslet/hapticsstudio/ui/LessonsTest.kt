@@ -62,6 +62,6 @@ class LessonsTest {
     assertEquals(
         "every file of a library is shown",
         File(own, "licences").list()!!.map { "licences/$it" }.sorted(),
-        Licence.all.filter { it.libraries.isNotEmpty() }.map { it.file }.sorted())
+        Licence.all.map { it.file }.filter { it.startsWith("licences/") }.sorted())
   }
 }
