@@ -32,11 +32,8 @@ A clip file holds:
 | `lengthMs` | Length of the haptics |
 | `sound` | As in the index |
 | `haptic` | The clip's `haptic` JSON: times in seconds, values 0 to 1 |
-| `waveform` | `amplitudes` 0 to 255 and `timings` in ms |
-| `envelope` | `control_points`, each `amplitude` and `frequency` 0 to 1 and `duration_ms` from the point before; it has no emphasis |
-| `withoutEmphasis` | `waveform`, rendered with the emphasis taken out |
 
-The iOS app reads `haptic` alone and renders it with the Haptics SDK. The renderings are for the Android app.
+Both apps read `haptic` and render it with the Haptics SDK.
 
 ## Reading a Case
 
@@ -112,9 +109,9 @@ Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the be
 | :--- | :--- | :--- |
 | `preset` | `phone`, `column` | `settings`: the start values |
 | `range` | `range`, `end` (`low` or `high`), `to` | `output`: the range with that end moved; the ends stay at least 10 apart and do not cross |
-| `shape`, `waveform` | `settings`, `input` | `output`, the same type |
+| `shape` | `settings`, `input` | `output`, the same type |
 
-`settings` are `method` (`envelope`, `waveform`, `onoff`, or `null` where there is no choice), `fixedStrength`, `fixedFrequency`, `emphasis` and `range` as `[low, high]` in percent. The method locks settings: `envelope` turns emphasis off; `waveform` fixes the frequency; `onoff` fixes frequency and strength. `column` is `ahap` for the app that plays AHAP and `waveform` for the app with vibration methods.
+`settings` are `method` (`envelope`, `waveform`, `onoff`, or `null` where there is no choice), `fixedStrength`, `fixedFrequency`, `emphasis` and `range` as `[low, high]` in percent. The method locks settings: `waveform` fixes the frequency; `onoff` fixes frequency and strength. `column` is `ahap` for the app that plays AHAP and `waveform` for the app with vibration methods.
 
 - **Full or nothing** (fixed strength): a value of at least 0.02 is 1, a smaller one 0. Along a line, a step (two points at one time) is added where the line reaches 0.02.
 - **Fixed frequency:** the middle of the range, `(low + high) / 200`, at every point.
@@ -123,11 +120,13 @@ Commands are `["start", atMs]` and `["stop", atMs]`. A `start` plays from the be
 
 For a **shape**: the rules apply to `amplitude` and `frequency`. A shape without frequency envelope has frequency 0; when a setting changes that, `frequency` gets a point at 0 and at `lengthMs`. Emphasis off empties `emphasis`; on, its frequency follows the frequency rules, and with fixed strength a point of at least 0.02 gets strength 1 and a weaker one goes.
 
-For a **waveform**: only strength applies, as `amplitude / 255`, and full is 255. Emphasis is mixed in: take the `withoutEmphasis` rendering.
-
 ## Ahap
 
 In: `clip`, the `id` of a clip in `clips/`. Out: `ahap`, with `continuous` and `transients`, each an AHAP pattern or `null`: the clip as the desktop renders it. Only the iOS app runs these cases.
+
+## Android
+
+In: `clip`. Out: `waveform`, with `amplitudes` 0 to 255 and `timings` in ms, and `envelope`, with `control_points`, each `amplitude` and `frequency` 0 to 1 and `duration_ms` from the point before: the clip as the desktop renders it. The desktop's envelope leaves emphasis out, so an app compares it with its own of the clip without emphasis. Only the Android app runs these cases, and its numbers differ by at most 0.000002.
 
 ## Length
 

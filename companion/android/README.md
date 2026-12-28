@@ -26,7 +26,13 @@ Studio. The app is written in Kotlin with Jetpack Compose.
 
 - Android Studio (Meerkat 2024.3.1 Patch 1 or later), or JDK 17 and the Android SDK command-line tools
   without Android Studio (see [Build from the Command Line](#build-from-the-command-line))
-- A physical Android 12+ (API 31) device — vibration/haptic feedback does **not** play on emulators
+- A physical Android 12+ (API 31) device with a 64-bit ARM processor — vibration/haptic feedback
+  does **not** play on emulators
+- The Haptics SDK, which renders the clips: `git submodule update --init` in the repository's root
+- [Rust](https://rustup.rs) with the target of the phones, `rustup target add aarch64-linux-android`
+- The Android NDK 30.0.16248370, from the SDK Manager of Android Studio or
+  `sdkmanager "ndk;30.0.16248370"`
+- macOS or Linux: the build runs shell scripts
 
 ## Getting Started
 
@@ -46,6 +52,7 @@ export JAVA_HOME="$(brew --prefix openjdk@17)"
 export ANDROID_HOME="$(brew --prefix)/share/android-commandlinetools"
 yes | sdkmanager --licenses
 sdkmanager "platform-tools"   # adb, to install on a phone
+sdkmanager "ndk;30.0.16248370"
 ```
 
 In a new terminal, set `JAVA_HOME` and `ANDROID_HOME` again. The first build downloads the SDK
@@ -70,7 +77,7 @@ python3 coverage.py app/build/reports/coverage/test/debug/report.xml   # 90 % of
 ```
 
 The APK carries the clips of [`companion/shared`](../shared/README.md), the unit tests its expected
-results.
+results. They render with the real Haptics SDK, which Gradle builds for the computer too.
 
 The tests in `app/src/androidTest` need an emulator or a phone. They play through the real motor and
 sound and read the app's vibrations from `dumpsys vibrator_manager`, and they change the media volume
@@ -88,7 +95,7 @@ each state in `/data/local/tmp/pictures`, named after it:
 adb pull /data/local/tmp/pictures <folder>
 ```
 
-A debug build takes these intent extras, so that a picture of a state is the same every time:
+A debug build, and no release build (`app/src/debug`), takes these intent extras, so that a picture of a state is the same every time:
 `uiTest` (haptics and volume as on a phone, `noHaptics` and `volumeOff` for the lack of them),
 `noFrequency` (a phone that plays no frequency; without it the screens are as designed),
 `madeUpPhone` (what This phone says of a phone that reports most values),
@@ -124,12 +131,13 @@ What the motor and the sound of a phone do, and how to measure it, is in [What P
 | `ui/Pairing.kt`, `ConnectModel.kt`, `Welcome.kt`, `Words.kt` | `Pairing` joins `Desktop` to Play, `ConnectModel` says which screen of the way to a computer shows, `Welcome` whether the first start is over, and `Words` has the words of every state. |
 | `ui/theme/*` | The design's colours, and Inter; its licence is in the APK's assets. |
 | `playback/Player.kt` | Plays what `PlayLogic` commands, through a `Motor` and a `Sound`. |
-| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: a waveform exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; the Haptics SDK writes the motor off in a silence of 80 ms or more; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
+| `build_sdk.sh` | Builds the Haptics SDK from `third-party/haptics-sdk`: Gradle runs it for the phones, with the processors in `abis` of `app/build.gradle.kts`, and for the unit tests. The Rust sources' paths are taken out of the library. |
+| `playback/SystemMotor.kt`, `Steps.kt` | The `Motor`: has the Haptics SDK render the clip, as an envelope where the phone takes it, else as a waveform; a clip the SDK does not render plays nothing. A waveform is exactly as long as its clip, coarser where one call to the system could not carry it, at media usage; the Haptics SDK writes the motor off in a silence of 80 ms or more; played once it ends with the last step that is felt; on Android 12 a short clip played once ends with silence past 5 s, so that it does not count as touch feedback. |
 | `playback/SystemSound.kt`, `SoundVoices.kt`, `Pcm.kt` | The `Sound`: up to 30 s decoded into a static `AudioTrack`, longer ones streamed; audio focus, calls, unplugged headphones and the media volume. |
 | `playback/Envelope.kt` | Fits a clip's envelope to the points the phone takes. |
 | `playback/ClipLibrary.kt` | The demos and lesson clips in the APK. |
 | `desktop/*` | The connection to the desktop: finding the computer, a typed address, the pairing code, reconnecting, the project, and every clip with its sound, ready for `Player`. `DesktopModel` holds the one `Desktop`, whose state is one `ConnectionState`; it remembers the paired computer by its name and address. |
-| `model/Models.kt` | Data models for the project, clips, and waveform. |
+| `model/Models.kt` | Data models for the project, and the SDK's waveform and envelope. |
 | `units/*` | Pure units that decide what to draw and when to play, and their constants. [`companion/shared`](../shared/README.md) describes them. |
 
 ## Network Permissions
@@ -159,16 +167,22 @@ clip that plays as an envelope keeps the 50 ms of both apps and is never cut. `u
 decides how much of a hit is left, `playback/Steps.kt` whether it is enough, with the values in
 `units/Constants.kt`.
 
+## Rendering
+
+The app renders its clips itself, with the [Haptics SDK](https://github.com/basslet/haptics-sdk):
+those it carries and those from the computer, which sends the clip only. The app changes the clip's
+points first, the trim and then the simpler phone (`units/Shape.kt`, `Simpler.kt`), writes them back as
+a `.haptic` clip and gives it to the SDK. The ring draws the same points.
+`companion/shared/expected/Android.json` holds the desktop's rendering of every shared clip, so a
+difference between the two fails a test.
+
 ## Envelopes
 
 On Android 16 (API 36) a phone whose vibrator takes envelope effects
 (`Vibrator.areEnvelopeEffectsSupported()`) plays a clip as an envelope: strength and frequency along
 straight lines, built with `VibrationEffect.WaveformEnvelopeBuilder` and repeated in Loop with
-`VibrationEffect.createRepeatingEffect`. An envelope has no emphasis, so Play says "without emphasis"
-beside the length of a clip that has some.
-
-The demos carry their envelopes. From a computer the app asks with `get_android_pwle`, only on such a
-phone, and never waits for the reply: the clip can be played as a waveform before it is there.
+`VibrationEffect.createRepeatingEffect`. An envelope has no emphasis of its own, so the SDK writes
+each emphasis point into it as a short hit.
 
 The amplitude is the clip's. `BasicEnvelopeBuilder` would take it as a felt intensity on a decibel
 scale and play middle strengths far weaker. The sharpness, 0 to 1, becomes a frequency in Hz, linear
@@ -186,9 +200,8 @@ waveform when it has more points than milliseconds or than one call to the syste
 (`MAX_STEPS`), or when it never reaches 2 % strength. Neither the number of points nor the length the
 phone reports limits an envelope: Android's documentation of the envelope builders says "If a pattern
 exceeds the maximum number of allowed control points, the framework will automatically break down the
-effect to ensure it plays correctly." A lesson, the test tap and the first screen play a clip with
-emphasis as its waveform and a clip without emphasis as its envelope; a step about frequency says so
-where one of its clips plays without.
+effect to ensure it plays correctly." A step about frequency says so where one of its clips plays
+without.
 
 A debug build with `uiTest` shows the screens of a phone with envelopes, and with `noFrequency` those of
 one without.

@@ -81,7 +81,7 @@ Audio File (.wav/.mp3)
 1.  Import — An audio file is loaded and decoded via the Haptics SDK.
 2.  Analyze — The Offline Audio-to-Haptics DSP engine extracts amplitude and frequency envelopes, producing haptic data.
 3.  Edit — The envelope editor renders the haptic data on a canvas. Users add, move, and delete breakpoints. Each edit triggers an IPC call that updates the in-memory project.
-4.  Preview — Haptic data goes over WebSocket to a companion app on Quest or mobile. The iPhone app renders it itself with the Haptics SDK; for the Android app the desktop renders it.
+4.  Preview — Haptic data goes over WebSocket to a companion app on Quest or mobile. The iPhone and Android apps render it themselves with the Haptics SDK.
 5.  Export — The final haptic data is exported in one or more formats (see [Export Formats](design-and-integration/README.md#export-formats)).
 
 ## Other Top-Level Directories
