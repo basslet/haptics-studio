@@ -38,51 +38,34 @@ internal class Limits(settings: Settings) {
   val fixedFrequency =
       settings.fixedFrequency || settings.method == Method.WAVEFORM || settings.method == Method.ONOFF
   val emphasis = settings.emphasis && settings.method != Method.ENVELOPE
-  val low = settings.range.first / 100.0
-  val high = settings.range.last / 100.0
-  val middle = (low + high) / 2
+  private val low = settings.range.first / 100.0
+  private val high = settings.range.last / 100.0
+
+  /** A narrower range squeezes: 0 and 1 become its ends. */
+  fun tune(frequency: Double) =
+      if (fixedFrequency) (low + high) / 2 else low + (high - low) * frequency
+
+  fun tuned(points: List<Point>) = points.map { Point(it.ms, tune(it.value)) }
 }
 
-/** A value the line between two points is cut at, and what a value on each side of it becomes. */
-internal class Threshold(val at: Double, val step: (Double) -> Double)
-
-/** Maps each value, adding a point where the line between two points crosses a threshold. */
-internal fun limit(
-    points: List<Point>,
-    thresholds: List<Threshold>,
-    map: (Double) -> Double,
-): List<Point> {
+/** "Full or nothing", with a step added where the line between two points reaches the threshold. */
+internal fun fullOrNothing(points: List<Point>): List<Point> {
+  val at = Constants.fullStrengthFrom
+  fun step(value: Double) = if (value >= at) 1.0 else 0.0
   val out = mutableListOf<Point>()
   fun add(ms: Double, value: Double) {
     val last = out.lastOrNull()
-    if (last == null || abs(last.ms - ms) >= 1e-9 || abs(last.value - value) >= 1e-9) {
-      out.add(Point(ms, value))
-    }
+    if (last == null || abs(last.ms - ms) >= 1e-9 || last.value != value) out.add(Point(ms, value))
   }
   points.forEachIndexed { i, (ms, value) ->
-    add(ms, map(value))
+    add(ms, step(value))
     val next = points.getOrNull(i + 1) ?: return@forEachIndexed
-    thresholds
-        .filter { (value - it.at) * (next.value - it.at) < 0 || it.step(value) != it.step(next.value) }
-        .map { it to ms + (it.at - value) / (next.value - value) * (next.ms - ms) }
-        .sortedBy { it.second }
-        .forEach { (threshold, crossing) ->
-          add(crossing, threshold.step(value))
-          add(crossing, threshold.step(next.value))
-        }
+    if (step(value) == step(next.value)) return@forEachIndexed
+    val crossing = ms + (at - value) / (next.value - value) * (next.ms - ms)
+    add(crossing, step(value))
+    add(crossing, step(next.value))
   }
   return out
-}
-
-/** "Full or nothing": 1 from [at] on, else 0. */
-internal fun fullOrNothing(points: List<Point>, at: Double): List<Point> {
-  val step = { v: Double -> if (v >= at) 1.0 else 0.0 }
-  return limit(points, listOf(Threshold(at, step)), step)
-}
-
-internal fun clamp(points: List<Point>, low: Double, high: Double): List<Point> {
-  val ends = listOf(low, high).map { end -> Threshold(end) { end } }
-  return limit(points, ends) { it.coerceIn(low, high) }
 }
 
 /** Takes away from a clip what a simpler phone cannot do. */
@@ -112,19 +95,13 @@ object Simpler {
   fun shape(input: Shape, settings: Settings): Shape {
     val limits = Limits(settings)
     val amplitude =
-        if (limits.fixedStrength) {
-          fullOrNothing(input.amplitude, Constants.fullStrengthFrom)
-        } else {
-          input.amplitude
-        }
-    fun tune(frequency: Double) =
-        if (limits.fixedFrequency) limits.middle else frequency.coerceIn(limits.low, limits.high)
+        if (limits.fixedStrength) fullOrNothing(input.amplitude) else input.amplitude
+    val silentTone = limits.tune(0.0)
     val frequency =
-        when {
-          input.frequency.isEmpty() && input.lengthMs > 0 && tune(0.0) != 0.0 ->
-              listOf(Point(0.0, tune(0.0)), Point(input.lengthMs.toDouble(), tune(0.0)))
-          limits.fixedFrequency -> input.frequency.map { Point(it.ms, limits.middle) }
-          else -> clamp(input.frequency, limits.low, limits.high)
+        if (input.frequency.isEmpty() && input.lengthMs > 0 && silentTone != 0.0) {
+          listOf(Point(0.0, silentTone), Point(input.lengthMs.toDouble(), silentTone))
+        } else {
+          limits.tuned(input.frequency)
         }
     val emphasis =
         input.emphasis
@@ -132,7 +109,7 @@ object Simpler {
             .filter { !limits.fixedStrength || it.amplitude >= Constants.fullStrengthFrom }
             .map {
               val strength = if (limits.fixedStrength) 1.0 else it.amplitude
-              Emphasis(it.ms, strength, tune(it.frequency))
+              Emphasis(it.ms, strength, limits.tune(it.frequency))
             }
     return Shape(input.lengthMs, amplitude, frequency, emphasis)
   }
@@ -144,12 +121,8 @@ object Simpler {
     val times = input.durationsMs.map { duration -> (at + duration).also { at = it } }
     fun points(values: FloatArray) = times.mapIndexed { i, ms -> Point(ms, values[i].toDouble()) }
     var amplitude = points(input.amplitudes)
-    if (limits.fixedStrength) amplitude = fullOrNothing(amplitude, Constants.fullStrengthFrom)
-    var frequency = points(input.frequencies)
-    frequency =
-        if (limits.fixedFrequency) frequency.map { Point(it.ms, limits.middle) }
-        else clamp(frequency, limits.low, limits.high)
-    return joined(amplitude, frequency)
+    if (limits.fixedStrength) amplitude = fullOrNothing(amplitude)
+    return joined(amplitude, limits.tuned(points(input.frequencies)))
   }
 
   /** One envelope with a control point wherever one of the two curves has one. */

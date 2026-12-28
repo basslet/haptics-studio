@@ -8,8 +8,7 @@
 // Simpler: the four settings, the vibration methods and the three phones, by
 // hand on small inputs; the cases over sample clips come from the reference.
 
-const {shape, simplerShape} = require('./units');
-const {simplerAhap, simplerWaveform} = require('./rendered');
+const {shape, simplerShape, simplerWaveform} = require('./units');
 
 const settings = (changes = {}) => ({
   method: null, fixedStrength: false, fixedFrequency: false, emphasis: true, range: [0, 100], ...changes,
@@ -29,8 +28,9 @@ const preset = (phone, column) => PRESETS.find((p) => p[0] === phone && p[1] ===
 const out = (amplitude, frequency = [], emphasis = []) => ({lengthMs: 1000, amplitude, frequency, emphasis});
 const steady = [[0, 0.5], [1000, 0.5]];
 const rich = out(steady, [[0, 0], [1000, 1]], [[100, 0.8, 0.9], [900, 0.6, 0.1]]);
-const ranged = [[0, 0.25], [250, 0.25], [750, 0.75], [1000, 0.75]];
-const clamped = [[100, 0.8, 0.75], [900, 0.6, 0.25]];
+// 25 to 75 %: 0, 0.1, 0.9 and 1 become 0.25, 0.3, 0.7 and 0.75
+const squeezed = [[0, 0.25], [1000, 0.75]];
+const squeezedTaps = [[100, 0.8, 0.7], [900, 0.6, 0.3]];
 const middle = [[0, 0.5], [1000, 0.5]];
 const middled = [[100, 0.8, 0.5], [900, 0.6, 0.5]];
 
@@ -57,74 +57,21 @@ const shapeRules = [
   onShape('an amplitude without fixed strength keeps every point',
     out([[0, 0.5], [500, 0.5], [500, 0.5], [1000, 0.5]], middle), settings({range: [25, 75]}),
     out([[0, 0.5], [500, 0.5], [500, 0.5], [1000, 0.5]], middle)),
-  onShape('a range adds a point where the line crosses a limit', rich, settings({range: [25, 75]}),
-    out(steady, ranged, clamped)),
-  onShape('a range over a falling line', out(steady, [[0, 1], [1000, 0]]), settings({range: [25, 75]}),
-    out(steady, [[0, 0.75], [250, 0.75], [750, 0.25], [1000, 0.25]])),
-  onShape('a point on a limit adds no other', out(steady, [[0, 0.25], [1000, 0.5]]), settings({range: [25, 75]}),
-    out(steady, [[0, 0.25], [1000, 0.5]])),
+  onShape('a range squeezes: 0 and 100 % become its ends, for emphasis too', rich, settings({range: [25, 75]}),
+    out(steady, squeezed, squeezedTaps)),
+  onShape('a range keeps every point: 0, 50, 80 and 100 % become 25, 50, 65 and 75 %',
+    out(steady, [[0, 0], [300, 0.5], [600, 0.8], [600, 1], [1000, 1]]), settings({range: [25, 75]}),
+    out(steady, [[0, 0.25], [300, 0.5], [600, 0.65], [600, 0.75], [1000, 0.75]])),
+  onShape('a range over a falling line', out(steady, [[0, 1], [1000, 0]]), settings({range: [20, 30]}),
+    out(steady, [[0, 0.3], [1000, 0.2]])),
   onShape('no frequency envelope in a range that leaves out 0', out(steady), settings({range: [25, 75]}),
     out(steady, [[0, 0.25], [1000, 0.25]])),
   onShape('an envelope plays no emphasis', rich, settings({method: 'envelope', range: [25, 75]}),
-    out(steady, ranged)),
+    out(steady, squeezed)),
   onShape('a waveform has no frequency', rich, settings({method: 'waveform', range: [25, 75]}),
     out(steady, middle, middled)),
   onShape('on/off has neither frequency nor strength', rich, settings({method: 'onoff'}),
     out([[0, 1], [1000, 1]], middle, [[100, 1, 0.5], [900, 1, 0.5]])),
-];
-
-// AHAP strength and sharpness are square roots, so 25 % is 0.5 and 75 % is 0.866025.
-const curve = (ParameterID, points) => ({
-  ParameterCurve: {
-    ParameterCurveControlPoints: points.map(([Time, ParameterValue]) => ({ParameterValue, Time})),
-    ParameterID,
-    Time: 0,
-  },
-});
-const event = (EventType, Time, strength, sharpness, more = {}) => ({
-  Event: {
-    ...more,
-    EventParameters: [
-      {ParameterID: 'HapticIntensity', ParameterValue: strength},
-      {ParameterID: 'HapticSharpness', ParameterValue: sharpness},
-    ],
-    EventType,
-    Time,
-  },
-});
-const whole = event('HapticContinuous', 0, 1, 0, {EventDuration: 1});
-const transient = (time, strength, sharpness) => event('HapticTransient', time, strength, sharpness);
-const ahap = (strength, sharpness, transients = []) => ({
-  continuous: {
-    Pattern: [
-      curve('HapticIntensityControl', strength),
-      ...(sharpness ? [curve('HapticSharpnessControl', sharpness)] : []),
-      whole,
-    ],
-    Version: 1,
-  },
-  transients: transients.length ? {Pattern: transients, Version: 1} : null,
-});
-
-const strength = [[0, 0.1], [1, 0.5]];
-const sharpness = [[0, 0], [1, 1]];
-const taps = [transient(0.1, 0.5, 0.9), transient(0.9, 0.1, 0.1)];
-const played = ahap(strength, sharpness, taps);
-
-const onAhap = (name, input, set, output) => ({case: name, kind: 'ahap', settings: set, input, output});
-
-const ahapRules = [
-  onAhap('AHAP: a range is compared with the squares; a tap sharpness is not a root', played,
-    settings({range: [25, 75]}),
-    ahap(strength, [[0, 0.5], [0.5, 0.5], [0.866025, 0.866025], [1, 0.866025]],
-      [transient(0.1, 0.5, 0.75), transient(0.9, 0.1, 0.25)])),
-  onAhap('AHAP: full or nothing steps where the square reaches 2 %', played, settings({fixedStrength: true}),
-    ahap([[0, 0], [0.103553, 0], [0.103553, 1], [1, 1]], sharpness, [transient(0.1, 1, 0.9)])),
-  onAhap('AHAP: fixed frequency is the middle', played, settings({fixedFrequency: true}),
-    ahap(strength, [[0, 0.707107], [1, 0.707107]], [transient(0.1, 0.5, 0.5), transient(0.9, 0.1, 0.5)])),
-  onAhap('AHAP: emphasis off drops the taps', played, settings({emphasis: false}), ahap(strength, sharpness)),
-  onAhap('AHAP: a range gives a clip without sharpness curve one', ahap(strength), settings({range: [25, 75]}),
-    ahap(strength, [[0, 0.5], [1, 0.5]])),
 ];
 
 const wave = (amplitudes) => ({amplitudes, timings: [10, 10, 10, 10, 10]});
@@ -152,16 +99,12 @@ function sampled(read) {
     return onShape(name, input, set, simplerShape(input, set));
   };
   const rain = read('rain');
-  const kick = read('kick');
-  const budget = preset('budget', 'ahap');
   const old = preset('old', 'waveform');
   return [
     ofShape('Kick like a mid-range phone', 'kick', 'mid-range', 'ahap'),
     ofShape('Kick like a mid-range phone with envelopes', 'kick', 'mid-range', 'waveform'),
     ofShape('Rain like a budget phone', 'rain', 'budget', 'waveform'),
     ofShape('Rain like an old phone', 'rain', 'old', 'ahap'),
-    onAhap('Kick, rendered without emphasis, like a budget phone', kick.withoutEmphasis.ahap, budget,
-      simplerAhap(kick.withoutEmphasis.ahap, budget)),
     {case: 'Rain, rendered without emphasis, like an old phone', kind: 'waveform', settings: old,
       input: rain.withoutEmphasis.waveform, output: simplerWaveform(rain.withoutEmphasis.waveform, old)},
   ];
@@ -172,7 +115,6 @@ module.exports = (read) => [
     case: `${phone} starts so where ${column} plays`, kind: 'preset', phone, column, settings: set,
   })),
   ...shapeRules,
-  ...ahapRules,
   ...waveRules,
   ...rangeRules,
   ...sampled(read),

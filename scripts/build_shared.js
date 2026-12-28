@@ -88,17 +88,9 @@ function sample(project, clipName) {
   };
 }
 
-function rendered(sdk, haptic) {
-  const split = sdk.hapticDataToSplitAhap(haptic);
+function waveform(sdk, haptic) {
   const wave = sdk.renderHapticDataToWaveform(haptic, sdk.defaultWaveformRenderSettings());
-  return {
-    haptic,
-    ahap: {
-      continuous: JSON.parse(split.continuous),
-      transients: split.transients ? JSON.parse(split.transients) : null,
-    },
-    waveform: {amplitudes: wave.amplitudes, timings: wave.timings_ms},
-  };
+  return {amplitudes: wave.amplitudes, timings: wave.timings_ms};
 }
 
 // An envelope has no emphasis, so there is one for both renderings.
@@ -136,9 +128,10 @@ function writeClips(dir, sdk) {
       name,
       lengthMs: shape(haptic).lengthMs,
       sound: soundName,
-      ...rendered(sdk, haptic),
+      haptic,
+      waveform: waveform(sdk, haptic),
       envelope: envelope(sdk, haptic),
-      withoutEmphasis: rendered(sdk, withoutEmphasis(haptic)),
+      withoutEmphasis: {waveform: waveform(sdk, withoutEmphasis(haptic))},
     };
     fs.writeFileSync(path.join(dir, `${id}.json`), `${JSON.stringify(stable(clip))}\n`);
     return {id, name, use, file: `${id}.json`, sound: soundName};
@@ -148,10 +141,22 @@ function writeClips(dir, sdk) {
   fs.copyFileSync(path.join(SAMPLES, 'LICENSE.txt'), path.join(dir, 'LICENSE.txt'));
 }
 
+// The desktop's rendering of each clip, which an app that renders by itself must match.
+function ahap(sdk, read) {
+  return read('index').clips.map(({id, name}) => {
+    const {continuous, transients} = sdk.hapticDataToSplitAhap(read(id).haptic);
+    return stable({
+      case: name,
+      clip: id,
+      ahap: {continuous: JSON.parse(continuous), transients: transients ? JSON.parse(transients) : null},
+    });
+  });
+}
+
 // One case to a line, so that a changed rule reads well in a diff.
-function writeExpected(dir, clipsDir) {
+function writeExpected(dir, clipsDir, sdk) {
   const read = (id) => JSON.parse(fs.readFileSync(path.join(clipsDir, `${id}.json`), 'utf8'));
-  for (const [name, cases] of Object.entries(expected(read))) {
+  for (const [name, cases] of Object.entries({...expected(read), Ahap: ahap(sdk, read)})) {
     const lines = cases.map((c) => JSON.stringify({unit: name, ...c}));
     fs.writeFileSync(path.join(dir, `${name}.json`), `[\n${lines.join(',\n')}\n]\n`);
   }
@@ -165,7 +170,7 @@ function build(out, sdk) {
     return dir;
   });
   writeClips(clips, sdk);
-  writeExpected(results, clips);
+  writeExpected(results, clips, sdk);
 }
 
 module.exports = {build};
