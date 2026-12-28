@@ -17,8 +17,7 @@ Measured on 2026-12-27 and 28 while building the [mobile app](mobile-app.md), wr
 | :--- | :--- |
 | play short sounds quickly after each other on iOS | ask for a short block of sound, `setPreferredIOBufferDuration(0.005)`. In the usual 21 ms, hits cancel each other. |
 | play designed clips as envelopes on Android 16 | use `WaveformEnvelopeBuilder`, and know that a Pixel 10 with Android 16 stays silent for a whole envelope that has one point at the highest frequency it reports. `BasicEnvelopeBuilder` takes a felt intensity and plays middle strengths far weaker. Stay near the resonance: the same strength is far weaker at low frequencies. |
-| want crisp hits on Android | play a waveform. On the Pixel 10 its hits feel better than the best ones found for an envelope. |
-| want emphasis in an envelope all the same | write each hit into it as points: 10 ms of silence, then 15 to 30 ms at 75 to 100 % strength, falling from just below the highest frequency to the resonance. |
+| want emphasis in an envelope | write each hit into it as points: 10 ms of silence, then 15 to 30 ms at 75 to 100 % strength, falling from just below the highest frequency to the resonance. The hits of a waveform still feel better, but it has no frequency. |
 | repeat short waveforms on Android | make each one short: let it end about 95 ms before the next one, or after its strong part. The motor stays busy after a waveform, and the attack of what you send in that time is lost. |
 | design a clip that will repeat fast | put its attack into the first 30 ms. Where each hit stops the one before, what comes later than the next hit is never felt. |
 | write 1 of 255 for silence on Android | expect a hum on some phones. Use 0 in long silences, but keep 1 in those under about 80 ms, or the next hit is weak. |
