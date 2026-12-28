@@ -8,9 +8,8 @@
 import Foundation
 
 /// Gets the haptics of each clip, a few clips at a time, then its sound, one sound at a time so
-/// that nothing waits long behind one. The open clip's sound
-/// comes first, the others after the haptics of all. It asks for each once, and again when no
-/// reply comes.
+/// that nothing waits long behind one. The open clip's sound comes first, the others after the
+/// haptics of all. It asks for each once, and again when no reply comes.
 final class Fetcher {
   /// What became of a clip's sound.
   enum Audio {
