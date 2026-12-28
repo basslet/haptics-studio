@@ -18,9 +18,6 @@ object Limits {
   /** Characters of one clip's `haptic` JSON. */
   const val HAPTIC = 5_000_000
 
-  /** Steps of one rendering; an hour in steps of 10 ms has 360,000. */
-  const val STEPS = 1_000_000
-
   /** Characters of one message, and how deep its brackets may go. */
   const val MESSAGE = 30_000_000
   const val DEPTH = 32
@@ -32,7 +29,7 @@ object Limits {
   const val SOUND = 200_000_000
   const val CACHED_SOUNDS = 1_000_000_000L
 
-  /** Points and steps of all clips held in memory. */
+  /** Points of all clips held in memory. */
   const val HELD = 4_000_000
 }
 

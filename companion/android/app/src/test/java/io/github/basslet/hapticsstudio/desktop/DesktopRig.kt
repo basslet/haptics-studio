@@ -7,7 +7,7 @@
 
 package io.github.basslet.hapticsstudio.desktop
 
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import java.io.File
 import java.nio.file.Files
 import org.json.JSONArray
@@ -34,14 +34,13 @@ class FakeLink : Link {
     sent.add(event to fields)
   }
 
-  /** What was sent since the last time, as "get_android kick plain". */
+  /** What was sent since the last time, as "get_clip kick". */
   fun take(): List<String> =
       sent
           .map { (event, fields) ->
             listOfNotNull(
                     event,
                     fields?.opt("clipId") as? String,
-                    "plain".takeIf { fields?.opt("emphasis") == false },
                     fields?.opt("authCode") as? String,
                 )
                 .joinToString(" ")
@@ -56,14 +55,13 @@ class FakeLink : Link {
 class DesktopRig(
     cacheLimit: Long = Limits.CACHED_SOUNDS,
     kept: MutableMap<String, Any> = mutableMapOf(),
-    envelopes: Boolean = false,
 ) : Finder {
   override var onFound: ((Computer) -> Unit)? = null
   var isLooking = false
     private set
 
   val links = mutableListOf<FakeLink>()
-  val changed = mutableListOf<RenderedClip>()
+  val changed = mutableListOf<PlayableClip>()
   var isRefused = false
   private val temporary = Files.createTempDirectory("desktop").toFile()
   val folder = File(temporary, "project")
@@ -84,14 +82,13 @@ class DesktopRig(
                       if (value == null) kept.remove(name) else kept[name] = value
                     }
                   },
-              wantsEnvelopes = envelopes,
           )
           .also { it.project.onClip = changed::add }
 
   val link: FakeLink
     get() = links.last()
 
-  val clips: Map<String, RenderedClip>
+  val clips: Map<String, PlayableClip>
     get() = desktop.project.clips.value
 
   val state: ConnectionState
@@ -144,11 +141,9 @@ class DesktopRig(
     emit("clip_update", reply(clip, "clipId" to id, "audio" to file(sound)))
   }
 
-  /** The haptics and both renderings. */
+  /** The reply to `get_clip`. */
   fun answerHaptics(id: String, clip: String = "clip", sound: ByteArray? = sound()) {
     emit("get_clip", reply(clip, "clipId" to id, "audio" to file(sound)))
-    emit("get_android", reply("android", "clipId" to id))
-    emit("get_android", reply("androidPlain", "clipId" to id))
   }
 
   fun answerSound(id: String, bytes: ByteArray? = sound()) {

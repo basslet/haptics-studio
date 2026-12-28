@@ -11,7 +11,7 @@ import io.github.basslet.hapticsstudio.desktop.ConnectionState
 import io.github.basslet.hapticsstudio.desktop.Desktop
 import io.github.basslet.hapticsstudio.desktop.Timing
 import io.github.basslet.hapticsstudio.model.Project
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Shape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
@@ -156,7 +156,7 @@ class Pairing(
   }
 
   private fun onItsWay(id: String, name: String) =
-      RenderedClip(id, name, Shape(0, emptyList(), emptyList(), emptyList()), null, null, null)
+      PlayableClip(id, name, Shape(0, emptyList(), emptyList(), emptyList()), null)
 
   /** A change of the connection is said once, a short loss not at all. */
   private fun say(state: ConnectionState, note: Desk.Note?) {

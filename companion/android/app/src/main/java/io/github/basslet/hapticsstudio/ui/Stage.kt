@@ -12,7 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 
 // The clips of the first screen, of a lesson step and of the test tap: they play through the same
 // player and the same rules as Play's, in One-shot and as designed.
@@ -24,7 +24,7 @@ private const val START_CLIP = "rowing"
 const val TEST_TAP = "three_clicks"
 
 /** What the button of [on] plays. */
-fun PlayModel.clipOf(on: Trigger): RenderedClip? =
+fun PlayModel.clipOf(on: Trigger): PlayableClip? =
     if (on == Trigger.LESSON) staged.find { it.id == stagedId } else clip
 
 /** What the screen that shows plays; none where Play's clip is on. */
@@ -41,12 +41,6 @@ private val PlayModel.stageIds: List<String>
     }
   }
 
-/**
- * An envelope carries no emphasis, so a clip that has some plays here as its waveform: the steps
- * about emphasis and every other button of these screens play as designed.
- */
-private fun RenderedClip.asDesigned() = if (shape.emphasis.isEmpty()) this else copy(envelope = null)
-
 /** Whether what [step], the one that shows, plays is felt with its frequency. */
 fun PlayModel.playsFrequency(step: Lesson.Step) =
     // Only a motor that has frequency says which clip it plays with it.
@@ -54,7 +48,7 @@ fun PlayModel.playsFrequency(step: Lesson.Step) =
 
 /** Puts that on, ready ahead of a press. */
 internal fun PlayModel.restage() {
-  val clips = stageIds.mapNotNull { id -> library.find { it.id == id }?.asDesigned() }
+  val clips = stageIds.mapNotNull { id -> library.find { it.id == id } }
   if (clips == staged) return
   leave()
   staged = clips

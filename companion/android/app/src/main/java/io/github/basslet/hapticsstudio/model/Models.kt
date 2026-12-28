@@ -93,41 +93,28 @@ data class Project(
 }
 
 /**
- * A pre-rendered Android vibration pattern. [timings] holds the duration in milliseconds of each
- * segment and [amplitudes] the matching amplitude (0-255) for that segment, as expected by
- * [android.os.VibrationEffect.createWaveform].
+ * An Android vibration pattern, as the Haptics SDK renders it. [timings] holds the duration in
+ * milliseconds of each segment and [amplitudes] the matching amplitude (0-255) for that segment, as
+ * expected by [android.os.VibrationEffect.createWaveform].
  */
-data class AndroidWaveform(
+class AndroidWaveform(
     val amplitudes: IntArray,
     val timings: LongArray,
 ) {
-  /** By content: an edit that changes nothing is told apart from one that does. */
-  override fun equals(other: Any?): Boolean =
-      other is AndroidWaveform &&
-          amplitudes.contentEquals(other.amplitudes) &&
-          timings.contentEquals(other.timings)
-
-  override fun hashCode(): Int = 31 * amplitudes.contentHashCode() + timings.contentHashCode()
-
   companion object {
     fun fromJson(data: JSONObject): AndroidWaveform {
-      val amplitudesArray = data.optJSONArray("amplitudes")
-      val timingsArray = data.optJSONArray("timings")
-      val count = minOf(amplitudesArray?.length() ?: 0, timingsArray?.length() ?: 0)
-      val amplitudes = IntArray(count)
-      val timings = LongArray(count)
-      for (i in 0 until count) {
-        amplitudes[i] = amplitudesArray!!.getInt(i).coerceIn(0, 255)
-        timings[i] = timingsArray!!.getLong(i)
-      }
-      return AndroidWaveform(amplitudes, timings)
+      val amplitudes = data.getJSONArray("amplitudes")
+      val timings = data.getJSONArray("timings")
+      return AndroidWaveform(
+          IntArray(amplitudes.length(), amplitudes::getInt),
+          LongArray(timings.length(), timings::getLong))
     }
   }
 }
 
 /**
- * A pre-rendered envelope: at each index the strength and the frequency, both 0 to 1, of a control
- * point, and the milliseconds from the point before. It has no emphasis.
+ * An envelope as the Haptics SDK renders it: at each index the strength and the frequency, both 0 to
+ * 1, of a control point, and the milliseconds from the point before.
  */
 class AndroidPwle(
     val amplitudes: FloatArray,
@@ -137,22 +124,7 @@ class AndroidPwle(
   val size: Int
     get() = amplitudes.size
 
-  val durationMs: Long
-    get() = durationsMs.sum()
-
-  /** By content, like [AndroidWaveform]. */
-  override fun equals(other: Any?): Boolean =
-      other is AndroidPwle &&
-          amplitudes.contentEquals(other.amplitudes) &&
-          frequencies.contentEquals(other.frequencies) &&
-          durationsMs.contentEquals(other.durationsMs)
-
-  override fun hashCode(): Int =
-      31 * (31 * amplitudes.contentHashCode() + frequencies.contentHashCode()) +
-          durationsMs.contentHashCode()
-
   companion object {
-    /** The envelope of a clip the app carries; a desktop's is checked in `Message`. */
     fun fromJson(data: JSONObject): AndroidPwle {
       val points = data.getJSONArray("control_points")
       fun values(key: String) =

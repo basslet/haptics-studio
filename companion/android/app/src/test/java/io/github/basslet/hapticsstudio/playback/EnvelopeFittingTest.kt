@@ -20,49 +20,26 @@ class EnvelopeFittingTest {
   private fun FittedEnvelope.durations() = points.map { it.durationMs }
 
   private fun fit(envelope: AndroidPwle, limits: EnvelopeLimits = this.limits) =
-      fitEnvelope(envelope, envelope.durationMs, limits)
+      fitEnvelope(envelope, envelope.durationsMs.sum(), limits)
 
   @Test
-  fun emptyEnvelopeIsRejected() {
-    assertNull(fit(pwle()))
+  fun aSilentEnvelopeIsRejected() {
+    assertNull(fit(pwle(Triple(0f, 0f, 1))))
   }
 
   @Test
-  fun silentFirstPointOnlySetsInitialSharpness() {
-    val fitted = fit(pwle(Triple(0f, 0.25f, 0), Triple(1f, 0.5f, 50), Triple(0f, 0.5f, 0)))!!
+  fun theFirstPointOnlySetsTheInitialSharpness() {
+    val fitted = fit(pwle(Triple(1f, 0.5f, 49), Triple(0f, 0.5f, 1), start = 0.25f))!!
 
     assertEquals(0.25f, fitted.initialSharpness, 0f)
     assertEquals(listOf(49L, 1L), fitted.durations())
     assertEquals(listOf(1f, 0f), fitted.points.map { it.amplitude })
   }
 
-  @Test
-  fun nonSilentFirstPointRampsUpOverTheShortestDuration() {
-    val fitted = fit(pwle(Triple(0.5f, 0.5f, 0), Triple(0f, 0.5f, 50)))!!
-
-    assertEquals(listOf(1L, 49L), fitted.durations())
-    assertEquals(0.5f, fitted.points[0].amplitude, 0f)
-  }
-
-  @Test
-  fun silentFirstPointWithLeadInIsKept() {
-    val fitted = fit(pwle(Triple(0f, 0.5f, 30), Triple(1f, 0.5f, 50), Triple(0f, 0.5f, 50)))!!
-
-    assertEquals(listOf(30L, 50L, 50L), fitted.durations())
-  }
-
-  @Test
-  fun trailingZeroPointTakesItsTimeFromTheOneBefore() {
-    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0f, 0f, 0)))!!
-
-    assertEquals(listOf(49L, 1L), fitted.durations())
-    assertEquals(0f, fitted.points.last().amplitude, 0f)
-  }
-
   /** The system builds only an envelope that ends at zero. */
   @Test
   fun anEnvelopeThatEndsLoudGetsASilentEndWithinItsLength() {
-    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0.5f, 0f, 50)))!!
+    val fitted = fit(pwle(Triple(1f, 0f, 50), Triple(0.5f, 0f, 50)))!!
 
     assertEquals(listOf(50L, 49L, 1L), fitted.durations())
     assertEquals(0f, fitted.points.last().amplitude, 0f)
@@ -71,7 +48,7 @@ class EnvelopeFittingTest {
   /** Haptics and sound repeat together, so the envelope is as long as the clip. */
   @Test
   fun aShorterEnvelopeEndsInSilenceUpToTheClipsLength() {
-    val envelope = pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 50), Triple(0f, 0f, 50))
+    val envelope = pwle(Triple(1f, 0f, 50), Triple(0f, 0f, 50))
 
     assertEquals(listOf(50L, 50L, 80L), fitEnvelope(envelope, 180, limits)!!.durations())
     assertEquals(listOf(50L, 50L, 5L), fitEnvelope(envelope, 105, limits)!!.durations())
@@ -79,8 +56,8 @@ class EnvelopeFittingTest {
 
   @Test
   fun anEnvelopeNeverAsStrongAsTwoPercentIsRejected() {
-    assertNull(fit(pwle(Triple(0f, 0f, 0), Triple(0.019f, 0f, 50), Triple(0f, 0f, 50))))
-    assertNotNull(fit(pwle(Triple(0f, 0f, 0), Triple(0.02f, 0f, 50), Triple(0f, 0f, 50))))
+    assertNull(fit(pwle(Triple(0.019f, 0f, 50), Triple(0f, 0f, 50))))
+    assertNotNull(fit(pwle(Triple(0.02f, 0f, 50), Triple(0f, 0f, 50))))
   }
 
   /** The system turns the motor off only at 0, and raises any other value until it is felt. */
@@ -120,44 +97,10 @@ class EnvelopeFittingTest {
   /** The duration a phone reports is a recommendation: it plays shorter points whole. */
   @Test
   fun aPointOfOneMillisecondIsPlayed() {
-    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 1), Triple(0.5f, 0f, 9), Triple(0f, 0f, 50)))!!
+    val fitted = fit(pwle(Triple(1f, 0f, 1), Triple(0.5f, 0f, 9), Triple(0f, 0f, 50)))!!
 
     assertEquals(listOf(1L, 9L, 50L), fitted.durations())
     assertEquals(1f, fitted.points[0].amplitude, 0f)
-  }
-
-  /** A point of 0 ms takes the shortest duration, and the next point gives the time back. */
-  @Test
-  fun aStepKeepsBothItsLevels() {
-    val fitted =
-        fit(
-            pwle(
-                Triple(0f, 0f, 0),
-                Triple(0.2f, 0f, 0),
-                Triple(0.2f, 0f, 500),
-                Triple(1f, 0f, 0),
-                Triple(1f, 0f, 500),
-                Triple(0f, 0f, 0),
-            ),
-            EnvelopeLimits(1000, 50f..150f))!!
-
-    assertEquals(listOf(0.2f, 0.2f, 1f, 1f, 0f), fitted.points.map { it.amplitude })
-    assertEquals(listOf(1L, 499L, 1L, 498L, 1L), fitted.durations())
-  }
-
-  @Test
-  fun aPointThatCannotGiveAllTheTimeBackPassesTheRestOn() {
-    val fitted =
-        fit(
-            pwle(
-                Triple(1f, 0f, 30),
-                Triple(0.5f, 0f, 0),
-                Triple(0.2f, 0f, 0),
-                Triple(0.5f, 0f, 1),
-                Triple(0f, 0f, 50),
-            ))!!
-
-    assertEquals(listOf(30L, 1L, 1L, 1L, 48L), fitted.durations())
   }
 
   @Test
@@ -170,7 +113,7 @@ class EnvelopeFittingTest {
 
   @Test
   fun longSegmentsAreSplitWithLinearInterpolation() {
-    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 1f, 250), Triple(0f, 1f, 50)))!!
+    val fitted = fit(pwle(Triple(1f, 1f, 250), Triple(0f, 1f, 50), start = 0f))!!
 
     assertEquals(listOf(84L, 83L, 83L, 50L), fitted.durations())
     assertEquals(1f / 3f, fitted.points[0].amplitude, 1e-6f)
@@ -190,7 +133,7 @@ class EnvelopeFittingTest {
 
   @Test
   fun splitPiecesNeverExceedMaxDuration() {
-    val fitted = fit(pwle(Triple(0f, 0f, 0), Triple(1f, 0f, 299), Triple(0f, 0f, 50)))!!
+    val fitted = fit(pwle(Triple(1f, 0f, 299), Triple(0f, 0f, 50)))!!
 
     assertEquals(listOf(100L, 100L, 99L, 50L), fitted.durations())
   }
@@ -217,7 +160,7 @@ class EnvelopeFittingTest {
 
   @Test
   fun aClipWithMorePointsThanMillisecondsIsRejected() {
-    assertNull(fitEnvelope(pwle(Triple(1f, 0f, 0), Triple(0.5f, 0f, 0), Triple(0f, 0f, 0)), 2, limits))
+    assertNull(fitEnvelope(pwle(Triple(1f, 0f, 1), Triple(0.5f, 0f, 1), Triple(0f, 0f, 1)), 2, limits))
   }
 
   /** As Android turns a sharpness into a frequency, over the range the motor is strong enough in. */

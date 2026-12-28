@@ -27,9 +27,6 @@ class ClipLibraryTest {
     val kick = library.demos.first()
     assertEquals("Kick", kick.name)
     assertEquals(785, kick.shape.lengthMs)
-    assertEquals(785L, kick.waveform!!.timings.sum())
-    assertEquals(785L, kick.withoutEmphasis!!.timings.sum())
-    assertEquals(785L, kick.envelope!!.durationMs)
     assertEquals(SoundSource("clips/kick.wav", inAssets = true), kick.sound)
   }
 

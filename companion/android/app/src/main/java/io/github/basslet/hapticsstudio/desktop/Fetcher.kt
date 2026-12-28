@@ -7,7 +7,6 @@
 
 package io.github.basslet.hapticsstudio.desktop
 
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import org.json.JSONObject
 
 /** What became of a clip's sound. */
@@ -28,47 +27,34 @@ sealed interface Audio {
 class Fetched(
     val id: String,
     val data: ClipData?,
-    val waveform: AndroidWaveform?,
-    val plain: AndroidWaveform?,
     val audio: Audio,
     /** Whether the desktop announced a change. */
     val isUpdate: Boolean,
 )
 
 /**
- * Gets the pieces of each clip: its haptics and both renderings, a few clips at a time, then its
- * sound, one sound at a time so that nothing waits long behind one. The open clip's sound comes
- * first, the others after the haptics of all. It asks for each once, and again when no reply comes.
+ * Gets the haptics of each clip, a few clips at a time, then its sound, one sound at a time so that
+ * nothing waits long behind one. The open clip's sound comes first, the others after the haptics of
+ * all. It asks for each once, and again when no reply comes.
  *
  * [order] is the ids by interest, the open clip first. [onFetched] returns whether the clip could be
  * kept as it is.
  */
 class Fetcher(
     private val wait: (ms: Int, then: () -> Unit) -> Unit,
-    private val wantsEnvelopes: Boolean,
     private val send: (event: String, fields: JSONObject) -> Unit,
     private val order: () -> List<String>,
     private val onFetched: (Fetched) -> Boolean,
     private val onFailed: (Set<String>) -> Unit,
 ) {
-  private enum class Piece {
-    CLIP,
-    WAVEFORM,
-    PLAIN,
-    /** Asked for after what a clip is played with: none waits for it. */
-    ENVELOPE,
-  }
-
   private class Job(var lastUpdate: Long) {
     var isUpdate = false
     var hasData = false
     var data: ClipData? = null
-    var waveform: AndroidWaveform? = null
-    var plain: AndroidWaveform? = null
     var audio: Audio? = null
 
-    /** Asked for and not answered. */
-    val asked = mutableSetOf<Piece>()
+    /** Its haptics are asked for and did not come yet. */
+    var isAsked = false
     var tries = 0
     var timer = 0
   }
@@ -76,7 +62,7 @@ class Fetcher(
   /** A clip's sound, in the version the clip had when it was asked for. */
   private data class Sound(val id: String, val version: String?)
 
-  /** The older desktop knows no rendering without emphasis and leaves requests unanswered. */
+  /** The older desktop leaves requests unanswered. */
   var isOlder = false
 
   /** Waiting for a place, for their small pieces, and for their sound. */
@@ -105,13 +91,12 @@ class Fetcher(
 
   private var timers = 0
 
-  /** Fetches the clip unless the phone holds it as of [lastUpdate]; `true` when it starts over. */
-  fun want(id: String, lastUpdate: Long): Boolean {
+  /** Fetches the clip unless the phone holds it as of [lastUpdate]. */
+  fun want(id: String, lastUpdate: Long) {
     val job = active[id] ?: waiting[id] ?: queued[id]
-    if ((job?.lastUpdate ?: held[id]) == lastUpdate) return false
+    if ((job?.lastUpdate ?: held[id]) == lastUpdate) return
     if (job != null) change(id) { it.lastUpdate = lastUpdate }
     else queued[id] = Job(lastUpdate)
-    return true
   }
 
   /** The desktop announced a change: what is here of the clip is out of date. */
@@ -139,25 +124,16 @@ class Fetcher(
     askSound(ids)
   }
 
-  fun receiveClip(id: String, data: ClipData?) =
-      arrived(id, Piece.CLIP) {
-        it.hasData = true
-        it.data = data
-      }
-
-  fun receiveRendering(id: String, waveform: AndroidWaveform?, plain: Boolean) {
-    // A rendering that failed counts as one that never came.
-    if (waveform == null) return
-    arrived(id, if (plain) Piece.PLAIN else Piece.WAVEFORM) {
-      if (plain) it.plain = waveform else it.waveform = waveform
-    }
+  fun receiveClip(id: String, data: ClipData?) {
+    val job = active[id] ?: return
+    // A reply nobody waits for must not postpone the others.
+    if (!job.isAsked) return
+    job.isAsked = false
+    job.hasData = true
+    job.data = data
+    finish(id)
+    fill()
   }
-
-  /** The envelope is kept by the caller: a clip is complete without it. */
-  fun receiveEnvelope(id: String) = arrived(id, Piece.ENVELOPE) {}
-
-  /** Whether a new version of the clip is on its way. */
-  fun isFetching(id: String) = id in queued || id in active || id in waiting
 
   fun receiveSound(id: String, bytes: ByteArray?) {
     val asked = sounding?.takeIf { it.id == id } ?: return
@@ -206,50 +182,23 @@ class Fetcher(
     val job = active[id] ?: waiting.remove(id) ?: queued[id] ?: Job(0)
     job.hasData = false
     job.data = null
-    job.waveform = null
-    job.plain = null
     job.audio = null
     job.tries = 0
     apply(job)
     if (id !in active) {
-      job.asked.remove(Piece.ENVELOPE)
       queued[id] = job
       return
     }
-    // What is still asked for was not rendered yet, so it will show the change.
+    // What is still asked for was not answered yet, so it will show the change.
     ask(id)
     finish(id)
   }
 
-  private fun arrived(id: String, piece: Piece, store: (Job) -> Unit) {
-    val job = active[id] ?: return
-    // A reply nobody waits for must not postpone the others.
-    if (!job.asked.remove(piece)) return
-    store(job)
-    arm(id)
-    finish(id)
-    fill()
-  }
-
   private fun ask(id: String) {
-    val job = active[id] ?: return
-    val missing = mutableListOf<Piece>()
-    // A clip that is known to have no haptics needs nothing more.
-    if (!job.hasData || (job.data?.shape?.lengthMs ?: 0) > 0) {
-      if (!job.hasData) missing.add(Piece.CLIP)
-      if (job.waveform == null) missing.add(Piece.WAVEFORM)
-      if (job.plain == null && !isOlder) missing.add(Piece.PLAIN)
-      if (wantsEnvelopes && !isOlder) missing.add(Piece.ENVELOPE)
-    }
-    for (piece in missing) {
-      if (!job.asked.add(piece)) continue
-      val fields = JSONObject().put("clipId", id)
-      when (piece) {
-        Piece.CLIP -> send("get_clip", fields)
-        Piece.ENVELOPE -> send("get_android_pwle", fields)
-        Piece.WAVEFORM -> send("get_android", fields)
-        Piece.PLAIN -> send("get_android", fields.put("emphasis", false))
-      }
+    val job = active[id]?.takeUnless { it.hasData } ?: return
+    if (!job.isAsked) {
+      job.isAsked = true
+      send("get_clip", JSONObject().put("clipId", id))
     }
     arm(id)
   }
@@ -299,13 +248,13 @@ class Fetcher(
       return
     }
     job.tries++
-    job.asked.clear()
+    job.isAsked = false
     if (job.tries < Timing.TRIES) {
       ask(id)
     } else {
       active.remove(id)
       // The older desktop never answers for a clip without haptics.
-      if (isOlder && !job.hasData && job.waveform == null) {
+      if (isOlder) {
         deliver(id, job, null, Audio.Silent)
       } else {
         held[id] = job.lastUpdate
@@ -321,17 +270,14 @@ class Fetcher(
     val data = job.data
     var audio: Audio = Audio.Silent
     if (data != null && data.shape.lengthMs > 0) {
-      if (isOlder) job.plain = job.waveform
-      val longestMs = data.shape.longestRenderingMs
-      if ((job.waveform?.timings?.sum() ?: 0) > longestMs) job.waveform = null
-      if ((job.plain?.timings?.sum() ?: 0) > longestMs) job.plain = null
-      if (job.waveform == null || job.plain == null) return
       val isHeld = data.soundVersion != null && data.soundVersion == versions[id]
       if ((dropped[Sound(id, data.soundVersion)] ?: 0) >= Timing.TRIES) job.audio = Audio.Missing
       val known = if (!data.hasSound) Audio.Silent else if (isHeld) Audio.Held else job.audio
       if (known == null) {
         if (active.remove(id) != null) {
           job.tries = 0
+          // An edit brought its haptics: the answer still to come is not taken any more.
+          job.isAsked = false
           waiting[id] = job
         }
         return
@@ -346,15 +292,7 @@ class Fetcher(
   private fun deliver(id: String, job: Job, data: ClipData?, audio: Audio) {
     held[id] = job.lastUpdate
     val playable = data?.takeIf { it.shape.lengthMs > 0 }
-    val kept =
-        onFetched(
-            Fetched(
-                id,
-                playable,
-                job.waveform.takeIf { playable != null },
-                job.plain.takeIf { playable != null },
-                audio,
-                job.isUpdate))
+    val kept = onFetched(Fetched(id, playable, audio, job.isUpdate))
     if (!kept) {
       failed = failed + id
       return

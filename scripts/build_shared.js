@@ -93,18 +93,6 @@ function waveform(sdk, haptic) {
   return {amplitudes: wave.amplitudes, timings: wave.timings_ms};
 }
 
-// An envelope has no emphasis, so there is one for both renderings.
-function envelope(sdk, haptic) {
-  const {control_points} = sdk.renderHapticDataToPwle(haptic, sdk.defaultPwleRenderSettings());
-  return {control_points};
-}
-
-function withoutEmphasis(haptic) {
-  const copy = structuredClone(haptic);
-  copy.signals.continuous.envelopes.amplitude.forEach((point) => delete point.emphasis);
-  return copy;
-}
-
 function writeClips(dir, sdk) {
   const sounds = []; // [name, bytes], so that one sound is shipped once
   const all = [
@@ -129,9 +117,6 @@ function writeClips(dir, sdk) {
       lengthMs: shape(haptic).lengthMs,
       sound: soundName,
       haptic,
-      waveform: waveform(sdk, haptic),
-      envelope: envelope(sdk, haptic),
-      withoutEmphasis: {waveform: waveform(sdk, withoutEmphasis(haptic))},
     };
     fs.writeFileSync(path.join(dir, `${id}.json`), `${JSON.stringify(stable(clip))}\n`);
     return {id, name, use, file: `${id}.json`, sound: soundName};
@@ -153,10 +138,27 @@ function ahap(sdk, read) {
   });
 }
 
+// The same for Android. The desktop's envelope leaves emphasis out, so an app compares it with its
+// own envelope of the clip without.
+function vibration(sdk, read) {
+  return read('index').clips.map(({id, name}) => {
+    const {haptic} = read(id);
+    const wave = sdk.renderHapticDataToWaveform(haptic, sdk.defaultWaveformRenderSettings());
+    const {control_points} = sdk.renderHapticDataToPwle(haptic, sdk.defaultPwleRenderSettings());
+    return stable({
+      case: name,
+      clip: id,
+      waveform: {amplitudes: wave.amplitudes, timings: wave.timings_ms},
+      envelope: {control_points},
+    });
+  });
+}
+
 // One case to a line, so that a changed rule reads well in a diff.
 function writeExpected(dir, clipsDir, sdk) {
   const read = (id) => JSON.parse(fs.readFileSync(path.join(clipsDir, `${id}.json`), 'utf8'));
-  for (const [name, cases] of Object.entries({...expected(read), Ahap: ahap(sdk, read)})) {
+  const rendered = {Ahap: ahap(sdk, read), Vibration: vibration(sdk, read)};
+  for (const [name, cases] of Object.entries({...expected(read), ...rendered})) {
     const lines = cases.map((c) => JSON.stringify({unit: name, ...c}));
     fs.writeFileSync(path.join(dir, `${name}.json`), `[\n${lines.join(',\n')}\n]\n`);
   }

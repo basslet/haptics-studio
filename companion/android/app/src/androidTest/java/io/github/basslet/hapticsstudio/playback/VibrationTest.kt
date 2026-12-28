@@ -12,13 +12,13 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
 import androidx.lifecycle.Lifecycle
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.PlayLogic
+import io.github.basslet.hapticsstudio.units.Point
+import io.github.basslet.hapticsstudio.units.Shape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -53,7 +53,7 @@ class VibrationTest {
   private fun play(
       mode: Mode,
       expected: Int,
-      clip: RenderedClip = rain,
+      clip: PlayableClip = rain,
       act: (send: (PlayEvent) -> Unit) -> Unit,
   ): List<String> {
     var lines = emptyList<String>()
@@ -239,8 +239,8 @@ class VibrationTest {
     // As strong as the clip's strongest point: a silent envelope is listed too.
     val strengths = Regex("(?:amplitude=| to )([0-9.]+) @").findAll(line)
     val strongest = strengths.maxOf { it.groupValues[1].toFloat() }
-    val points = high.envelope!!.amplitudes
-    assertEquals(line, points.max(), strongest, 0.02f)
+    val clips = high.shape.amplitude.maxOf { it.value }.toFloat()
+    assertEquals(line, clips, strongest, 0.02f)
     assertTrue(line, line.has("finished"))
   }
 
@@ -258,16 +258,18 @@ class VibrationTest {
    * lasts [firstMs], which tells it from the others.
    */
   private fun prepare(count: Int, pointMs: Long, firstMs: Long = pointMs): MotorVoice {
-    val durations = LongArray(count) { if (it == 0) firstMs else pointMs }
-    val envelope =
-        AndroidPwle(
-            FloatArray(count) { if (it == count - 1) 0f else 0.4f + 0.2f * (it % 2) },
-            FloatArray(count) { 0.5f },
-            durations)
+    val lengthMs = firstMs + (count - 1) * pointMs
+    // The silent point at the start only sets the first frequency.
+    val points =
+        List(count) {
+          Point(
+              (firstMs + it * pointMs).toDouble(),
+              if (it == count - 1) 0.0 else 0.4 + 0.2 * (it % 2))
+        }
+    val shape = Shape(lengthMs.toInt(), listOf(Point(0.0, 0.0)) + points, emptyList(), emptyList())
     val motor = envelopeMotor()
-    val wave = AndroidWaveform(intArrayOf(100), longArrayOf(durations.sum()))
-    val voice = Device.onMain { motor.prepare(wave, envelope, durations.sum().toInt())!! }
-    assertTrue("not an envelope", voice.leavesEmphasisOut)
+    val voice = Device.onMain { motor.prepare(shape, envelopeAllowed = true)!! }
+    assertTrue("not an envelope", voice.isEnvelope)
     return voice
   }
 
@@ -351,8 +353,10 @@ class VibrationTest {
   @Test
   fun aClipOfTenMinutesArrives() {
     Device.inForeground {
-      val wave = AndroidWaveform(IntArray(60_000) { 1 + it % 200 }, LongArray(60_000) { 10L })
-      val voice = Device.onMain { SystemMotor(Device.context).prepare(wave, null, 600_000)!! }
+      val points = List(60_001) { Point(it * 10.0, (1 + it % 200) / 255.0) }
+      val shape = Shape(600_000, points, emptyList(), emptyList())
+      val voice =
+          Device.onMain { SystemMotor(Device.context).prepare(shape, envelopeAllowed = false)!! }
       Device.onMain { voice.play(repeats = false) }
       Thread.sleep(1000)
       // 10 minutes in MAX_STEPS steps: each is 120 ms.

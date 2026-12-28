@@ -130,7 +130,7 @@ function effective({method, fixedStrength, fixedFrequency, emphasis, range}) {
   return {
     fixedStrength: fixedStrength || method === 'onoff',
     fixedFrequency: fixedFrequency || method === 'waveform' || method === 'onoff',
-    emphasis: emphasis && method !== 'envelope',
+    emphasis,
     low: low / 100,
     high: high / 100,
     middle: (low + high) / 200,
@@ -175,13 +175,4 @@ function simplerShape(input, settings) {
   return {lengthMs, amplitude, frequency, emphasis};
 }
 
-// A waveform has strength only.
-function simplerWaveform({amplitudes, timings}, settings) {
-  const {fixedStrength} = effective(settings);
-  return {
-    amplitudes: fixedStrength ? amplitudes.map((v) => (v / 255 >= FULL ? 255 : 0)) : amplitudes,
-    timings,
-  };
-}
-
-module.exports = {shape, ring, strokesOf, simplerShape, simplerWaveform};
+module.exports = {shape, ring, strokesOf, simplerShape};

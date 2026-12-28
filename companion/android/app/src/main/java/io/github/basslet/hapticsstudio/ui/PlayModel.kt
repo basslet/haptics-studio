@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.basslet.hapticsstudio.playback.Player
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Phone
@@ -32,10 +32,10 @@ enum class Panel { CLIPS, SIMPLER, CONNECT, PAIR }
 enum class Trigger { PLAY, DESIGNED, SIMPLER, LESSON }
 
 /** A group of the clip list; the demos are one without a title. */
-data class ClipSection(val title: String?, val clips: List<RenderedClip>)
+data class ClipSection(val title: String?, val clips: List<PlayableClip>)
 
 /** The ring of a play that started, also for a moment after it ended. */
-data class Lit(val on: Trigger, val startedAt: Long, val clip: RenderedClip)
+data class Lit(val on: Trigger, val startedAt: Long, val clip: PlayableClip)
 
 /**
  * What the screens show and do. The rules are in the units and in [Player]; this passes on what was
@@ -118,10 +118,10 @@ class PlayModel(
     }
 
   /** The demos and lesson clips the app carries, whatever Play has. */
-  var library: List<RenderedClip> = emptyList()
+  var library: List<PlayableClip> = emptyList()
 
   /** The clips of the screen that shows, in place of Play's; see `Stage.kt`. */
-  internal var staged: List<RenderedClip> = emptyList()
+  internal var staged: List<PlayableClip> = emptyList()
 
   /** The one of [staged] whose button was pressed last. */
   var stagedId by mutableStateOf<String?>(null)
@@ -192,15 +192,15 @@ class PlayModel(
   internal var lastHitAt: Long? = null
 
   /** The clip of the last start, as it was then. */
-  internal var started: RenderedClip? = null
+  internal var started: PlayableClip? = null
 
   /** Counts the starts, so that the end of an earlier one does not darken the ring. */
   internal var starts = 0
 
-  val clips: List<RenderedClip>
+  val clips: List<PlayableClip>
     get() = sections.flatMap { it.clips }
 
-  val clip: RenderedClip?
+  val clip: PlayableClip?
     get() = clips.find { it.id == openId }
 
   init {
@@ -279,19 +279,19 @@ class PlayModel(
   }
 
   /** The clip as it is drawn for a button: as it plays. */
-  fun shape(clip: RenderedClip, on: Trigger): Shape {
+  fun shape(clip: PlayableClip, on: Trigger): Shape {
     val settings = phones.active
     return if (on == Trigger.DESIGNED || on == Trigger.LESSON || settings == null) clip.shape
     else Simpler.shape(clip.shape, settings)
   }
 
-  fun ring(on: Trigger, clip: RenderedClip? = shownClip(on)): Ring {
+  fun ring(on: Trigger, clip: PlayableClip? = shownClip(on)): Ring {
     val empty = Shape(0, emptyList(), emptyList(), emptyList())
     return Ring(clip?.let { shape(it, on) } ?: empty, modeOf(on))
   }
 
   /** While its ring is lit, a play shows the clip it started with, also after an edit. */
-  fun shownClip(on: Trigger): RenderedClip? = lit?.takeIf { it.on == on }?.clip ?: clipOf(on)
+  fun shownClip(on: Trigger): PlayableClip? = lit?.takeIf { it.on == on }?.clip ?: clipOf(on)
 
   /** The panel's buttons have no ring to drag: in Scroll they play once. */
   fun modeOf(on: Trigger) =

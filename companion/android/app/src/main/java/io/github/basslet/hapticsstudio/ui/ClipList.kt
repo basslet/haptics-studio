@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.R
 import io.github.basslet.hapticsstudio.desktop.ClipLoading
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Age
 import io.github.basslet.hapticsstudio.units.Length
 import io.github.basslet.hapticsstudio.units.Mode
@@ -106,7 +106,7 @@ fun ClipList(model: PlayModel, modifier: Modifier = Modifier, done: (() -> Unit)
 }
 
 @Composable
-private fun ClipRow(model: PlayModel, clip: RenderedClip, open: Boolean, pick: () -> Unit) {
+private fun ClipRow(model: PlayModel, clip: PlayableClip, open: Boolean, pick: () -> Unit) {
   val ring = remember(clip) { Ring(clip.shape, Mode.ONESHOT) }
   val words = rememberWords()
   val changed = model.desk.change?.clipId == clip.id

@@ -9,11 +9,8 @@ package io.github.basslet.hapticsstudio.playback
 
 import android.os.Handler
 import android.os.Looper
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Constants
-import io.github.basslet.hapticsstudio.units.Limits
 import io.github.basslet.hapticsstudio.units.Method
 import io.github.basslet.hapticsstudio.units.Settings
 import io.github.basslet.hapticsstudio.units.Simpler
@@ -38,7 +35,7 @@ class Player(
 ) {
   /** A clip with its motor and sound made ready. */
   private class Ready(
-      val clip: RenderedClip,
+      val clip: PlayableClip,
       val motor: MotorVoice?,
       /** The clip as designed, held beside [motor] while a simpler phone is played. */
       val designed: MotorVoice?,
@@ -61,7 +58,6 @@ class Player(
                 designed.takeIf { value != null },
                 old.sound)
           }
-      tellEmphasis()
     }
 
   /** Haptics and sound of the last start are both over: send `Ended` to `PlayLogic`. */
@@ -80,14 +76,6 @@ class Player(
   val hasSound: StateFlow<Boolean> = soundThere.asStateFlow()
   val isVolumeZero: StateFlow<Boolean> = volumeZero.asStateFlow()
 
-  private val emphasisOut = MutableStateFlow(false)
-
-  /** Whether the open clip has emphasis that a press does not play. */
-  val leavesEmphasisOut: StateFlow<Boolean> = emphasisOut.asStateFlow()
-  private val designedEmphasisOut = MutableStateFlow(false)
-
-  /** The same for a press on As designed, which differs while a simpler phone is played. */
-  val designedLeavesEmphasisOut: StateFlow<Boolean> = designedEmphasisOut.asStateFlow()
   val hasHaptics: Boolean
     get() = motor.isAvailable
   val hasFrequency: Boolean
@@ -96,13 +84,13 @@ class Player(
   /** Whether a press on As designed plays the ready clip [id] as an envelope. */
   fun playsEnvelope(id: String): Boolean {
     val there = ready[id] ?: return false
-    return (if (simpler == null) there.motor else there.designed)?.leavesEmphasisOut == true
+    return (if (simpler == null) there.motor else there.designed)?.isEnvelope == true
   }
 
   /** The least time between two hits of Scroll: longer where the open clip plays as a waveform. */
   val minHitGapMs: Int
     get() =
-        if (ready[openId]?.motor?.leavesEmphasisOut == false) Constants.minWaveformHitGapMs
+        if (ready[openId]?.motor?.isEnvelope == false) Constants.minWaveformHitGapMs
         else Constants.minHitGapMs
 
   /** The open clip and its neighbours, by id. */
@@ -125,7 +113,7 @@ class Player(
    * Makes a clip and its neighbours ready to be pressed. Opening another clip stops the one that
    * plays.
    */
-  fun open(clip: RenderedClip, neighbours: List<RenderedClip> = emptyList()) {
+  fun open(clip: PlayableClip, neighbours: List<PlayableClip> = emptyList()) {
     if (clip.id != openId) stop()
     openId = clip.id
     val before = ready
@@ -135,7 +123,6 @@ class Player(
             .associate { it.id to (before[it.id]?.takeIf { old -> old.clip == it } ?: load(it)) }
     retire(before.values)
     soundThere.value = ready[clip.id]?.sound != null
-    tellEmphasis()
     // Not every way the volume changes is reported.
     volumeZero.value = sound.isVolumeZero
   }
@@ -144,12 +131,11 @@ class Player(
    * The clip was edited: haptics and sound are read again, also when only a file changed. A running
    * play ends as it began.
    */
-  fun update(clip: RenderedClip) {
+  fun update(clip: PlayableClip) {
     val old = ready[clip.id] ?: return
     ready = ready + (clip.id to load(clip))
     retire(listOf(old))
     if (clip.id == openId) soundThere.value = ready[clip.id]?.sound != null
-    tellEmphasis()
   }
 
   /** Every start cuts off the play that runs. [asDesigned] leaves the simpler phone out. */
@@ -198,17 +184,6 @@ class Player(
     openId = null
     retire(before.values)
     soundThere.value = false
-    tellEmphasis()
-  }
-
-  /** Not while a play runs: it keeps what it began with. */
-  private fun tellEmphasis() {
-    if (running != null) return
-    val open = ready[openId]
-    fun leftOut(voice: MotorVoice?) =
-        voice?.leavesEmphasisOut == true && open?.clip?.shape?.emphasis?.isNotEmpty() == true
-    emphasisOut.value = leftOut(open?.motor)
-    designedEmphasisOut.value = leftOut(if (simpler == null) open?.motor else open?.designed)
   }
 
   private fun over(half: Half, number: Int) {
@@ -218,7 +193,6 @@ class Player(
     if (waiting.isNotEmpty()) return
     running = null
     retire(listOf(ended))
-    tellEmphasis()
     onEnded?.invoke()
   }
 
@@ -230,7 +204,6 @@ class Player(
     stopped.motor?.stop()
     stopped.sound?.stop()
     retire(listOf(stopped))
-    tellEmphasis()
   }
 
   private fun cut() {
@@ -245,7 +218,7 @@ class Player(
     old.mapNotNull { it.sound }.filterNot { it in kept }.forEach { it.release() }
   }
 
-  private fun load(clip: RenderedClip) =
+  private fun load(clip: PlayableClip) =
       Ready(
           clip,
           motorVoice(clip, simpler),
@@ -253,25 +226,10 @@ class Player(
           clip.sound?.let { sound.prepare(it, clip.trimAt, clip.shape.lengthMs) },
       )
 
-  private fun motorVoice(clip: RenderedClip, simpler: Settings?): MotorVoice? {
-    val lengthMs = clip.shape.lengthMs
-    if (lengthMs == 0) return null
-    return rendering(clip, simpler)?.let { motor.prepare(it, envelope(clip, simpler), lengthMs) }
-  }
-
-  /** A simpler phone has one only if it is given envelopes. */
-  private fun envelope(clip: RenderedClip, settings: Settings?): AndroidPwle? =
-      when {
-        settings == null -> clip.envelope
-        settings.method == Method.ENVELOPE ->
-            clip.envelope?.let { Simpler.envelope(it, settings) }
-        else -> null
-      }
-
-  /** A phone without emphasis starts from the rendering without it. */
-  private fun rendering(clip: RenderedClip, settings: Settings?): AndroidWaveform? {
-    if (settings == null) return clip.waveform
-    val source = if (Limits(settings).emphasis) clip.waveform else clip.withoutEmphasis
-    return source?.let { Simpler.waveform(it, settings) }
+  private fun motorVoice(clip: PlayableClip, simpler: Settings?): MotorVoice? {
+    if (clip.shape.lengthMs == 0) return null
+    val shape = simpler?.let { Simpler.shape(clip.shape, it) } ?: clip.shape
+    return motor.prepare(
+        shape, envelopeAllowed = simpler == null || simpler.method == Method.ENVELOPE)
   }
 }

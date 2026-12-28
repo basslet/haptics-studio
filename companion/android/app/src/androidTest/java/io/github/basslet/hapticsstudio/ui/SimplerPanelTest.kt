@@ -91,7 +91,7 @@ class SimplerPanelTest {
         assertFalse(Ui.says("Mid-range: this is what your phone does."))
         switch("strength", checked = false, enabled = true)
         switch("frequency", checked = false, enabled = true)
-        switch("emphasis", checked = false, enabled = false)
+        switch("emphasis", checked = true, enabled = true)
         assertTrue(Ui.says("25 to 75 %"))
         assertEquals(Method.ENVELOPE, Ui.model(activity).phones.active?.method)
       }

@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.basslet.hapticsstudio.R
-import io.github.basslet.hapticsstudio.playback.RenderedClip
+import io.github.basslet.hapticsstudio.playback.PlayableClip
 import io.github.basslet.hapticsstudio.units.Constants
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.Ring
@@ -177,7 +177,7 @@ private fun StepCard(model: PlayModel, step: Lesson.Step) {
 }
 
 @Composable
-private fun LessonButton(model: PlayModel, clip: RenderedClip, diameter: Dp, tag: String) {
+private fun LessonButton(model: PlayModel, clip: PlayableClip, diameter: Dp, tag: String) {
   PlayButton(
       model, Trigger.LESSON, diameter, tag, clipLine(clip), caption = clip.name, clipId = clip.id)
 }
@@ -203,7 +203,7 @@ private const val BARS = 16
 
 /** A clip as a row of bars, lit as it plays: longer is stronger, the colour is the frequency. */
 @Composable
-fun LessonBars(model: PlayModel, clip: RenderedClip, modifier: Modifier = Modifier) {
+fun LessonBars(model: PlayModel, clip: PlayableClip, modifier: Modifier = Modifier) {
   // A turn of this ring is the clip, whatever its length.
   val ring = remember(clip) { Ring(clip.shape, Mode.LOOP) }
   val playing = model.lit?.let { it.on == Trigger.LESSON && it.clip.id == clip.id } == true

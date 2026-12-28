@@ -8,11 +8,11 @@
 package io.github.basslet.hapticsstudio.playback
 
 import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.units.Command
 import io.github.basslet.hapticsstudio.units.Mode
 import io.github.basslet.hapticsstudio.units.PlayEvent
 import io.github.basslet.hapticsstudio.units.PlayLogic
+import io.github.basslet.hapticsstudio.units.Point
 import io.github.basslet.hapticsstudio.units.Shape
 
 /** A recorded motor and sound, and a clock the test moves. */
@@ -22,7 +22,10 @@ class Rig : Motor, Sound {
   /** What was made ready, as "motor kick" and "sound kick.wav". */
   val prepared = mutableListOf<String>()
   val released = mutableListOf<String>()
-  val waveforms = mutableListOf<AndroidWaveform>()
+
+  /** The shape of each [prepare], and whether it was allowed an envelope. */
+  val shapes = mutableListOf<Shape>()
+  val allowed = mutableListOf<Boolean>()
   val trims = mutableListOf<Double?>()
 
   /** The system's callback of every play of a sound, in order. */
@@ -35,8 +38,8 @@ class Rig : Motor, Sound {
   override var isAvailable = true
   override var hasFrequency = false
 
-  /** The envelope of each [prepare], `null` for a clip that has none or is played without. */
-  val envelopes = mutableListOf<AndroidPwle?>()
+  /** Clips that have no envelope this motor takes, by the name of their motor. */
+  val waveformOnly = mutableSetOf<String>()
   override var isVolumeZero = false
   override var onVolumeChange: (() -> Unit)? = null
   override var onInterrupted: (() -> Unit)? = null
@@ -58,29 +61,25 @@ class Rig : Motor, Sound {
 
   val player by lazy { Player(this, this) { ms, then -> timers.add(now + ms to then) } }
 
-  override fun prepare(
-      waveform: AndroidWaveform,
-      envelope: AndroidPwle?,
-      lengthMs: Int,
-  ): MotorVoice? {
+  override fun prepare(shape: Shape, envelopeAllowed: Boolean): MotorVoice? {
     if (!isAvailable) return null
-    envelopes.add(envelope)
-    // This motor takes every envelope it is given, where it has them.
-    val takes = hasFrequency && envelope != null
-    val name = String(CharArray(waveform.amplitudes.size) { waveform.amplitudes[it].toChar() })
+    shapes.add(shape)
+    allowed.add(envelopeAllowed)
+    val name = motorName(shape)
+    val takes = hasFrequency && envelopeAllowed && name !in waveformOnly
+    val heard = if (envelopeAllowed) name else "$name as waveform"
     prepared.add("motor $name")
-    waveforms.add(waveform)
     return object : MotorVoice {
-      override val leavesEmphasisOut = takes
+      override val isEnvelope = takes
 
       override fun play(repeats: Boolean, firstMs: Int?) {
         // As the phone's motor does it: an envelope is never cut.
         val cut = if (firstMs != null && !takes) " first $firstMs" else ""
-        calls.add("motor play $name${if (repeats) " repeating" else ""}$cut")
+        calls.add("motor play $heard${if (repeats) " repeating" else ""}$cut")
       }
 
       override fun stop() {
-        calls.add("motor stop $name")
+        calls.add("motor stop $heard")
       }
     }
   }
@@ -138,29 +137,30 @@ class Rig : Motor, Sound {
   fun take(): List<String> = calls.toList().also { calls.clear() }
 }
 
-/** A clip whose recorded motor calls carry [name]: its characters are the amplitudes. */
+/** A clip whose recorded motor calls carry [name], which its shape holds without being felt. */
 fun clip(
     name: String,
     ms: Int,
     sound: String? = "$name.wav",
     trimAt: Double? = null,
     motor: String = name,
-): RenderedClip {
-  val waveform =
-      AndroidWaveform(IntArray(motor.length) { motor[it].code }, LongArray(motor.length) { 1L })
-  return RenderedClip(
-      id = name,
-      name = name,
-      shape = Shape(ms, emptyList(), emptyList(), emptyList()),
-      waveform = waveform,
-      withoutEmphasis = waveform,
-      sound = sound?.let { SoundSource(it, inAssets = false) },
-      trimAt = trimAt,
-  )
-}
+) =
+    PlayableClip(
+        id = name,
+        name = name,
+        shape = Shape(ms, namedPoints(motor), emptyList(), emptyList()),
+        sound = sound?.let { SoundSource(it, inAssets = false) },
+        trimAt = trimAt,
+    )
+
+private fun namedPoints(name: String) =
+    name.mapIndexed { i, letter -> Point(i * 256.0 + letter.code, 0.0) }
+
+private fun motorName(shape: Shape) =
+    shape.amplitude.map { (it.ms.toInt() % 256).toChar() }.joinToString("")
 
 /** The Play screen as far as playing goes: [PlayLogic] in front of the [Player]. */
-class Screen(private var mode: Mode, private val clip: RenderedClip, soundMs: Int? = null) {
+class Screen(private var mode: Mode, private val clip: PlayableClip, soundMs: Int? = null) {
   val rig = Rig()
   private var logic = PlayLogic(mode, clip.shape.lengthMs)
   var ended = 0
@@ -196,10 +196,15 @@ class Screen(private var mode: Mode, private val clip: RenderedClip, soundMs: In
 val START = listOf("motor play kick", "sound play kick.wav")
 val STOP = listOf("motor stop kick", "sound stop kick.wav")
 
-/** An envelope of these points: amplitude, frequency and the milliseconds from the one before. */
-fun pwle(vararg points: Triple<Float, Float, Long>) =
-    AndroidPwle(
-        points.map { it.first }.toFloatArray(),
-        points.map { it.second }.toFloatArray(),
-        points.map { it.third }.toLongArray(),
-    )
+/**
+ * An envelope as the SDK renders it: silent at 0 ms with the frequency [start], then these points:
+ * amplitude, frequency and the milliseconds from the one before.
+ */
+fun pwle(vararg points: Triple<Float, Float, Long>, start: Float = points[0].second) =
+    (listOf(Triple(0f, start, 0L)) + points).let { all ->
+      AndroidPwle(
+          all.map { it.first }.toFloatArray(),
+          all.map { it.second }.toFloatArray(),
+          all.map { it.third }.toLongArray(),
+      )
+    }

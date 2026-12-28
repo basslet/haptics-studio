@@ -44,6 +44,8 @@ data class Licence(val name: String, val file: String, val libraries: List<Strin
         listOf(
             Licence("Haptics Studio", "LICENSE"),
             Licence("Demo and lesson clips", "clips/LICENSE.txt"),
+            // Built from the submodule, so no dependency of the app names it.
+            Licence("Haptics SDK", "licences/haptics-sdk.txt"),
             Licence("Inter", "OFL.txt"),
             library("AndroidX and Jetpack Compose", "androidx", "androidx."),
             library("Kotlin", "kotlin", "org.jetbrains.kotlin:"),

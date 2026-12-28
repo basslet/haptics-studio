@@ -8,7 +8,7 @@
 // Simpler: the four settings, the vibration methods and the three phones, by
 // hand on small inputs; the cases over sample clips come from the reference.
 
-const {shape, simplerShape, simplerWaveform} = require('./units');
+const {shape, simplerShape} = require('./units');
 
 const settings = (changes = {}) => ({
   method: null, fixedStrength: false, fixedFrequency: false, emphasis: true, range: [0, 100], ...changes,
@@ -66,22 +66,12 @@ const shapeRules = [
     out(steady, [[0, 0.3], [1000, 0.2]])),
   onShape('no frequency envelope in a range that leaves out 0', out(steady), settings({range: [25, 75]}),
     out(steady, [[0, 0.25], [1000, 0.25]])),
-  onShape('an envelope plays no emphasis', rich, settings({method: 'envelope', range: [25, 75]}),
-    out(steady, squeezed)),
+  onShape('an envelope keeps its emphasis', rich, settings({method: 'envelope', range: [25, 75]}),
+    out(steady, squeezed, squeezedTaps)),
   onShape('a waveform has no frequency', rich, settings({method: 'waveform', range: [25, 75]}),
     out(steady, middle, middled)),
   onShape('on/off has neither frequency nor strength', rich, settings({method: 'onoff'}),
     out([[0, 1], [1000, 1]], middle, [[100, 1, 0.5], [900, 1, 0.5]])),
-];
-
-const wave = (amplitudes) => ({amplitudes, timings: [10, 10, 10, 10, 10]});
-const onWave = (name, set, output) => ({
-  case: name, kind: 'waveform', settings: set, input: wave([0, 5, 6, 128, 255]), output: wave(output),
-});
-
-const waveRules = [
-  onWave('waveform: nothing set changes nothing', settings({method: 'waveform'}), [0, 5, 6, 128, 255]),
-  onWave('waveform: on/off is full or nothing at 2 %', settings({method: 'onoff'}), [0, 0, 255, 255, 255]),
 ];
 
 // The handles of the range stay 10 % apart and do not cross.
@@ -98,15 +88,11 @@ function sampled(read) {
     const input = shape(read(id).haptic);
     return onShape(name, input, set, simplerShape(input, set));
   };
-  const rain = read('rain');
-  const old = preset('old', 'waveform');
   return [
     ofShape('Kick like a mid-range phone', 'kick', 'mid-range', 'ahap'),
     ofShape('Kick like a mid-range phone with envelopes', 'kick', 'mid-range', 'waveform'),
     ofShape('Rain like a budget phone', 'rain', 'budget', 'waveform'),
     ofShape('Rain like an old phone', 'rain', 'old', 'ahap'),
-    {case: 'Rain, rendered without emphasis, like an old phone', kind: 'waveform', settings: old,
-      input: rain.withoutEmphasis.waveform, output: simplerWaveform(rain.withoutEmphasis.waveform, old)},
   ];
 }
 
@@ -115,7 +101,6 @@ module.exports = (read) => [
     case: `${phone} starts so where ${column} plays`, kind: 'preset', phone, column, settings: set,
   })),
   ...shapeRules,
-  ...waveRules,
   ...rangeRules,
   ...sampled(read),
 ];

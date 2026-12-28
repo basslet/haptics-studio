@@ -7,8 +7,6 @@
 
 package io.github.basslet.hapticsstudio.desktop
 
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import io.github.basslet.hapticsstudio.model.Clip
 import io.github.basslet.hapticsstudio.model.ClipGroup
 import io.github.basslet.hapticsstudio.model.Project
@@ -50,13 +48,6 @@ sealed interface Message {
 
   data class ClipUpdate(val id: String, val data: ClipData?) : Message
 
-  /** No waveform when the desktop could not render the clip or it has no haptics. */
-  data class Rendering(val id: String, val waveform: AndroidWaveform?, val plain: Boolean) :
-      Message
-
-  /** No envelope for a clip without haptics. */
-  data class Envelope(val id: String, val envelope: AndroidPwle?) : Message
-
   data class SoundReply(val id: String, val bytes: ByteArray?) : Message
 
   data class CurrentClip(val id: String) : Message
@@ -66,8 +57,6 @@ sealed interface Message {
   data object TestPattern : Message
 
   companion object {
-    private const val MAX_MS = 3_600_000L
-
     /** `null` for what is damaged or means nothing here: it counts as never having come. */
     fun read(event: String, payload: Any?): Message? {
       val fields = payload as? JSONObject ?: JSONObject()
@@ -94,14 +83,6 @@ sealed interface Message {
               else -> ClipUpdate(id, data)
             }
           }
-          "get_android" -> {
-            val plain = fields.opt("emphasis") == false
-            if (fields.opt("data") == JSONObject.NULL) Rendering(id, null, plain)
-            else waveform(fields.opt("data"))?.let { Rendering(id, it, plain) }
-          }
-          "get_android_pwle" ->
-              if (fields.opt("data") == JSONObject.NULL) Envelope(id, null)
-              else envelope(fields.opt("data"))?.let { Envelope(id, it) }
           "get_audio_binary" -> {
             val bytes = fields.opt("audio") as? ByteArray
             if (bytes == null && fields.opt("audio") != JSONObject.NULL) null
@@ -138,48 +119,6 @@ sealed interface Message {
           soundVersion = text(audio?.opt("version")),
       )
     }
-
-    /** Whole amplitudes from 0 to 255 and whole timings that add up to no more than an hour. */
-    private fun waveform(value: Any?): AndroidWaveform? {
-      val data = value as? JSONObject ?: return null
-      val amplitudes = data.opt("amplitudes") as? JSONArray ?: return null
-      val timings = data.opt("timings") as? JSONArray ?: return null
-      val count = amplitudes.length()
-      if (count == 0 || count != timings.length() || count > Limits.STEPS) return null
-      val strengths = IntArray(count)
-      val times = LongArray(count)
-      var sum = 0L
-      for (i in 0 until count) {
-        strengths[i] = whole(amplitudes.opt(i), 255)?.toInt() ?: return null
-        times[i] = whole(timings.opt(i), MAX_MS) ?: return null
-        sum += times[i]
-      }
-      return if (sum > MAX_MS) null else AndroidWaveform(strengths, times)
-    }
-
-    /** Strengths and frequencies from 0 to 1 and whole durations of no more than an hour. */
-    private fun envelope(value: Any?): AndroidPwle? {
-      val points = (value as? JSONObject)?.opt("control_points") as? JSONArray ?: return null
-      val count = points.length()
-      if (count == 0 || count > Limits.STEPS) return null
-      val strengths = FloatArray(count)
-      val tones = FloatArray(count)
-      val times = LongArray(count)
-      var sum = 0L
-      for (i in 0 until count) {
-        val point = points.opt(i) as? JSONObject ?: return null
-        strengths[i] = unit(point.opt("amplitude")) ?: return null
-        tones[i] = unit(point.opt("frequency")) ?: return null
-        times[i] = whole(point.opt("duration_ms"), MAX_MS) ?: return null
-        sum += times[i]
-      }
-      return if (sum > MAX_MS) null else AndroidPwle(strengths, tones, times)
-    }
-
-    private fun unit(value: Any?): Float? = number(value)?.takeIf { it in 0.0..1.0 }?.toFloat()
-
-    private fun whole(value: Any?, max: Long): Long? =
-        number(value)?.takeIf { it >= 0 && it <= max && it % 1.0 == 0.0 }?.toLong()
 
     private fun objects(value: Any?): Sequence<JSONObject> {
       val array = value as? JSONArray ?: return emptySequence()

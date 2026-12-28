@@ -7,12 +7,17 @@
 
 package io.github.basslet.hapticsstudio
 
+import io.github.basslet.hapticssdk.HapticsSdk
 import io.github.basslet.hapticsstudio.model.AndroidPwle
+import io.github.basslet.hapticsstudio.playback.ClipLibrary
 import io.github.basslet.hapticsstudio.playback.EnvelopeLimits
 import io.github.basslet.hapticsstudio.playback.FittedEnvelope
 import io.github.basslet.hapticsstudio.playback.fitEnvelope
+import io.github.basslet.hapticsstudio.units.Shape
+import io.github.basslet.hapticsstudio.units.toHaptic
 import java.io.File
 import kotlin.math.abs
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,25 +58,93 @@ class SharedClipsTest {
 
   private val limits = EnvelopeLimits(1000, 50f..150f)
 
-  /** Each clip that is played as an envelope, by name, with the clip's own envelope. */
+  private val library = ClipLibrary { File(folder, it).readText() }
+  private val shapes = (library.demos + library.lessons).associate { it.id to it.shape }
+
+  private fun rendered(shape: Shape, target: String) =
+      JSONObject(checkNotNull(HapticsSdk.render(shape.toHaptic().toString(), target)))
+
+  /** The desktop's envelope leaves emphasis out. */
+  private fun plainEnvelope(shape: Shape) = rendered(shape.copy(emphasis = emptyList()), "envelope")
+
+  /** Every shared clip against the desktop's rendering of it. */
+  @Test
+  fun everyClipIsRenderedAsOnTheDesktop() {
+    val expected = JSONArray(File(System.getProperty("expectedDir"), "Vibration.json").readText())
+    val cases = List(expected.length()) { expected.getJSONObject(it) }
+    assertEquals(shapes.keys, cases.map { it.getString("clip") }.toSet())
+    for (case in cases) {
+      val id = case.getString("clip")
+      val shape = shapes.getValue(id)
+      assertSame("$id waveform", case.getJSONObject("waveform"), rendered(shape, "waveform"))
+      assertSame("$id envelope", case.getJSONObject("envelope"), plainEnvelope(shape))
+    }
+  }
+
+  private fun assertSame(where: String, expected: Any, actual: Any) {
+    when (expected) {
+      is JSONObject -> {
+        val there = actual as JSONObject
+        assertEquals(where, expected.keys().asSequence().toSet(), there.keys().asSequence().toSet())
+        for (key in expected.keys()) assertSame("$where $key", expected.get(key), there.get(key))
+      }
+      is JSONArray -> {
+        val there = actual as JSONArray
+        assertEquals(where, expected.length(), there.length())
+        for (i in 0 until expected.length()) assertSame("$where $i", expected.get(i), there.get(i))
+      }
+      // The expected values are rounded to a millionth.
+      else ->
+          assertEquals(where, (expected as Number).toDouble(), (actual as Number).toDouble(), 2e-6)
+    }
+  }
+
+  /**
+   * A hit is 0.75 to full strength and starts at its emphasis, or a hit earlier at the end, close to
+   * the highest frequency. Each emphasis needs a hit of its own.
+   */
+  @Test
+  fun everyEmphasisIsInItsEnvelope() {
+    var felt = 0
+    for ((id, shape) in shapes) {
+      val envelope = AndroidPwle.fromJson(rendered(shape, "envelope"))
+      val at = times(envelope.durationsMs.toList())
+      var from = 0
+      for (tap in shape.emphasis.filter { it.amplitude > 0 }) {
+        val least = 0.75 + 0.25 * tap.amplitude - 0.001
+        val hit =
+            (from..at.lastIndex).firstOrNull {
+              at[it] - tap.ms in -32.0..1.0 &&
+                  envelope.amplitudes[it] >= least &&
+                  envelope.frequencies[it] > 0.98
+            }
+        assertTrue("$id has no hit at ${tap.ms} ms", hit != null)
+        from = hit!! + 1
+        felt++
+      }
+    }
+    assertTrue(felt > 0)
+  }
+
+  /** Each clip that is played as an envelope, by name, with its envelope without emphasis. */
   private fun envelopes(): Map<String, Pair<AndroidPwle, FittedEnvelope>> =
-      index()
-          .mapNotNull { entry ->
-            val name = entry.getString("file").removeSuffix(".json")
-            val clip = JSONObject(File(folder, "$name.json").readText())
-            val envelope = AndroidPwle.fromJson(clip.getJSONObject("envelope"))
-            fitEnvelope(envelope, clip.getLong("lengthMs"), limits)?.let { name to (envelope to it) }
+      shapes.entries
+          .mapNotNull { (name, shape) ->
+            val envelope = AndroidPwle.fromJson(plainEnvelope(shape))
+            fitEnvelope(envelope, shape.lengthMs.toLong(), limits)?.let {
+              name to (envelope to it)
+            }
           }
           .toMap()
 
   private fun times(durations: List<Long>) = durations.runningReduce(Long::plus)
 
-  private val names = index().map { it.getString("file").removeSuffix(".json") }.toSet()
-
-  /** Three clicks is emphasis alone, so its envelope is never felt. */
   @Test
-  fun everyClipThatIsEverFeltPlaysAsAnEnvelope() {
-    assertEquals(names - "three_clicks", envelopes().keys)
+  fun everyClipIsPlayedAsAnEnvelopeWithItsEmphasis() {
+    for ((id, shape) in shapes) {
+      val envelope = AndroidPwle.fromJson(rendered(shape, "envelope"))
+      assertTrue(id, fitEnvelope(envelope, shape.lengthMs.toLong(), limits) != null)
+    }
   }
 
   @Test

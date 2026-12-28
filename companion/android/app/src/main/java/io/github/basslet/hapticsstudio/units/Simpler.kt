@@ -7,10 +7,7 @@
 
 package io.github.basslet.hapticsstudio.units
 
-import io.github.basslet.hapticsstudio.model.AndroidPwle
-import io.github.basslet.hapticsstudio.model.AndroidWaveform
 import kotlin.math.abs
-import kotlin.math.roundToLong
 
 /** How a phone is given a vibration. */
 enum class Method { ENVELOPE, WAVEFORM, ONOFF }
@@ -37,7 +34,6 @@ internal class Limits(settings: Settings) {
   val fixedStrength = settings.fixedStrength || settings.method == Method.ONOFF
   val fixedFrequency =
       settings.fixedFrequency || settings.method == Method.WAVEFORM || settings.method == Method.ONOFF
-  val emphasis = settings.emphasis && settings.method != Method.ENVELOPE
   private val low = settings.range.first / 100.0
   private val high = settings.range.last / 100.0
 
@@ -61,7 +57,9 @@ internal fun fullOrNothing(points: List<Point>): List<Point> {
     add(ms, step(value))
     val next = points.getOrNull(i + 1) ?: return@forEachIndexed
     if (step(value) == step(next.value)) return@forEachIndexed
-    val crossing = ms + (at - value) / (next.value - value) * (next.ms - ms)
+    var crossing = ms + (at - value) / (next.value - value) * (next.ms - ms)
+    // A point keeps its own time to the last digit, because its emphasis is found by it.
+    if (abs(next.ms - crossing) < 1e-9) crossing = next.ms
     add(crossing, step(value))
     add(crossing, step(next.value))
   }
@@ -105,60 +103,12 @@ object Simpler {
         }
     val emphasis =
         input.emphasis
-            .filter { limits.emphasis }
+            .filter { settings.emphasis }
             .filter { !limits.fixedStrength || it.amplitude >= Constants.fullStrengthFrom }
             .map {
               val strength = if (limits.fixedStrength) 1.0 else it.amplitude
               Emphasis(it.ms, strength, limits.tune(it.frequency))
             }
     return Shape(input.lengthMs, amplitude, frequency, emphasis)
-  }
-
-  /** Strength and frequency, as for a shape; an envelope has no emphasis to take out. */
-  fun envelope(input: AndroidPwle, settings: Settings): AndroidPwle {
-    val limits = Limits(settings)
-    var at = 0.0
-    val times = input.durationsMs.map { duration -> (at + duration).also { at = it } }
-    fun points(values: FloatArray) = times.mapIndexed { i, ms -> Point(ms, values[i].toDouble()) }
-    var amplitude = points(input.amplitudes)
-    if (limits.fixedStrength) amplitude = fullOrNothing(amplitude)
-    return joined(amplitude, limits.tuned(points(input.frequencies)))
-  }
-
-  /** One envelope with a control point wherever one of the two curves has one. */
-  private fun joined(amplitude: List<Point>, frequency: List<Point>): AndroidPwle {
-    val strengths = amplitude.groupBy({ it.ms }, { it.value })
-    val tones = frequency.groupBy({ it.ms }, { it.value })
-    val joined =
-        (strengths.keys + tones.keys).sorted().flatMap { ms ->
-          val strength = strengths[ms] ?: listOf(amplitude.between(ms))
-          val tone = tones[ms] ?: listOf(frequency.between(ms))
-          // At a step one curve has two values and the other one.
-          List(maxOf(strength.size, tone.size)) {
-            Triple(ms, strength.getOrElse(it) { strength.last() }, tone.getOrElse(it) { tone.last() })
-          }
-        }
-    var before = 0L
-    return AndroidPwle(
-        FloatArray(joined.size) { joined[it].second.toFloat() },
-        FloatArray(joined.size) { joined[it].third.toFloat() },
-        LongArray(joined.size) {
-          val ms = joined[it].first.roundToLong()
-          (ms - before).also { before = ms }
-        })
-  }
-
-  /** [valueAt] a time without a point, found by halving: a long clip has very many points. */
-  private fun List<Point>.between(ms: Double): Double {
-    val after = -binarySearch { it.ms.compareTo(ms) } - 1
-    return subList(maxOf(after - 1, 0), minOf(after + 1, size)).valueAt(ms)
-  }
-
-  /** Only strength applies to a waveform; give it the rendering without emphasis. */
-  fun waveform(input: AndroidWaveform, settings: Settings): AndroidWaveform {
-    if (!Limits(settings).fixedStrength) return input
-    val amplitudes =
-        input.amplitudes.map { if (it / 255.0 >= Constants.fullStrengthFrom) 255 else 0 }
-    return AndroidWaveform(amplitudes.toIntArray(), input.timings)
   }
 }

@@ -28,12 +28,48 @@ val copyFont = tasks.register<Sync>("copyFont") {
   }
   into(fontResources)
 }
-tasks.named("preBuild") { dependsOn(copyAssets, copyFont) }
+// The Haptics SDK renders the clips. `build_sdk.sh` builds it from the submodule, for the phones and,
+// for the unit tests, for this computer.
+val sdk = rootDir.resolve("../../third-party/haptics-sdk")
+// The processors the app is built for; the SDK's `build_android.sh` names those it knows.
+val abis = listOf("arm64-v8a")
+val ndk = "30.0.16248370"
+val jniLibs = layout.buildDirectory.dir("generated/hapticsSdk/jniLibs")
+val computerLib = layout.buildDirectory.dir("generated/hapticsSdk/computer")
+
+fun buildSdk(name: String, out: Provider<Directory>, forAbis: List<String>) =
+    tasks.register<Exec>(name) {
+      inputs.files(
+          fileTree(sdk) {
+            include("Cargo.toml", "Cargo.lock", "core/**", "interfaces/mobile/**")
+            exclude("**/target/**")
+          },
+          rootDir.resolve("build_sdk.sh"))
+      inputs.property("abis", forAbis)
+      inputs.property("ndk", ndk)
+      outputs.dir(out)
+      environment("CARGO_TARGET_DIR", layout.buildDirectory.dir("haptics-sdk").get().asFile)
+      commandLine(listOf("bash", rootDir.resolve("build_sdk.sh"), out.get().asFile) + forAbis)
+    }
+
+val buildSdkForPhones =
+    buildSdk("buildSdkForPhones", jniLibs, abis).also {
+      it.configure {
+        doFirst {
+          environment("ANDROID_NDK_HOME", androidComponents.sdkComponents.ndkDirectory.get().asFile)
+        }
+      }
+    }
+val buildSdkForTests = buildSdk("buildSdkForTests", computerLib, emptyList())
+tasks.named("preBuild") { dependsOn(copyAssets, copyFont, buildSdkForPhones) }
 
 android {
   namespace = "io.github.basslet.hapticsstudio"
   compileSdk = 36
+  ndkVersion = ndk
 
+  sourceSets["main"].jniLibs.srcDir(jniLibs)
+  sourceSets["main"].java.srcDir(sdk.resolve("interfaces/mobile/kotlin"))
   sourceSets["main"].assets.srcDir(sharedAssets)
   sourceSets["main"].res.srcDir(fontResources)
   sourceSets["test"].resources.srcDir(rootDir.resolve("../shared/expected"))
@@ -46,6 +82,7 @@ android {
     versionCode = project.findProperty("versionCode")?.toString()?.toInt() ?: 1
     versionName = "1.0.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    ndk { abiFilters += abis }
   }
 
   buildTypes {
@@ -75,12 +112,17 @@ android {
     warningsAsErrors = true
     // These turn red by themselves when someone else publishes a version.
     disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
+    // It asks for x86_64; `abis` names what the app is built for.
+    disable += "ChromeOsAbiSupport"
   }
 
   testOptions {
     // What the tests read as assets is what goes into the APK.
     unitTests.all {
       it.inputs.files(copyAssets)
+      // The tests render with the real library.
+      it.inputs.files(buildSdkForTests)
+      it.systemProperty("java.library.path", computerLib.get().asFile.path)
       it.inputs.dir("src/main/assets")
       // The tests of the words read them from the file.
       it.inputs.file("src/main/res/values/strings.xml")

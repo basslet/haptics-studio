@@ -16,7 +16,7 @@ struct SimplerCasesTests {
       JSONSerialization.jsonObject(with: Expected.data("Simpler")) as? [Expected.Object])
     #expect(
       Set(cases.compactMap { $0["kind"] as? String }) == [
-        "preset", "range", "shape", "waveform",
+        "preset", "range", "shape",
       ])
     // The keys differ with the kind, so each case is run as a file of its own.
     for object in cases {
@@ -56,17 +56,9 @@ struct SimplerCasesTests {
   }
 
   private func simplified(_ kind: String, _ object: Expected.Object) throws -> Any {
+    guard kind == "shape" else { throw Expected.Malformed(what: "unknown kind \(kind)") }
     let settings = try Expected.decode(
       try Expected.value(object, "settings", as: Expected.Object.self), as: Settings.self)
-    let input: Expected.Object = try Expected.value(object, "input")
-    switch kind {
-    case "shape":
-      return json(Simpler.apply(settings, to: try readShape(object, "input")))
-    case "waveform":
-      return try Expected.encode(
-        Simpler.apply(settings, to: try Expected.decode(input, as: Waveform.self)))
-    default:
-      throw Expected.Malformed(what: "unknown kind \(kind)")
-    }
+    return json(Simpler.apply(settings, to: try readShape(object, "input")))
   }
 }
