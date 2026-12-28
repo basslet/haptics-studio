@@ -145,11 +145,19 @@ export const clipsReducers = {
   /**
    * Set a clip as current, displaying it in the editor panel
    * @param action.id the clip id
+   * @param action.fromPhone picked on a phone, so the server knows it already
    */
-  setCurrentClip(state: ProjectState, action: PayloadAction<{id: string}>) {
+  setCurrentClip(
+    state: ProjectState,
+    action: PayloadAction<{id: string; fromPhone?: boolean}>,
+  ) {
     if (!(action.payload.id in state.clips)) return;
+    // Without a change of clip there is no report to skip
+    const isNewFromPhone =
+      action.payload.fromPhone && action.payload.id !== state.currentClipId;
     return {
       ...state,
+      ...(isNewFromPhone && {clipFromPhone: action.payload.id}),
       currentClipId: action.payload.id,
       selection: {
         clips: [action.payload.id],
@@ -163,7 +171,9 @@ export const clipsReducers = {
    * Switch to the given clip
    * @param action.clipId the clip id
    */
-  switchClip(_state: ProjectState, _action: PayloadAction<{clipId: string}>) {},
+  switchClip(state: ProjectState, _action: PayloadAction<{clipId: string}>) {
+    delete state.clipFromPhone;
+  },
 
   /**
    * Set the clip that is undergoing analysis

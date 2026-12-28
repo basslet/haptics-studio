@@ -1,0 +1,17 @@
+[
+{"unit":"Length","case":"empty","lengthMs":0,"elapsedMs":null,"text":"no haptics yet","listText":"Empty"},
+{"unit":"Length","case":"50 ms","lengthMs":50,"elapsedMs":null,"text":"50 ms","listText":"50 ms"},
+{"unit":"Length","case":"785 ms","lengthMs":785,"elapsedMs":null,"text":"785 ms","listText":"785 ms"},
+{"unit":"Length","case":"999 ms","lengthMs":999,"elapsedMs":null,"text":"999 ms","listText":"999 ms"},
+{"unit":"Length","case":"1 s","lengthMs":1000,"elapsedMs":null,"text":"1.0 s","listText":"1.0 s"},
+{"unit":"Length","case":"2510 ms","lengthMs":2510,"elapsedMs":null,"text":"2.5 s","listText":"2.5 s"},
+{"unit":"Length","case":"half a tenth rounds up","lengthMs":1950,"elapsedMs":null,"text":"2.0 s","listText":"2.0 s"},
+{"unit":"Length","case":"30 s","lengthMs":30000,"elapsedMs":null,"text":"30.0 s","listText":"30.0 s"},
+{"unit":"Length","case":"10 minutes","lengthMs":600000,"elapsedMs":null,"text":"600.0 s","listText":"600.0 s"},
+{"unit":"Length","case":"playing","lengthMs":30000,"elapsedMs":12400,"text":"12.4 of 30.0 s","listText":"30.0 s"},
+{"unit":"Length","case":"playing, rounded down","lengthMs":30000,"elapsedMs":12449,"text":"12.4 of 30.0 s","listText":"30.0 s"},
+{"unit":"Length","case":"playing, rounded up","lengthMs":30000,"elapsedMs":12450,"text":"12.5 of 30.0 s","listText":"30.0 s"},
+{"unit":"Length","case":"playing, at the start","lengthMs":30000,"elapsedMs":0,"text":"0.0 of 30.0 s","listText":"30.0 s"},
+{"unit":"Length","case":"playing under 1 s","lengthMs":785,"elapsedMs":300,"text":"785 ms","listText":"785 ms"},
+{"unit":"Length","case":"the sound plays on after the haptics","lengthMs":1000,"elapsedMs":1800,"text":"1.0 of 1.0 s","listText":"1.0 s"}
+]

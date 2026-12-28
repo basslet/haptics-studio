@@ -30,9 +30,9 @@ _First start on macOS and Windows, including the prompt to allow network access.
 _A companion app plays your clips on a phone or headset while you edit them on the desktop._
 
 <details>
-<summary><b>iOS and Android</b></summary>
+<summary><b>iPhone and Android</b></summary>
 
-_Build the app from the [iOS](../../companion/ios) or [Android](../../companion/android) sample code, join the same network as the desktop, and pair._
+_Build the [iPhone](../../companion/ios) or [Android](../../companion/android) app, join the same network as the desktop, and pair._
 
 </details>
 

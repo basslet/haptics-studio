@@ -12,22 +12,23 @@
 ```
 ├── companion/               # Companion apps for device auditioning
 │   ├── quest/               # Unity VR companion (Meta Quest)
-│   ├── ios/                 # iOS mobile example
-│   └── android/             # Android mobile example
+│   ├── ios/                 # iPhone app
+│   ├── android/             # Android app
+│   └── shared/              # Clips and expected results of both mobile apps
 
 ```
 
 ## Companion Apps (Auditioning)
 
-Haptics Studio includes companion apps that let you preview ("audition") haptic clips on real hardware in real time. The desktop app acts as a server; companion apps on VR headsets or mobile devices connect as clients, receive haptic data, and play it on the device's native haptic engine.
+Haptics Studio includes companion apps that let you preview ("audition") haptic clips on real hardware in real time. The desktop app acts as a server; companion apps on VR headsets or phones connect as clients, receive haptic data, and play it on the device's native haptic engine. The two mobile apps also work without the desktop: they carry demo clips and lessons, and show what the phone's haptics can do.
 
 This repository ships three companion apps:
 
-| App                        | Platform   | Technology  | Purpose                                         |
-| :------------------------: | :--------: | :---------: | :---------------------------------------------: |
-| VR Companion App           | Meta Quest | Unity (C\#) | Full-featured auditioning on Quest controllers  |
-| iOS Mobile Example App     | iOS        | Swift       | Reference implementation for mobile auditioning |
-| Android Mobile Example App | Android    | Kotlin      | Reference implementation for mobile auditioning |
+| App                      | Platform   | Technology               | Purpose                                                  |
+| :----------------------: | :--------: | :----------------------: | :------------------------------------------------------: |
+| VR Companion App         | Meta Quest | Unity (C\#)              | Full-featured auditioning on Quest controllers           |
+| [iPhone app](ios)        | iOS        | Swift, SwiftUI           | Auditioning on a phone; demos and lessons without a desktop |
+| [Android app](android)   | Android    | Kotlin, Jetpack Compose  | Auditioning on a phone; demos and lessons without a desktop |
 
 ### How Desktop and Companion Apps Relate
 
@@ -54,7 +55,7 @@ This repository ships three companion apps:
 
 ```
 
-The desktop app is the source of truth — it holds the project, runs audio analysis, and generates all haptic formats. Companion apps are thin clients that request data, receive it over the wire, and play it using the platform's native haptic APIs.
+The desktop app is the source of truth for a project — it holds the clips, runs audio analysis, and generates all haptic formats. A connected companion app requests data, receives it over the wire, and plays it using the platform's native haptic APIs.
 
 ### Communication Protocol
 
@@ -62,7 +63,7 @@ The desktop and companion apps communicate over a three-layer protocol:
 
 #### 1\. Discovery (UDP Broadcast)
 
-The desktop app continuously broadcasts its presence on the local network:
+The desktop app broadcasts its presence on the local network every second while it runs, also while devices are connected:
 
 ```
 Desktop ──── UDP broadcast ────► port 9998
@@ -70,7 +71,7 @@ Desktop ──── UDP broadcast ────► port 9998
 
 ```
 
-Companion apps listen on port 9998, parse the broadcast to learn the desktop's IP address and WebSocket port, and present it in a connection list.
+Companion apps listen on port 9998, parse the broadcast to learn the desktop's IP address and WebSocket port, and present it in a connection list. An iPhone receives broadcasts only with an entitlement from Apple, which the project does not have, so there the address is typed. The desktop's Devices panel shows it.
 
 #### 2\. Connection (Socket.IO)
 
@@ -78,11 +79,11 @@ Once a host is selected, the companion app opens a Socket.IO connection:
 
 ```
 Companion ──── Socket.IO connect ────► desktop:9999
-               query: { deviceId, name, model, version }
+               query: { deviceId, name, model, version, protocol }
 
 ```
 
-The connection uses Socket.IO (Engine.IO v4) over HTTP with a 5-second ping interval.
+The connection uses Socket.IO (Engine.IO v4) over HTTP, at the path `/ws`, with a 5-second ping interval.
 
 USB alternative: For Android devices (e.g. Meta Quest) connected via USB, the ADB Device Manager on the desktop sets up port forwarding (`adb reverse`), allowing the companion app to connect to `localhost:9999` without network discovery.
 
@@ -109,31 +110,47 @@ Desktop                              Companion
 
 ```
 
+A code pairs one device. If another one is waiting, the desktop shows a new code at once.
+
+A wrong code is answered with `{ status: "error" }`, and the device can try again.
+
 Previously paired devices skip this step and receive an `"auth_granted"` event immediately on connection.
 
 ### Data Over the Wire
 
-Once connected and authenticated, the desktop pushes project and clip data to the companion app. All data is transmitted as JSON over Socket.IO events:
+Once paired, a companion app asks for what it needs, the project first. From then on the desktop also sends changes by itself. All data is transmitted as JSON over Socket.IO events. A reply is an event with the name of the request, unless the table says otherwise:
 
 | Event               | Direction        | Payload                                                                              | Purpose                           |
 | :-----------------: | :--------------: | :----------------------------------------------------------------------------------: | :-------------------------------: |
-| `current_project`   | desktop → device | Clip list (names, IDs, MIME types), groups, current selection                        | Sync project state                |
-| `clip_update`       | desktop → device | Full clip: HapticData JSON, waveform SVG, markers, settings                          | Push edits in real time           |
-| `get_clip`          | device ↔ desktop | Request by clip ID → full clip data response                                         | On-demand clip fetch              |
-| `get_audio`         | device ↔ desktop | Request by clip ID → audio as base64 data URI or binary buffer                       | Audio for synchronized playback   |
-| `get_ahap`          | device ↔ desktop | Request by clip ID → AHAP JSON (Apple Core Haptics format)                           | iOS haptic playback               |
-| `get_android`       | device ↔ desktop | Request by clip ID (+ optional gain, sampleRate) → amplitude\[\] + timing\[\] arrays | Android haptic playback           |
-| `get_android_pwle`  | device ↔ desktop | Request by clip ID (+ optional gain) → control points + transients                   | Android PWLE playback             |
+| `current_project`   | device ↔ desktop | Request without a payload → `{ id, name, clips, groups, currentClipId, lastUpdate, protocol, hostname }`; each clip has its `clipId`, `name`, `lastUpdate` and the `mime` type of its sound. Also sent when the project changes | Sync project state                |
+| `get_clip`          | device ↔ desktop | `{ clipId }` → `{ clipId, name, haptic, audio, settings, svg, markers, playhead, lastUpdate }`; `haptic` is HapticData as text, `audio.exists` says whether there is a sound | On-demand clip fetch              |
+| `get_current_clip`  | device ↔ desktop | Request without a payload → the same for the clip that is open on the desktop        | Fetch the open clip               |
+| `clip_update`       | desktop → device | The same for a clip that was edited                                                  | Push edits in real time           |
+| `get_audio`         | device ↔ desktop | `{ clipId, binary? }` → `{ clipId, audio }`, a base64 data URI. With `binary: true` the reply is the event `get_audio_binary`, and `audio` holds the bytes of the file. `null` without a sound | Audio for synchronized playback   |
+| `get_ahap`          | device ↔ desktop | `{ clipId, emphasis? }` → `{ clipId, ahap }`                                         | Haptics for older iOS sample apps |
+| `get_android`       | device ↔ desktop | `{ clipId, gain?, sampleRate?, emphasis? }` → `{ clipId, data: { amplitudes, timings } }` | Haptics for older Android sample apps |
+| `get_android_pwle`  | device ↔ desktop | `{ clipId, gain?, emphasis? }` → `{ clipId, data: { control_points, transients } }`  | Envelopes for older Android sample apps |
 | `current_clip`      | desktop → device | `{ currentClipId }`                                                                  | Notify clip selection change      |
 | `set_current_clip`  | device → desktop | `{ clipId }`                                                                         | Change selection from device      |
 | `project_close`     | desktop → device | (empty)                                                                              | Notify project was closed         |
-| `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device |
+| `metadata`          | device ↔ desktop | Request without a payload → `{ version }` of the desktop app                         | Tell versions apart               |
+| `play_test_pattern` | desktop → device | (empty)                                                                              | Trigger a test buzz on the device; the apps know it, but the desktop does not send it |
+
+A reply goes to the device that asked. A device that connects with `protocol=2` in its query gets what the older apps do not know:
+
+  * For a clip without haptics, or an ID the project does not have: the clip's ID and `null`, on `get_clip`, `get_current_clip`, `clip_update`, `get_ahap`, `get_android` and `get_android_pwle`.
+  * For a trimmed clip: its haptics up to the trim, and `trimAt` in seconds, so that the device can cut the sound. A trim is sent as a `clip_update`.
+  * With a clip that has a sound: `audio.version`, a text made of the file's size and time. The device asks for the sound again only when it differs, so an edit of the haptics does not send the sound again.
+  * For `get_ahap`, `get_android` and `get_android_pwle` with `emphasis: false`: a rendering without emphasis, so `transients` is empty; the reply repeats the flag.
+
+`current_project` carries `protocol: 2`, so an app can tell an older desktop.
 
 Key data formats on the wire:
 
   * HapticData — The canonical haptic format: JSON with amplitude and frequency envelope arrays (`{time, amplitude, emphasis?}` and `{time, frequency}` breakpoints). Passed through `sanitizedEnvelopes()` before transmission.
-  * AHAP — Apple Haptic and Audio Pattern format, generated server-side by `hapticDataToSplitAhap()`.
+  * AHAP — Two patterns in Apple's Haptic and Audio Pattern format, `continuous` and `transients`, each as JSON text; without emphasis there is no `transients`. Generated server-side by `hapticDataToSplitAhap()`.
   * Android arrays — Parallel `amplitudes[]` (0-255) and `timings[]` (ms) arrays, generated by `getAmplitudeAndTimingArrays()`.
+  * Android envelope — `control_points`, each with `amplitude` and `frequency` from 0 to 1 and `duration_ms` from the point before, generated by `getPwleControlPoints()`. An envelope has no emphasis; the emphasis points come beside it as `transients`, each with `amplitude` and `time_ms`.
   * Audio — Complete audio file as a base64 data URI (`data:mime;base64,...`) or raw binary buffer. Not streamed — transferred as a whole file on demand.
 
 ### VR Companion App (Unity)
@@ -160,13 +177,16 @@ companion/quest/
 | `HapticStudio`   | C\# data model classes that mirror the desktop's TypeScript models: Clip, AudioData, ClipGroup, Project               |
 | `ClipPlayer`     | Receives clip data from NetworkHandler, passes it to the Haptics SDK for playback on Quest controllers                |
 
-### Mobile Example App
+### Mobile Apps
 
-The mobile companion app is a reference implementation for iOS (`companion/ios/`) and Android (`companion/android/`). It demonstrates how to:
+The iPhone app (`companion/ios/`) and the Android app (`companion/android/`) follow one [design](../docs/design/mobile-app.md): the clip is drawn as a ring around the play button.
 
-  * Discover a Haptics Studio instance on the local network
-  * Connect and authenticate via Socket.IO
-  * Request and receive haptic clips
-  * Play haptics using the platform's native API (Core Haptics or Android's Vibrator API)
+| Tab | What it does |
+| :-: | :----------: |
+| Play | Plays the demos, or the clips of the project that is open on the paired computer, in four modes: One-shot, Hold, Loop and Scroll. A clip can also be played as a simpler phone would play it. |
+| Learn | Two lessons whose steps are played, and where to get the desktop app. |
+| Settings | What the phone reports about its haptics, the paired computer, the licences and the version. |
 
-This is intended as a starting point for developers building their own auditioning tools or integrating Haptics Studio preview into custom workflows.
+They share no code. What both have to do alike, such as the ring, the play modes and the simpler phones, is written down as clips and expected results in [`companion/shared/`](shared/README.md), which the tests of both apps read.
+
+Both are also sample code for your own auditioning tool. The connection to Haptics Studio is in a folder of its own, `Desktop/` in the iPhone app and `desktop/` in the Android app. The [test desktop](../main/README.md#test-desktop) plays the desktop's side without its window.

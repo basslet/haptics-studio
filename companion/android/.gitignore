@@ -10,3 +10,4 @@
 *.apk
 *.keystore
 app/build/
+.kotlin/

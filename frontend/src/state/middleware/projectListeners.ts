@@ -354,8 +354,11 @@ export function registerProjectListeners(
   listenerMiddleware.startListening({
     actionCreator: projectSlice.actions.switchClip,
     effect: async (action, listenerApi) => {
-      const {clips} = (listenerApi.getOriginalState() as RootState).project;
-      if (clips[action.payload.clipId]) {
+      const {clips, clipFromPhone} = (
+        listenerApi.getOriginalState() as RootState
+      ).project;
+      const {clipId} = action.payload;
+      if (clips[clipId] && clipId !== clipFromPhone) {
         await typedInvoke(IpcInvokeChannel.SetCurrentClip, {
           clipId: action.payload.clipId,
         });

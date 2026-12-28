@@ -58,7 +58,9 @@ const useMessageListener = (): void => {
       _event: Electron.IpcRendererEvent,
       response: any,
     ) => {
-      dispatch(actions.project.setCurrentClip({id: response.clipId}));
+      dispatch(
+        actions.project.setCurrentClip({id: response.clipId, fromPhone: true}),
+      );
     };
 
     const onSelectAll = () => {

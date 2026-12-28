@@ -1,0 +1,106 @@
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+// Simpler: the four settings, the vibration methods and the three phones, by
+// hand on small inputs; the cases over sample clips come from the reference.
+
+const {shape, simplerShape} = require('./units');
+
+const settings = (changes = {}) => ({
+  method: null, fixedStrength: false, fixedFrequency: false, emphasis: true, range: [0, 100], ...changes,
+});
+
+// "Starts as" in the design: the ahap column is what plays AHAP, the other what plays a waveform.
+const PRESETS = [
+  ['mid-range', 'ahap', settings({range: [25, 75]})],
+  ['budget', 'ahap', settings({fixedFrequency: true, emphasis: false})],
+  ['old', 'ahap', settings({fixedStrength: true, fixedFrequency: true, emphasis: false})],
+  ['mid-range', 'waveform', settings({method: 'envelope', range: [25, 75]})],
+  ['budget', 'waveform', settings({method: 'waveform', emphasis: false})],
+  ['old', 'waveform', settings({method: 'onoff', emphasis: false})],
+];
+const preset = (phone, column) => PRESETS.find((p) => p[0] === phone && p[1] === column)[2];
+
+const out = (amplitude, frequency = [], emphasis = []) => ({lengthMs: 1000, amplitude, frequency, emphasis});
+const steady = [[0, 0.5], [1000, 0.5]];
+const rich = out(steady, [[0, 0], [1000, 1]], [[100, 0.8, 0.9], [900, 0.6, 0.1]]);
+// 25 to 75 %: 0, 0.1, 0.9 and 1 become 0.25, 0.3, 0.7 and 0.75
+const squeezed = [[0, 0.25], [1000, 0.75]];
+const squeezedTaps = [[100, 0.8, 0.7], [900, 0.6, 0.3]];
+const middle = [[0, 0.5], [1000, 0.5]];
+const middled = [[100, 0.8, 0.5], [900, 0.6, 0.5]];
+
+const onShape = (name, input, set, output) => ({case: name, kind: 'shape', settings: set, input, output});
+
+const shapeRules = [
+  onShape('nothing set changes nothing', rich, settings(), rich),
+  onShape('full or nothing: a step where the line reaches 2 %', out([[0, 0], [1000, 0.1]]),
+    settings({fixedStrength: true}), out([[0, 0], [200, 0], [200, 1], [1000, 1]])),
+  onShape('full or nothing: a falling line', out([[0, 0.1], [1000, 0]]),
+    settings({fixedStrength: true}), out([[0, 1], [800, 1], [800, 0], [1000, 0]])),
+  onShape('full or nothing: a line that leaves 2 % downwards steps at once', out([[0, 0.02], [1000, 0]]),
+    settings({fixedStrength: true}), out([[0, 1], [0, 0], [1000, 0]])),
+  onShape('2 % is full', out([[0, 0.02], [1000, 0.02]]), settings({fixedStrength: true}), out([[0, 1], [1000, 1]])),
+  onShape('under 2 % is nothing', out([[0, 0.019], [1000, 0.019]]),
+    settings({fixedStrength: true}), out([[0, 0], [1000, 0]])),
+  onShape('full strength for emphasis too, and none under 2 %', out(steady, [], [[0, 0.5, 0.5], [500, 0.01, 0.5]]),
+    settings({fixedStrength: true}), out([[0, 1], [1000, 1]], [], [[0, 1, 0.5]])),
+  onShape('fixed frequency is the middle of the range', rich,
+    settings({fixedFrequency: true}), out(steady, middle, middled)),
+  onShape('fixed frequency in a narrow range', rich, settings({fixedFrequency: true, range: [20, 40]}),
+    out(steady, [[0, 0.3], [1000, 0.3]], [[100, 0.8, 0.3], [900, 0.6, 0.3]])),
+  onShape('emphasis off', rich, settings({emphasis: false}), out(steady, [[0, 0], [1000, 1]])),
+  onShape('an amplitude without fixed strength keeps every point',
+    out([[0, 0.5], [500, 0.5], [500, 0.5], [1000, 0.5]], middle), settings({range: [25, 75]}),
+    out([[0, 0.5], [500, 0.5], [500, 0.5], [1000, 0.5]], middle)),
+  onShape('a range squeezes: 0 and 100 % become its ends, for emphasis too', rich, settings({range: [25, 75]}),
+    out(steady, squeezed, squeezedTaps)),
+  onShape('a range keeps every point: 0, 50, 80 and 100 % become 25, 50, 65 and 75 %',
+    out(steady, [[0, 0], [300, 0.5], [600, 0.8], [600, 1], [1000, 1]]), settings({range: [25, 75]}),
+    out(steady, [[0, 0.25], [300, 0.5], [600, 0.65], [600, 0.75], [1000, 0.75]])),
+  onShape('a range over a falling line', out(steady, [[0, 1], [1000, 0]]), settings({range: [20, 30]}),
+    out(steady, [[0, 0.3], [1000, 0.2]])),
+  onShape('no frequency envelope in a range that leaves out 0', out(steady), settings({range: [25, 75]}),
+    out(steady, [[0, 0.25], [1000, 0.25]])),
+  onShape('an envelope keeps its emphasis', rich, settings({method: 'envelope', range: [25, 75]}),
+    out(steady, squeezed, squeezedTaps)),
+  onShape('a waveform has no frequency', rich, settings({method: 'waveform', range: [25, 75]}),
+    out(steady, middle, middled)),
+  onShape('on/off has neither frequency nor strength', rich, settings({method: 'onoff'}),
+    out([[0, 1], [1000, 1]], middle, [[100, 1, 0.5], [900, 1, 0.5]])),
+];
+
+// The handles of the range stay 10 % apart and do not cross.
+const moved = (name, range, end, to, output) => ({case: name, kind: 'range', range, end, to, output});
+const rangeRules = [
+  moved('the low end moves', [25, 75], 'low', 10, [10, 75]),
+  moved('the low end stops 10 % below the high end', [25, 75], 'low', 90, [65, 75]),
+  moved('the high end stops 10 % above the low end', [25, 75], 'high', 0, [25, 35]),
+];
+
+function sampled(read) {
+  const ofShape = (name, id, phone, column) => {
+    const set = preset(phone, column);
+    const input = shape(read(id).haptic);
+    return onShape(name, input, set, simplerShape(input, set));
+  };
+  return [
+    ofShape('Kick like a mid-range phone', 'kick', 'mid-range', 'ahap'),
+    ofShape('Kick like a mid-range phone with envelopes', 'kick', 'mid-range', 'waveform'),
+    ofShape('Rain like a budget phone', 'rain', 'budget', 'waveform'),
+    ofShape('Rain like an old phone', 'rain', 'old', 'ahap'),
+  ];
+}
+
+module.exports = (read) => [
+  ...PRESETS.map(([phone, column, set]) => ({
+    case: `${phone} starts so where ${column} plays`, kind: 'preset', phone, column, settings: set,
+  })),
+  ...shapeRules,
+  ...rangeRules,
+  ...sampled(read),
+];

@@ -6,4 +6,6 @@
   LICENSE file in the root directory of this source tree.
 -->
 <full-backup-content>
+    <exclude domain="sharedpref" path="device.xml" />
+    <exclude domain="sharedpref" path="computer.xml" />
 </full-backup-content>

@@ -79,8 +79,6 @@ export default class MainApplication {
 
   public static HapticsSdkNapi: HapticsSdkNapi = require('HapticsSdkNapi');
 
-  private devicePanelOpen = false;
-
   private customFlags: CustomFlags = {};
 
   private clipboardService: ClipboardService;
@@ -147,14 +145,6 @@ export default class MainApplication {
    * */
   public getName = (): string => {
     return name;
-  };
-
-  public getDevicePanelOpen = (): boolean => {
-    return this.devicePanelOpen;
-  };
-
-  public setDevicePanelOpen = (devicePanelOpen: boolean): void => {
-    this.devicePanelOpen = devicePanelOpen;
   };
 
   /**

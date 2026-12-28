@@ -1,0 +1,1 @@
+{"haptic":{"signals":{"continuous":{"envelopes":{"amplitude":[{"amplitude":1,"time":0},{"amplitude":1,"time":2.01}],"frequency":[{"frequency":0,"time":0},{"frequency":0.03908,"time":0.000005},{"frequency":0.034483,"time":2.01}]}}},"version":{"major":1,"minor":0,"patch":0}},"lengthMs":2010,"name":"Low","sound":null}
